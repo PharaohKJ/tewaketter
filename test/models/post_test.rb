@@ -4,7 +4,19 @@ class PostTest < ActiveSupport::TestCase
   setup do
     @author = User.create!(x_uid: "x-author", username: "author", name: "Author")
     @project = Project.create!(name: "Campaign", creator: @author)
-    @post = @project.posts.create!(author: @author, body: "A draft")
+    @post = @project.posts.create!(author: @author, title: "Draft Title", body: "A draft")
+  end
+
+  test "title is required" do
+    @post.title = ""
+    assert_not @post.valid?
+    assert_includes @post.errors.attribute_names, :title
+  end
+
+  test "title is limited to 100 characters" do
+    @post.title = "a" * 101
+    assert_not @post.valid?
+    assert_includes @post.errors.attribute_names, :title
   end
 
   test "body is limited to 280 characters" do

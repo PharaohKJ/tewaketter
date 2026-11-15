@@ -4,7 +4,7 @@ class ProofreadJobTest < ActiveJob::TestCase
   test "stores deterministic mock proofreading result without changing the post" do
     author = User.create!(x_uid: "x-author", username: "author", name: "Author")
     project = Project.create!(name: "Campaign", creator: author)
-    post = project.posts.create!(author:, body: "A   draft  ")
+    post = project.posts.create!(author:, title: "Draft Title", body: "A   draft  ")
     proofreading = post.proofreadings.create!(requester: author, source_body: post.body)
 
     ProofreadJob.perform_now(proofreading)

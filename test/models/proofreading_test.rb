@@ -4,7 +4,7 @@ class ProofreadingTest < ActiveSupport::TestCase
   setup do
     @author = User.create!(x_uid: "x-author", username: "author", name: "Author")
     @project = Project.create!(name: "Campaign", creator: @author)
-    @post = @project.posts.create!(author: @author, body: "Original")
+    @post = @project.posts.create!(author: @author, title: "Original Title", body: "Original")
     @proofreading = @post.proofreadings.create!(requester: @author, source_body: @post.body)
   end
 

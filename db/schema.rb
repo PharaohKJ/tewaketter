@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_14_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_000000) do
   create_table "invitations", force: :cascade do |t|
     t.integer "project_id", null: false
     t.integer "inviter_id", null: false
@@ -56,6 +56,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_14_000000) do
     t.integer "lock_version", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "title", null: false
     t.index ["assignee_id"], name: "index_posts_on_assignee_id"
     t.index ["author_id"], name: "index_posts_on_author_id"
     t.index ["project_id", "status"], name: "index_posts_on_project_id_and_status"

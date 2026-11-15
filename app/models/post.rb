@@ -1,4 +1,5 @@
 class Post < ApplicationRecord
+  MAX_TITLE_LENGTH = 100
   MAX_BODY_LENGTH = 280
   PUBLISHABLE_STATUSES = %w[draft scheduled failed].freeze
 
@@ -10,6 +11,7 @@ class Post < ApplicationRecord
 
   enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4 }, default: :draft, validate: true
 
+  validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
   validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
   validates :scheduled_at, presence: true, if: :scheduled?
   validate :scheduled_at_in_future, if: -> { scheduled? && will_save_change_to_scheduled_at? }
@@ -18,7 +20,7 @@ class Post < ApplicationRecord
 
   broadcasts_refreshes_to ->(post) { [ post.project, :posts ] }
 
-  before_validation :reset_failed_post_after_edit, if: -> { persisted? && will_save_change_to_body? && failed? }
+  before_validation :reset_failed_post_after_edit, if: -> { persisted? && (will_save_change_to_title? || will_save_change_to_body?) && failed? }
 
   def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
     self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
@@ -53,7 +55,7 @@ class Post < ApplicationRecord
   end
 
   def frozen_after_publishing
-    return unless (status_in_database == "posting" || status_in_database == "published") && (will_save_change_to_body? || will_save_change_to_project_id?)
+    return unless (status_in_database == "posting" || status_in_database == "published") && (will_save_change_to_title? || will_save_change_to_body? || will_save_change_to_project_id?)
 
     errors.add(:base, "cannot edit a post while publishing or after it is published")
   end

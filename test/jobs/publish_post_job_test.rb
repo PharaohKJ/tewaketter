@@ -4,7 +4,7 @@ class PublishPostJobTest < ActiveJob::TestCase
   setup do
     @author = User.create!(x_uid: "x-author", username: "author", name: "Author")
     @project = Project.create!(name: "Campaign", creator: @author)
-    @post = @project.posts.create!(author: @author, body: "Scheduled message")
+    @post = @project.posts.create!(author: @author, title: "Scheduled Title", body: "Scheduled message")
   end
 
   test "publishes a current scheduled post when its scheduled time arrives" do

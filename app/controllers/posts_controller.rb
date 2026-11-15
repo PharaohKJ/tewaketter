@@ -9,6 +9,7 @@ class PostsController < ApplicationController
       redirect_to project_path(@project), notice: "下書きを作成しました。"
     else
       @posts = @project.posts.order(created_at: :desc)
+      @memberships = @project.memberships.includes(:user).order(:created_at)
       @invitation = @project.invitations.new
       render "projects/show", status: :unprocessable_entity
     end
@@ -74,6 +75,6 @@ class PostsController < ApplicationController
   end
 
   def post_params
-    params.fetch(:post, ActionController::Parameters.new).permit(:body, :assignee_id, :scheduled_at)
+    params.fetch(:post, ActionController::Parameters.new).permit(:title, :body, :assignee_id, :scheduled_at)
   end
 end

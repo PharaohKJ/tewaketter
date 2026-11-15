@@ -155,10 +155,39 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_redirected_to projects_path
   end
 
+  test "creating draft requires title and displays SNS exclusion notice" do
+    post session_path, params: { username: "admin" }
+
+    get project_path(@project)
+    assert_response :success
+    assert_select "label", text: /タイトル/
+    assert_select "span", text: /※ タイトルはSNSには投稿されません/
+    assert_select "label", text: /本文の下書き/
+
+    assert_no_difference("Post.count") do
+      post project_posts_path(@project), params: { post: { title: "", body: "Body only" } }
+    end
+    assert_response :unprocessable_entity
+
+    assert_difference("Post.count", 1) do
+      post project_posts_path(@project), params: { post: { title: "Draft 1", body: "Hello X" } }
+    end
+    assert_redirected_to project_path(@project)
+    post_record = @project.posts.last
+    assert_equal "Draft 1", post_record.title
+    assert_equal "Hello X", post_record.body
+
+    get project_post_path(@project, post_record)
+    assert_response :success
+    assert_select "h1", text: "Draft 1"
+    assert_select "p", text: "Hello X"
+    assert_select "span", text: /※ タイトルはSNSには投稿されません/
+  end
+
   test "creating draft and requesting proofreading enqueues mock job" do
     post session_path, params: { username: "admin" }
     assert_difference("Post.count", 1) do
-      post project_posts_path(@project), params: { post: { body: "Hello X" } }
+      post project_posts_path(@project), params: { post: { title: "Proofread Test", body: "Hello X" } }
     end
     post_record = @project.posts.last
 
@@ -168,8 +197,8 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal 1, post_record.proofreadings.count
   end
 
-  test "publishing records mock timestamp and opens X composer with the post text" do
-    post_record = @project.posts.create!(author: @admin, body: "Hello from the team")
+  test "publishing records mock timestamp and opens X composer with only the post body" do
+    post_record = @project.posts.create!(author: @admin, title: "Secret Internal Title", body: "Hello from the team")
     post session_path, params: { username: "admin" }
 
     post publish_project_post_path(@project, post_record)
@@ -177,12 +206,14 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     assert_includes response.location, "https://x.com/intent/post?text="
     assert_includes response.location, ERB::Util.url_encode(post_record.body)
+    assert_not_includes response.location, ERB::Util.url_encode(post_record.title)
+    assert_not_includes response.location, "Secret"
     assert_equal "published", post_record.reload.status
     assert_not_nil post_record.posted_at
   end
 
   test "scheduling enqueues a delayed job and cancellation returns the post to draft" do
-    post_record = @project.posts.create!(author: @admin, body: "Scheduled")
+    post_record = @project.posts.create!(author: @admin, title: "Scheduled Title", body: "Scheduled")
     post session_path, params: { username: "admin" }
     scheduled_at = 1.hour.from_now.change(sec: 0)
 
