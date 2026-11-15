@@ -20,9 +20,16 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    @posts = @project.posts.order(created_at: :desc)
+    @posts = @project.posts.includes(:tags, :author).order(created_at: :desc)
+    if params[:tag].present?
+      @posts = @posts.joins(:tags).where(tags: { name: params[:tag] })
+    end
+    if params[:status].present? && Post.statuses.key?(params[:status])
+      @posts = @posts.where(status: params[:status])
+    end
     @post = @project.posts.new
     @memberships = @project.memberships.includes(:user).order(:created_at)
+    @tags = @project.tags.order(:name)
   end
 
   private

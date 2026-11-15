@@ -9,6 +9,8 @@ class Post < ApplicationRecord
   belongs_to :publisher, class_name: "User", optional: true
   has_many :proofreadings, dependent: :destroy
   has_many :versions, -> { order(version_number: :asc) }, class_name: "PostVersion", dependent: :destroy, inverse_of: :post
+  has_many :post_tags, dependent: :destroy
+  has_many :tags, through: :post_tags
 
   enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4 }, default: :draft, validate: true
 
@@ -24,6 +26,15 @@ class Post < ApplicationRecord
   before_validation :reset_failed_post_after_edit, if: -> { persisted? && (will_save_change_to_title? || will_save_change_to_body?) && failed? }
   after_create :record_initial_version
   after_update :record_subsequent_version, if: -> { saved_change_to_title? || saved_change_to_body? }
+  after_save :save_tags
+
+  def tag_list
+    @tag_list || tags.map(&:name).join(", ")
+  end
+
+  def tag_list=(value)
+    @tag_list = value
+  end
 
   def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
     self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
@@ -93,5 +104,15 @@ class Post < ApplicationRecord
       title: title,
       body: body
     )
+  end
+
+  def save_tags
+    return if @tag_list.nil?
+
+    tag_names = @tag_list.to_s.split(/[,\s]+/).map { |name| name.delete_prefix("#").strip }.reject(&:blank?).uniq
+    current_tags = tag_names.map do |name|
+      project.tags.find_or_create_by!(name: name)
+    end
+    self.tags = current_tags
   end
 end

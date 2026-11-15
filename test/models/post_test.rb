@@ -54,4 +54,18 @@ class PostTest < ActiveSupport::TestCase
     assert_equal "draft", @post.status
     assert_nil @post.error_code
   end
+
+  test "tag_list parses comma and space separated names and manages tags" do
+    @post.tag_list = "news, #release  feature, news"
+    @post.save!
+
+    assert_equal 3, @post.tags.count
+    assert_equal %w[news release feature].sort, @post.tags.pluck(:name).sort
+    assert_equal 3, @project.tags.count
+
+    @post.tag_list = "announcement"
+    @post.save!
+
+    assert_equal [ "announcement" ], @post.reload.tags.pluck(:name)
+  end
 end

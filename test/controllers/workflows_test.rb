@@ -257,4 +257,39 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal "draft", post_record.reload.status
     assert_nil post_record.scheduled_at
   end
+
+  test "posts can be tagged, and project show filters posts by tag and status" do
+    post session_path, params: { username: "admin" }
+
+    post project_posts_path(@project), params: { post: { title: "Draft Announcement", body: "Release coming", tag_list: "release, news" } }
+    post project_posts_path(@project), params: { post: { title: "Draft Internal", body: "Internal notes", tag_list: "internal" } }
+    published_post = @project.posts.create!(author: @admin, title: "Published Note", body: "Already live", status: :published, tag_list: "news")
+
+    get project_path(@project)
+    assert_response :success
+    assert_select "article", count: 3
+    assert_select "a", text: "#release"
+    assert_select "a", text: "#news"
+    assert_select "a", text: "#internal"
+
+    get project_path(@project, tag: "release")
+    assert_response :success
+    assert_select "article", count: 1
+    assert_select "h3", text: "Draft Announcement"
+
+    get project_path(@project, status: "published")
+    assert_response :success
+    assert_select "article", count: 1
+    assert_select "h3", text: "Published Note"
+
+    get project_path(@project, tag: "news", status: "published")
+    assert_response :success
+    assert_select "article", count: 1
+    assert_select "h3", text: "Published Note"
+
+    get project_path(@project, tag: "release", status: "published")
+    assert_response :success
+    assert_select "article", count: 0
+    assert_select "p", text: /該当する投稿はありません/
+  end
 end

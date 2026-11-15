@@ -6,6 +6,7 @@ class Project < ApplicationRecord
   has_many :members, through: :memberships, source: :user
   has_many :invitations, dependent: :destroy
   has_many :posts, dependent: :destroy
+  has_many :tags, dependent: :destroy
 
   validates :name, presence: true, length: { maximum: 100 }
 

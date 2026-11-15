@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_000002) do
   create_table "invitations", force: :cascade do |t|
     t.integer "project_id", null: false
     t.integer "inviter_id", null: false
@@ -38,6 +38,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
     t.index ["project_id", "user_id"], name: "index_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_memberships_on_project_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "post_tags", force: :cascade do |t|
+    t.integer "post_id", null: false
+    t.integer "tag_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id", "tag_id"], name: "index_post_tags_on_post_id_and_tag_id", unique: true
+    t.index ["post_id"], name: "index_post_tags_on_post_id"
+    t.index ["tag_id"], name: "index_post_tags_on_tag_id"
   end
 
   create_table "post_versions", force: :cascade do |t|
@@ -133,6 +143,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
     t.index ["provider", "external_uid"], name: "index_social_accounts_on_provider_and_external_uid", unique: true
   end
 
+  create_table "tags", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "name"], name: "index_tags_on_project_id_and_name", unique: true
+    t.index ["project_id"], name: "index_tags_on_project_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "x_uid", null: false
     t.string "username", null: false
@@ -148,6 +167,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"
+  add_foreign_key "post_tags", "posts"
+  add_foreign_key "post_tags", "tags"
   add_foreign_key "post_versions", "posts"
   add_foreign_key "post_versions", "users", column: "editor_id"
   add_foreign_key "posts", "projects"
@@ -160,4 +181,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
   add_foreign_key "proofreadings", "users", column: "requester_id"
   add_foreign_key "sessions", "users"
   add_foreign_key "social_accounts", "users", column: "connected_by_id"
+  add_foreign_key "tags", "projects"
 end
