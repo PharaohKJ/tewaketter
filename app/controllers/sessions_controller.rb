@@ -13,7 +13,7 @@ class SessionsController < ApplicationController
 
     user = User.find_or_initialize_by(x_uid: "mock:#{username}")
     user.username = username
-    user.name = params[:name].to_s.strip.presence || username
+    user.name = params[:name].to_s.strip.presence || user.name.presence || username
     user.save!
     login(user)
     return_to = session.delete(:return_to).presence || params[:return_to].presence

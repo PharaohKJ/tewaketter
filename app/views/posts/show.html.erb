@@ -69,4 +69,27 @@
       <p class="mt-2 text-sm text-gray-600">予約時刻になるとアプリ内で公開済みを記録します。X APIには送信しません。</p>
     </section>
   <% end %>
+
+  <section class="rounded border bg-white p-5">
+    <h2 class="text-xl font-semibold">編集履歴（版管理）</h2>
+    <% if @post.versions.any? %>
+      <div class="mt-4 space-y-4">
+        <% @post.versions.each do |version| %>
+          <div class="rounded border border-gray-200 bg-gray-50 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2 text-sm text-gray-600">
+              <span class="font-bold text-gray-800">第 <%= version.version_number %> 版 (v<%= version.version_number %>)</span>
+              <span>変更者: <%= version.editor_name %></span>
+              <span><%= l(version.created_at, format: :long) %></span>
+            </div>
+            <div class="mt-2">
+              <p class="text-sm font-semibold text-gray-700">タイトル: <span class="font-normal"><%= version.title %></span></p>
+              <p class="mt-1 whitespace-pre-wrap text-sm text-gray-800"><%= version.body %></p>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="mt-3 text-gray-600">履歴はありません。</p>
+    <% end %>
+  </section>
 </div>

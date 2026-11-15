@@ -8,6 +8,7 @@ class Post < ApplicationRecord
   belongs_to :assignee, class_name: "User", optional: true, inverse_of: :assigned_posts
   belongs_to :publisher, class_name: "User", optional: true
   has_many :proofreadings, dependent: :destroy
+  has_many :versions, -> { order(version_number: :asc) }, class_name: "PostVersion", dependent: :destroy, inverse_of: :post
 
   enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4 }, default: :draft, validate: true
 
@@ -21,6 +22,8 @@ class Post < ApplicationRecord
   broadcasts_refreshes_to ->(post) { [ post.project, :posts ] }
 
   before_validation :reset_failed_post_after_edit, if: -> { persisted? && (will_save_change_to_title? || will_save_change_to_body?) && failed? }
+  after_create :record_initial_version
+  after_update :record_subsequent_version, if: -> { saved_change_to_title? || saved_change_to_body? }
 
   def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
     self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
@@ -65,5 +68,30 @@ class Post < ApplicationRecord
     self.scheduled_at = nil
     self.error_code = nil
     self.error_message = nil
+  end
+
+  def record_initial_version
+    editor = Current.user || author
+    editor_name = editor&.name.presence || editor&.username || "Unknown"
+    versions.create!(
+      editor: editor,
+      version_number: 1,
+      editor_name: editor_name,
+      title: title,
+      body: body
+    )
+  end
+
+  def record_subsequent_version
+    editor = Current.user || author
+    editor_name = editor&.name.presence || editor&.username || "Unknown"
+    next_version = (versions.maximum(:version_number) || 0) + 1
+    versions.create!(
+      editor: editor,
+      version_number: next_version,
+      editor_name: editor_name,
+      title: title,
+      body: body
+    )
   end
 end

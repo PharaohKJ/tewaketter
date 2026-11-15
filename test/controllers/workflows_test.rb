@@ -184,6 +184,37 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "span", text: /※ タイトルはSNSには投稿されません/
   end
 
+  test "editing a draft creates a new version with editor name and displays version history" do
+    editor = User.create!(x_uid: "mock:editor", username: "editor", name: "Editor Member")
+    @project.memberships.create!(user: editor, role: :participant)
+
+    post session_path, params: { username: "admin" }
+    post project_posts_path(@project), params: { post: { title: "Initial Title", body: "Initial Body" } }
+    post_record = @project.posts.last
+    assert_equal 1, post_record.versions.count
+    assert_equal "Admin", post_record.versions.first.editor_name
+
+    post session_path, params: { username: "editor" }
+    patch project_post_path(@project, post_record), params: { post: { title: "Updated Title", body: "Updated Body" } }
+    assert_redirected_to project_post_path(@project, post_record)
+
+    post_record.reload
+    assert_equal 2, post_record.versions.count
+    v2 = post_record.versions.last
+    assert_equal 2, v2.version_number
+    assert_equal "Editor Member", v2.editor_name
+    assert_equal "Updated Title", v2.title
+    assert_equal "Updated Body", v2.body
+
+    get project_post_path(@project, post_record)
+    assert_response :success
+    assert_select "h2", text: /編集履歴/
+    assert_select "span", text: /第 1 版 \(v1\)/
+    assert_select "span", text: /第 2 版 \(v2\)/
+    assert_select "span", text: /変更者: Admin/
+    assert_select "span", text: /変更者: Editor Member/
+  end
+
   test "creating draft and requesting proofreading enqueues mock job" do
     post session_path, params: { username: "admin" }
     assert_difference("Post.count", 1) do

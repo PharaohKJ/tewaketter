@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_000001) do
   create_table "invitations", force: :cascade do |t|
     t.integer "project_id", null: false
     t.integer "inviter_id", null: false
@@ -38,6 +38,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000000) do
     t.index ["project_id", "user_id"], name: "index_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_memberships_on_project_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "post_versions", force: :cascade do |t|
+    t.integer "post_id", null: false
+    t.integer "editor_id", null: false
+    t.integer "version_number", null: false
+    t.string "editor_name", null: false
+    t.string "title", null: false
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.index ["editor_id"], name: "index_post_versions_on_editor_id"
+    t.index ["post_id", "version_number"], name: "index_post_versions_on_post_id_and_version_number", unique: true
+    t.index ["post_id"], name: "index_post_versions_on_post_id"
   end
 
   create_table "posts", force: :cascade do |t|
@@ -135,6 +148,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000000) do
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"
+  add_foreign_key "post_versions", "posts"
+  add_foreign_key "post_versions", "users", column: "editor_id"
   add_foreign_key "posts", "projects"
   add_foreign_key "posts", "users", column: "assignee_id"
   add_foreign_key "posts", "users", column: "author_id"
