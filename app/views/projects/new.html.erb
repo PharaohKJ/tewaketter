@@ -1,0 +1,11 @@
+<% content_for :title, "プロジェクト作成 · tewaketter" %>
+<div class="w-full max-w-2xl">
+  <h1 class="text-3xl font-bold">プロジェクトを作成</h1>
+  <%= form_with model: @project, class: "mt-6 space-y-4" do |form| %>
+    <% if @project.errors.any? %><p class="text-red-700"><%= @project.errors.full_messages.to_sentence %></p><% end %>
+    <div><%= form.label :name, "プロジェクト名" %><%= form.text_field :name, required: true, maxlength: 100, class: "mt-1 w-full rounded border p-2" %></div>
+    <div><%= form.label :description, "説明（任意）" %><%= form.text_area :description, rows: 3, class: "mt-1 w-full rounded border p-2" %></div>
+    <%= form.submit "作成", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+    <%= link_to "戻る", projects_path, class: "ml-3 text-blue-700" %>
+  <% end %>
+</div>

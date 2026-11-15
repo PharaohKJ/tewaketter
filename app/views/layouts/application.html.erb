@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title><%= content_for(:title) || "Tewaketter" %></title>
+    <title><%= content_for(:title) || "tewaketter" %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="Tewaketter">
+    <meta name="application-name" content="tewaketter">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= turbo_refreshes_with method: :morph, scroll: :preserve %>
 
     <%= yield :head %>
 
@@ -23,8 +24,17 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+  <body class="min-h-screen bg-gray-50 text-gray-900">
+    <% if logged_in? %>
+      <nav class="flex items-center justify-between border-b bg-white px-5 py-3">
+        <%= link_to "tewaketter", projects_path, class: "font-bold text-blue-700" %>
+        <div class="flex items-center gap-4"><span>@<%= current_user.username %></span><%= button_to "ログアウト", session_path, method: :delete, class: "text-blue-700" %></div>
+      </nav>
+    <% end %>
+    <main class="container mx-auto px-5 py-8">
+      <% flash.each do |type, message| %>
+        <p class="mb-4 rounded border p-3 <%= type == "alert" ? "border-red-300 bg-red-50 text-red-800" : "border-green-300 bg-green-50 text-green-800" %>"><%= message %></p>
+      <% end %>
       <%= yield %>
     </main>
   </body>

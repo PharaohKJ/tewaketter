@@ -1,0 +1,198 @@
+require "test_helper"
+
+class WorkflowsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @admin = User.create!(x_uid: "mock:admin", username: "admin", name: "Admin")
+    @project = Project.create!(name: "Campaign", creator: @admin)
+  end
+
+  test "application branding displays tewaketter across pages" do
+    get login_path
+    assert_response :success
+    assert_select "title", text: /tewaketter/
+    assert_select "h1", text: "tewaketter"
+    assert_no_match(/手分けッター/, response.body)
+
+    post session_path, params: { username: "admin" }
+    get projects_path
+    assert_response :success
+    assert_select "title", text: /tewaketter/
+    assert_select "nav a", text: "tewaketter"
+    assert_no_match(/手分けッター/, response.body)
+  end
+
+  test "mock X login creates an account and project creation adds its creator as admin" do
+    post session_path, params: { username: "new_user", name: "New User" }
+    user = User.find_by!(x_uid: "mock:new_user")
+    assert_response :redirect
+
+    assert_difference("Project.count", 1) do
+      post projects_path, params: { project: { name: "New Project", description: "Team work" } }
+    end
+    assert_redirected_to project_path(Project.last)
+    assert Project.last.admin?(user)
+  end
+
+  test "invited user can join a project through a single-use link" do
+    invitation = @project.invitations.create!(inviter: @admin, role: :participant)
+    post session_path, params: { username: "joiner" }
+
+    get invite_path(invitation.token)
+    assert_response :success
+    assert_difference("Membership.count", 1) do
+      post accept_invite_path(invitation.token)
+    end
+
+    assert_redirected_to project_path(@project)
+    assert_equal "participant", @project.memberships.find_by!(user: User.find_by!(username: "joiner")).role
+    assert invitation.reload.accepted?
+  end
+
+  test "only administrators can create project invitations" do
+    post session_path, params: { username: "admin" }
+    assert_difference("Invitation.count", 1) do
+      post project_invitations_path(@project), params: { invitation: { role: "participant" } }
+    end
+    assert_equal "participant", Invitation.last.role
+
+    participant = User.create!(x_uid: "mock:participant", username: "participant", name: "Participant")
+    @project.memberships.create!(user: participant, role: :participant)
+    post session_path, params: { username: "participant" }
+    assert_no_difference("Invitation.count") do
+      post project_invitations_path(@project), params: { invitation: { role: "admin" } }
+    end
+  end
+
+  test "project members are shown with avatars and invitations have a separate admin page" do
+    member = User.create!(x_uid: "mock:member", username: "member", name: "Member", avatar_url: "https://example.com/avatar.png")
+    @project.memberships.create!(user: member, role: :participant)
+    post session_path, params: { username: "admin" }
+
+    get project_path(@project)
+    assert_response :success
+    assert_select "a[href='/projects/#{@project.id}/invitations/new']", text: /メンバーを招待/
+    assert_select "form[action='/projects/#{@project.id}/invitations']", count: 0
+    assert_select "img[src='https://example.com/avatar.png']", count: 1
+    assert_select "img[src*='default-avatar']", count: 1
+    assert_select "[autofocus]", count: 0
+
+    get "/projects/#{@project.id}/invitations/new"
+    assert_response :success
+    assert_select "form[action='/projects/#{@project.id}/invitations'][autocomplete='off']" do
+      assert_select "input[name='invitation[recipient_handle]'][autocomplete='off']"
+      assert_select "[autofocus]", count: 0
+    end
+  end
+
+  test "invitation management is restricted to administrators" do
+    participant = User.create!(x_uid: "mock:participant", username: "participant", name: "Participant")
+    @project.memberships.create!(user: participant, role: :participant)
+    invitation = @project.invitations.create!(inviter: @admin)
+    post session_path, params: { username: "participant" }
+    get project_path(@project)
+    assert_response :success
+    assert_select "a[href='/projects/#{@project.id}/invitations/new']", count: 0
+    get "/projects/#{@project.id}/invitations/new"
+    assert_redirected_to project_path(@project)
+    delete project_invitation_path(@project, invitation)
+    assert_redirected_to project_path(@project)
+    assert_not invitation.reload.revoked?
+
+    post session_path, params: { username: "stranger" }
+    get "/projects/#{@project.id}/invitations/new"
+    assert_redirected_to projects_path
+  end
+
+  test "invitation management retains links and invalid form values" do
+    post session_path, params: { username: "admin" }
+    post project_invitations_path(@project), params: { invitation: { role: "participant", recipient_handle: "@invited" } }
+    invitation = Invitation.last
+    assert_redirected_to "/projects/#{@project.id}/invitations/new"
+    assert_equal "invited", invitation.invitee_username
+
+    follow_redirect!
+    assert_select "a[href='#{invite_path(invitation.token)}']"
+    assert_select "form[action='#{project_invitation_path(@project, invitation)}']"
+
+    post project_invitations_path(@project), params: { invitation: { role: "participant", recipient_handle: "a" * 16 } }
+    assert_response :unprocessable_entity
+    assert_select "input[name='invitation[recipient_handle]'][value='#{'a' * 16}']"
+
+    delete project_invitation_path(@project, invitation)
+    assert_redirected_to "/projects/#{@project.id}/invitations/new"
+    assert invitation.reload.revoked?
+  end
+
+  test "an invitation created with a recipient accepts only that account" do
+    post session_path, params: { username: "admin" }
+    post project_invitations_path(@project), params: { invitation: { role: "participant", recipient_handle: "@invited" } }
+    invitation = Invitation.last
+
+    post session_path, params: { username: "other" }
+    assert_no_difference("Membership.count") { post accept_invite_path(invitation.token) }
+    assert_redirected_to invite_path(invitation.token)
+    assert invitation.reload.pending?
+
+    post session_path, params: { username: "invited" }
+    assert_difference("Membership.count", 1) { post accept_invite_path(invitation.token) }
+    assert_redirected_to project_path(@project)
+    assert invitation.reload.accepted?
+  end
+
+  test "mock login rejects external return destinations" do
+    post session_path, params: { username: "return_user", return_to: "https://example.org/" }
+
+    assert_redirected_to projects_path
+  end
+
+  test "non-member cannot view project drafts" do
+    post session_path, params: { username: "stranger" }
+
+    get project_path(@project)
+
+    assert_redirected_to projects_path
+  end
+
+  test "creating draft and requesting proofreading enqueues mock job" do
+    post session_path, params: { username: "admin" }
+    assert_difference("Post.count", 1) do
+      post project_posts_path(@project), params: { post: { body: "Hello X" } }
+    end
+    post_record = @project.posts.last
+
+    assert_enqueued_with(job: ProofreadJob) do
+      post project_post_proofreadings_path(@project, post_record), params: { proofreading: { mode: "typo" } }
+    end
+    assert_equal 1, post_record.proofreadings.count
+  end
+
+  test "publishing records mock timestamp and opens X composer with the post text" do
+    post_record = @project.posts.create!(author: @admin, body: "Hello from the team")
+    post session_path, params: { username: "admin" }
+
+    post publish_project_post_path(@project, post_record)
+
+    assert_response :redirect
+    assert_includes response.location, "https://x.com/intent/post?text="
+    assert_includes response.location, ERB::Util.url_encode(post_record.body)
+    assert_equal "published", post_record.reload.status
+    assert_not_nil post_record.posted_at
+  end
+
+  test "scheduling enqueues a delayed job and cancellation returns the post to draft" do
+    post_record = @project.posts.create!(author: @admin, body: "Scheduled")
+    post session_path, params: { username: "admin" }
+    scheduled_at = 1.hour.from_now.change(sec: 0)
+
+    assert_enqueued_with(job: PublishPostJob) do
+      patch schedule_project_post_path(@project, post_record), params: { post: { scheduled_at: scheduled_at.iso8601 } }
+    end
+    assert_equal "scheduled", post_record.reload.status
+
+    delete schedule_project_post_path(@project, post_record)
+    assert_equal "draft", post_record.reload.status
+    assert_nil post_record.scheduled_at
+  end
+end

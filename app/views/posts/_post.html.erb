@@ -1,0 +1,11 @@
+<article id="<%= dom_id(post) %>" class="rounded border bg-white p-4">
+  <p class="whitespace-pre-wrap"><%= post.body %></p>
+  <div class="mt-3 flex flex-wrap items-center gap-3 text-sm text-gray-600">
+    <span>状態: <%= post.status %></span>
+    <span>作成者: @<%= post.author.username %></span>
+    <% if post.scheduled_at %><span>予約: <%= l(post.scheduled_at, format: :long) %></span><% end %>
+    <% if post.posted_at %><span>公開記録: <%= l(post.posted_at, format: :long) %>（モック）</span><% end %>
+    <%= link_to "詳細", project_post_path(post.project, post), class: "font-semibold text-blue-700" %>
+  </div>
+  <% if post.error_message.present? %><p class="mt-2 text-red-700"><%= post.error_message %></p><% end %>
+</article>

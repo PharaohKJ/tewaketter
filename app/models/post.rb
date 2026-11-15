@@ -1,0 +1,67 @@
+class Post < ApplicationRecord
+  MAX_BODY_LENGTH = 280
+  PUBLISHABLE_STATUSES = %w[draft scheduled failed].freeze
+
+  belongs_to :project
+  belongs_to :author, class_name: "User", inverse_of: :authored_posts
+  belongs_to :assignee, class_name: "User", optional: true, inverse_of: :assigned_posts
+  belongs_to :publisher, class_name: "User", optional: true
+  has_many :proofreadings, dependent: :destroy
+
+  enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4 }, default: :draft, validate: true
+
+  validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
+  validates :scheduled_at, presence: true, if: :scheduled?
+  validate :scheduled_at_in_future, if: -> { scheduled? && will_save_change_to_scheduled_at? }
+  validate :assignee_is_member
+  validate :frozen_after_publishing, on: :update
+
+  broadcasts_refreshes_to ->(post) { [ post.project, :posts ] }
+
+  before_validation :reset_failed_post_after_edit, if: -> { persisted? && will_save_change_to_body? && failed? }
+
+  def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
+    self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
+  end
+
+  def schedule!(at:, by:)
+    update!(status: :scheduled, scheduled_at: at, publisher: by, error_code: nil, error_message: nil)
+  end
+
+  def cancel_schedule!
+    update!(status: :draft, scheduled_at: nil, publisher: nil)
+  end
+
+  def mark_published!(at: Time.current)
+    update!(status: :published, posted_at: at, scheduled_at: nil, error_code: nil, error_message: nil)
+  end
+
+  def mark_failed!(code:, message:)
+    update!(status: :failed, error_code: code, error_message: message, scheduled_at: nil)
+  end
+
+  private
+
+  def scheduled_at_in_future
+    errors.add(:scheduled_at, "must be in the future") if scheduled_at.present? && scheduled_at <= Time.current
+  end
+
+  def assignee_is_member
+    return if assignee.nil? || project&.memberships&.exists?(user: assignee)
+
+    errors.add(:assignee, "must be a project member")
+  end
+
+  def frozen_after_publishing
+    return unless (status_in_database == "posting" || status_in_database == "published") && (will_save_change_to_body? || will_save_change_to_project_id?)
+
+    errors.add(:base, "cannot edit a post while publishing or after it is published")
+  end
+
+  def reset_failed_post_after_edit
+    self.status = :draft
+    self.scheduled_at = nil
+    self.error_code = nil
+    self.error_message = nil
+  end
+end

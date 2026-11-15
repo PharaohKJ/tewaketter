@@ -1,0 +1,56 @@
+<% content_for :title, "投稿詳細 · tewaketter" %>
+<%= turbo_stream_from @post, :proofreadings %>
+<div class="w-full max-w-4xl space-y-6">
+  <%= link_to "← #{@project.name}", project_path(@project), class: "text-blue-700" %>
+  <section class="rounded border bg-white p-5">
+    <h1 class="text-2xl font-bold">投稿詳細</h1>
+    <p class="mt-3 whitespace-pre-wrap"><%= @post.body %></p>
+    <p class="mt-3 text-sm text-gray-600">状態: <%= @post.status %><% if @post.posted_at %> ／ 公開記録: <%= l(@post.posted_at, format: :long) %>（モック）<% end %></p>
+    <% if @post.error_message.present? %><p class="mt-2 text-red-700"><%= @post.error_message %></p><% end %>
+    <% unless @post.posting? || @post.published? %>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <%= button_to "Xで投稿を作成（モック記録）", publish_project_post_path(@project, @post), class: "rounded bg-black px-4 py-2 text-white", data: { turbo_confirm: "Xの投稿作成画面を開き、公開日時をモック記録します。続けますか？" } %>
+        <%= button_to "削除", project_post_path(@project, @post), method: :delete, class: "rounded border border-red-500 px-4 py-2 text-red-700", data: { turbo_confirm: "この投稿を削除しますか？" } %>
+      </div>
+    <% end %>
+  </section>
+
+  <% unless @post.posting? || @post.published? %>
+    <section class="rounded border bg-white p-5">
+      <h2 class="text-xl font-semibold">下書きを編集</h2>
+      <%= form_with model: [@project, @post], class: "mt-3 space-y-3" do |form| %>
+        <%= form.text_area :body, rows: 5, maxlength: Post::MAX_BODY_LENGTH, required: true, class: "w-full rounded border p-3" %>
+        <%= form.submit "保存", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+      <% end %>
+    </section>
+    <section class="rounded border bg-white p-5">
+      <h2 class="text-xl font-semibold">AI 校正（モック）</h2>
+      <%= form_with url: project_post_proofreadings_path(@project, @post), class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
+        <div><%= form.label "proofreading[mode]", "校正モード" %><%= form.select "proofreading[mode]", Proofreading.modes.keys.map { |mode| [mode.humanize, mode] }, {}, class: "block rounded border p-2" %></div>
+        <div><%= form.label "proofreading[instruction]", "自由な指示（任意）" %><%= form.text_field "proofreading[instruction]", class: "block rounded border p-2" %></div>
+        <%= form.submit "校正を依頼", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+      <% end %>
+      <% @proofreadings.each do |proofreading| %>
+        <div id="<%= dom_id(proofreading) %>" class="mt-4 rounded bg-gray-50 p-4">
+          <p>校正状態: <%= proofreading.status %><%= "（依頼後に本文が変更されています）" if proofreading.stale? %></p>
+          <% if proofreading.succeeded? %>
+            <p class="mt-2 whitespace-pre-wrap"><strong>提案:</strong> <%= proofreading.suggested_body %></p>
+            <p class="mt-2"><%= proofreading.explanation %></p>
+            <% unless proofreading.applied_at %><%= button_to "提案を反映", project_post_apply_proofreading_path(@project, @post, proofreading), class: "mt-3 rounded bg-green-700 px-4 py-2 text-white" %><% end %>
+          <% elsif proofreading.failed? %><p class="text-red-700"><%= proofreading.error_message %></p><% end %>
+        </div>
+      <% end %>
+    </section>
+    <section class="rounded border bg-white p-5">
+      <h2 class="text-xl font-semibold">予約投稿（モック）</h2>
+      <% if @post.scheduled? %>
+        <%= button_to "予約を取り消す", schedule_project_post_path(@project, @post), method: :delete, class: "mt-3 rounded border px-4 py-2" %>
+      <% end %>
+      <%= form_with url: schedule_project_post_path(@project, @post), method: :patch, class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
+        <div><%= form.label "post[scheduled_at]", "投稿日時" %><%= form.datetime_local_field "post[scheduled_at]", value: @post.scheduled_at&.strftime("%Y-%m-%dT%H:%M"), required: true, class: "block rounded border p-2" %></div>
+        <%= form.submit "予約する", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+      <% end %>
+      <p class="mt-2 text-sm text-gray-600">予約時刻になるとアプリ内で公開済みを記録します。X APIには送信しません。</p>
+    </section>
+  <% end %>
+</div>

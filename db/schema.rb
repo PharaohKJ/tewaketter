@@ -1,0 +1,147 @@
+# This file is auto-generated from the current state of the database. Instead
+# of editing this file, please use the migrations feature of Active Record to
+# incrementally modify your database, and then regenerate this schema definition.
+#
+# This file is the source Rails uses to define your schema when running `bin/rails
+# db:schema:load`. When creating a new database, `bin/rails db:schema:load` tends to
+# be faster and is potentially less error prone than running all of your
+# migrations from scratch. Old migrations may fail to apply correctly if those
+# migrations use external dependencies or application code.
+#
+# It's strongly recommended that you check this file into your version control system.
+
+ActiveRecord::Schema[8.1].define(version: 2026_11_14_000000) do
+  create_table "invitations", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.integer "inviter_id", null: false
+    t.string "token", null: false
+    t.integer "role", default: 1, null: false
+    t.string "invitee_username"
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.integer "accepted_by_id"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["accepted_by_id"], name: "index_invitations_on_accepted_by_id"
+    t.index ["inviter_id"], name: "index_invitations_on_inviter_id"
+    t.index ["project_id"], name: "index_invitations_on_project_id"
+    t.index ["token"], name: "index_invitations_on_token", unique: true
+  end
+
+  create_table "memberships", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.integer "user_id", null: false
+    t.integer "role", default: 1, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "user_id"], name: "index_memberships_on_project_id_and_user_id", unique: true
+    t.index ["project_id"], name: "index_memberships_on_project_id"
+    t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "posts", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.integer "author_id", null: false
+    t.integer "assignee_id"
+    t.integer "publisher_id"
+    t.text "body", null: false
+    t.integer "status", default: 0, null: false
+    t.datetime "scheduled_at"
+    t.datetime "posted_at"
+    t.string "external_post_id"
+    t.string "external_post_url"
+    t.string "error_code"
+    t.text "error_message"
+    t.integer "lock_version", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assignee_id"], name: "index_posts_on_assignee_id"
+    t.index ["author_id"], name: "index_posts_on_author_id"
+    t.index ["project_id", "status"], name: "index_posts_on_project_id_and_status"
+    t.index ["project_id"], name: "index_posts_on_project_id"
+    t.index ["publisher_id"], name: "index_posts_on_publisher_id"
+    t.index ["status", "scheduled_at"], name: "index_posts_on_status_and_scheduled_at"
+  end
+
+  create_table "projects", force: :cascade do |t|
+    t.string "name", null: false
+    t.text "description"
+    t.integer "creator_id", null: false
+    t.integer "social_account_id"
+    t.datetime "archived_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_projects_on_creator_id"
+    t.index ["social_account_id"], name: "index_projects_on_social_account_id"
+  end
+
+  create_table "proofreadings", force: :cascade do |t|
+    t.integer "post_id", null: false
+    t.integer "requester_id", null: false
+    t.integer "mode", default: 1, null: false
+    t.text "instruction"
+    t.text "source_body", null: false
+    t.text "suggested_body"
+    t.text "explanation"
+    t.integer "status", default: 0, null: false
+    t.string "ai_model"
+    t.text "error_message"
+    t.datetime "applied_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id"], name: "index_proofreadings_on_post_id"
+    t.index ["requester_id"], name: "index_proofreadings_on_requester_id"
+  end
+
+  create_table "sessions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "ip_address"
+    t.string "user_agent"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_sessions_on_user_id"
+  end
+
+  create_table "social_accounts", force: :cascade do |t|
+    t.integer "provider", default: 0, null: false
+    t.string "external_uid", null: false
+    t.string "username", null: false
+    t.string "name"
+    t.string "avatar_url"
+    t.text "access_token"
+    t.text "refresh_token"
+    t.datetime "token_expires_at"
+    t.integer "connected_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["connected_by_id"], name: "index_social_accounts_on_connected_by_id"
+    t.index ["provider", "external_uid"], name: "index_social_accounts_on_provider_and_external_uid", unique: true
+  end
+
+  create_table "users", force: :cascade do |t|
+    t.string "x_uid", null: false
+    t.string "username", null: false
+    t.string "name", null: false
+    t.string "avatar_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["x_uid"], name: "index_users_on_x_uid", unique: true
+  end
+
+  add_foreign_key "invitations", "projects"
+  add_foreign_key "invitations", "users", column: "accepted_by_id"
+  add_foreign_key "invitations", "users", column: "inviter_id"
+  add_foreign_key "memberships", "projects"
+  add_foreign_key "memberships", "users"
+  add_foreign_key "posts", "projects"
+  add_foreign_key "posts", "users", column: "assignee_id"
+  add_foreign_key "posts", "users", column: "author_id"
+  add_foreign_key "posts", "users", column: "publisher_id"
+  add_foreign_key "projects", "social_accounts"
+  add_foreign_key "projects", "users", column: "creator_id"
+  add_foreign_key "proofreadings", "posts"
+  add_foreign_key "proofreadings", "users", column: "requester_id"
+  add_foreign_key "sessions", "users"
+  add_foreign_key "social_accounts", "users", column: "connected_by_id"
+end

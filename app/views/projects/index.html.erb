@@ -1,0 +1,16 @@
+<% content_for :title, "プロジェクト · tewaketter" %>
+<div class="w-full">
+  <div class="flex items-center justify-between">
+    <h1 class="text-3xl font-bold">プロジェクト</h1>
+    <%= link_to "新しいプロジェクト", new_project_path, class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+  </div>
+  <% if @projects.any? %>
+    <ul class="mt-6 space-y-3">
+      <% @projects.each do |project| %>
+        <li class="rounded border bg-white p-4"><%= link_to project.name, project_path(project), class: "text-xl font-semibold text-blue-700" %><p class="mt-1 text-gray-600"><%= project.description %></p></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-6 text-gray-600">まだプロジェクトがありません。</p>
+  <% end %>
+</div>
