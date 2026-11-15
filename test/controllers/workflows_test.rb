@@ -292,4 +292,67 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "article", count: 0
     assert_select "p", text: /該当する投稿はありません/
   end
+
+  test "project creation and editing with summary, related_url, hashtags and admin permissions" do
+    post session_path, params: { username: "admin" }
+
+    post projects_path, params: {
+      project: {
+        name: "New Product Launch",
+        summary: "Launch campaign for Product X",
+        description: "Full details about Product X",
+        related_url: "https://example.com/product-x",
+        hashtags: "#ProductX #Launch"
+      }
+    }
+    assert_response :redirect
+    new_project = Project.find_by!(name: "New Product Launch")
+    assert_equal "Launch campaign for Product X", new_project.summary
+    assert_equal "https://example.com/product-x", new_project.related_url
+    assert_equal [ "#ProductX", "#Launch" ], new_project.hashtag_list
+
+    get project_path(new_project)
+    assert_response :success
+    assert_select "p", text: "Launch campaign for Product X"
+    assert_select "a[href='https://example.com/product-x']", text: "https://example.com/product-x"
+    assert_select "span", text: "#ProductX"
+    assert_select "a", text: "プロジェクト設定を編集"
+
+    get projects_path
+    assert_response :success
+    assert_select "p", text: "Launch campaign for Product X"
+    assert_select "span", text: "#ProductX"
+
+    # Edit as admin
+    get edit_project_path(new_project)
+    assert_response :success
+    assert_select "input[name='project[name]'][value='New Product Launch']"
+    assert_select "input[name='project[summary]'][value='Launch campaign for Product X']"
+
+    patch project_path(new_project), params: {
+      project: {
+        name: "New Product Launch v2",
+        summary: "Updated Summary",
+        related_url: "https://example.com/v2",
+        hashtags: "#V2 #Release"
+      }
+    }
+    assert_redirected_to project_path(new_project)
+    new_project.reload
+    assert_equal "New Product Launch v2", new_project.name
+    assert_equal "Updated Summary", new_project.summary
+    assert_equal "https://example.com/v2", new_project.related_url
+
+    # Non-admin cannot edit
+    participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")
+    new_project.memberships.create!(user: participant, role: :participant)
+    post session_path, params: { username: "member" }
+
+    get edit_project_path(new_project)
+    assert_redirected_to project_path(new_project)
+
+    patch project_path(new_project), params: { project: { name: "Hacked" } }
+    assert_redirected_to project_path(new_project)
+    assert_equal "New Product Launch v2", new_project.reload.name
+  end
 end

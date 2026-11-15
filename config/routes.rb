@@ -4,7 +4,7 @@ Rails.application.routes.draw do
   resource :session, only: %i[create destroy]
 
   get "up" => "rails/health#show", as: :rails_health_check
-  resources :projects, only: %i[index new create show] do
+  resources :projects, only: %i[index new create show edit update] do
     resources :posts, only: %i[create show update destroy] do
       member do
         post :publish

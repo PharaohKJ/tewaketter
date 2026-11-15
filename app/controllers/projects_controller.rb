@@ -1,6 +1,7 @@
 class ProjectsController < ApplicationController
-  before_action :set_project, only: :show
+  before_action :set_project, only: %i[show edit update]
   before_action :ensure_member, only: :show
+  before_action :ensure_admin, only: %i[edit update]
 
   def index
     @projects = current_user.projects.active.order(:name)
@@ -32,6 +33,17 @@ class ProjectsController < ApplicationController
     @tags = @project.tags.order(:name)
   end
 
+  def edit
+  end
+
+  def update
+    if @project.update(project_params)
+      redirect_to project_path(@project), notice: "プロジェクト情報を更新しました。"
+    else
+      render :edit, status: :unprocessable_entity
+    end
+  end
+
   private
 
   def set_project
@@ -44,7 +56,13 @@ class ProjectsController < ApplicationController
     redirect_to projects_path, alert: "このプロジェクトのメンバーではありません。"
   end
 
+  def ensure_admin
+    return if @project.admin?(current_user)
+
+    redirect_to project_path(@project), alert: "管理者権限が必要です。"
+  end
+
   def project_params
-    params.require(:project).permit(:name, :description)
+    params.require(:project).permit(:name, :description, :summary, :related_url, :hashtags)
   end
 end

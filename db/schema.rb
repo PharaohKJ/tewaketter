@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_15_000003) do
   create_table "invitations", force: :cascade do |t|
     t.integer "project_id", null: false
     t.integer "inviter_id", null: false
@@ -96,6 +96,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_000002) do
     t.datetime "archived_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "summary"
+    t.string "related_url"
+    t.text "hashtags"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["social_account_id"], name: "index_projects_on_social_account_id"
   end
