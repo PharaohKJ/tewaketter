@@ -267,30 +267,72 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get project_path(@project)
     assert_response :success
-    assert_select "article", count: 3
+    assert_select "table", count: 1
+    assert_select "tbody tr", count: 3
+    assert_select "details summary", text: /下書きを作成/
     assert_select "a", text: "#release"
     assert_select "a", text: "#news"
     assert_select "a", text: "#internal"
 
     get project_path(@project, tag: "release")
     assert_response :success
-    assert_select "article", count: 1
+    assert_select "tbody tr", count: 1
     assert_select "h3", text: "Draft Announcement"
 
     get project_path(@project, status: "published")
     assert_response :success
-    assert_select "article", count: 1
+    assert_select "tbody tr", count: 1
     assert_select "h3", text: "Published Note"
 
     get project_path(@project, tag: "news", status: "published")
     assert_response :success
-    assert_select "article", count: 1
+    assert_select "tbody tr", count: 1
     assert_select "h3", text: "Published Note"
 
     get project_path(@project, tag: "release", status: "published")
     assert_response :success
-    assert_select "article", count: 0
+    assert_select "tbody tr", count: 0
     assert_select "p", text: /該当する投稿はありません/
+  end
+
+  test "project show redesign renders compact header, admin panel, draft toggle, and post table" do
+    post_record = @project.posts.create!(author: @admin, title: "Feature Release", body: "Launching today", tag_list: "release")
+    post session_path, params: { username: "admin" }
+
+    get project_path(@project)
+    assert_response :success
+
+    # Compact header and members
+    assert_select "header" do
+      assert_select "h1", text: "Campaign"
+      assert_select "details summary", text: /設定・管理/
+      assert_select "a[href='#{edit_project_path(@project)}']", text: "プロジェクト設定を編集"
+      assert_select "a[href='#{new_project_invitation_path(@project)}']", text: "メンバーを招待"
+      assert_select "img[title*='Admin']"
+    end
+
+    # Draft composer toggle
+    assert_select "details summary", text: /下書きを作成/
+    assert_select "input[name='post[title]']"
+    assert_select "textarea[name='post[body]']"
+    assert_select "input[name='post[tag_list]']"
+
+    # Post table layout
+    assert_select "table" do
+      assert_select "thead th", text: /タイトル \/ 本文/
+      assert_select "thead th", text: /タグ/
+      assert_select "thead th", text: /ステータス/
+      assert_select "thead th", text: /予定 \/ 公開日時/
+      assert_select "thead th", text: /作成者/
+      assert_select "thead th", text: /操作/
+      assert_select "tbody tr##{dom_id(post_record)}" do
+        assert_select "h3", text: "Feature Release"
+        assert_select "p", text: /Launching today/
+        assert_select "a", text: "#release"
+        assert_select "span", text: /draft/
+        assert_select "a[href='#{project_post_path(@project, post_record)}']", text: "詳細"
+      end
+    end
   end
 
   test "project creation and editing with summary, related_url, hashtags and admin permissions" do
