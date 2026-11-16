@@ -14,7 +14,7 @@ class Proofreading < ApplicationRecord
     with_lock do
       raise ActiveRecord::RecordInvalid, self unless succeeded? && suggested_body.present?
       if stale?
-        errors.add(:base, "The post changed after this proofreading was requested")
+        errors.add(:base, :stale)
         raise ActiveRecord::RecordInvalid, self
       end
 

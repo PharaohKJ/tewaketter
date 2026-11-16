@@ -32,9 +32,9 @@
   </td>
   <td class="px-4 py-3 align-top whitespace-nowrap text-xs text-gray-600">
     <% if post.scheduled_at %>
-      <span class="font-medium text-yellow-900">予定: <%= l(post.scheduled_at, format: :short) %></span>
+      <span class="font-medium text-yellow-900"><%= t("posts.post.scheduled_at", time: l(post.scheduled_at)) %></span>
     <% elsif post.posted_at %>
-      <span class="font-medium text-green-900">公開: <%= l(post.posted_at, format: :short) %></span>
+      <span class="font-medium text-green-900"><%= t("posts.post.posted_at", time: l(post.posted_at)) %></span>
     <% else %>
       <span class="text-gray-400">-</span>
     <% end %>
@@ -43,6 +43,6 @@
     @<%= post.author.username %>
   </td>
   <td class="px-4 py-3 align-top whitespace-nowrap text-right text-xs">
-    <%= link_to "詳細", project_post_path(post.project, post), class: "font-semibold text-blue-700 hover:text-blue-900 hover:underline" %>
+    <%= link_to t("posts.post.details"), project_post_path(post.project, post), class: "font-semibold text-blue-700 hover:text-blue-900 hover:underline" %>
   </td>
 </tr>

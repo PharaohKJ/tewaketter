@@ -1,5 +1,5 @@
-<% content_for :title, "プロジェクト設定を編集 · #{@project.name} · tewaketter" %>
+<% content_for :title, t("projects.edit.title", name: @project.name) %>
 <div class="w-full max-w-2xl">
-  <h1 class="text-3xl font-bold">プロジェクト設定を編集</h1>
+  <h1 class="text-3xl font-bold"><%= t("projects.edit.heading") %></h1>
   <%= render "form", project: @project %>
 </div>

@@ -1,11 +1,11 @@
-<% content_for :title, "投稿詳細 · tewaketter" %>
+<% content_for :title, t("posts.show.title") %>
 <%= turbo_stream_from @post, :proofreadings %>
 <div class="w-full max-w-4xl space-y-6">
   <%= link_to "← #{@project.name}", project_path(@project), class: "text-blue-700" %>
   <section class="rounded border bg-white p-5">
     <h1 class="text-2xl font-bold"><%= @post.title %></h1>
     <div class="mt-4">
-      <h2 class="text-sm font-semibold text-gray-500">本文の下書き（SNS投稿内容）</h2>
+      <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>
       <p class="mt-1 whitespace-pre-wrap"><%= @post.body %></p>
     </div>
     <% if @post.tags.any? %>
@@ -15,92 +15,92 @@
         <% end %>
       </div>
     <% end %>
-    <p class="mt-3 text-sm text-gray-600">状態: <%= @post.status %><% if @post.posted_at %> ／ 公開記録: <%= l(@post.posted_at, format: :long) %>（モック）<% end %></p>
+    <p class="mt-3 text-sm text-gray-600"><%= t("posts.show.status", status: @post.status) %><% if @post.posted_at %> ／ <%= t("posts.show.posted_at_mock", time: l(@post.posted_at)) %><% end %></p>
     <% if @post.error_message.present? %><p class="mt-2 text-red-700"><%= @post.error_message %></p><% end %>
     <% unless @post.posting? || @post.published? %>
       <div class="mt-4 flex flex-wrap gap-3">
-        <%= button_to "Xで投稿を作成（モック記録）", publish_project_post_path(@project, @post), class: "rounded bg-black px-4 py-2 text-white", data: { turbo_confirm: "Xの投稿作成画面を開き、公開日時をモック記録します。続けますか？" } %>
-        <%= button_to "削除", project_post_path(@project, @post), method: :delete, class: "rounded border border-red-500 px-4 py-2 text-red-700", data: { turbo_confirm: "この投稿を削除しますか？" } %>
+        <%= button_to t("posts.show.publish_button"), publish_project_post_path(@project, @post), class: "rounded bg-black px-4 py-2 text-white", data: { turbo_confirm: t("posts.show.publish_confirm") } %>
+        <%= button_to t("posts.show.delete_button"), project_post_path(@project, @post), method: :delete, class: "rounded border border-red-500 px-4 py-2 text-red-700", data: { turbo_confirm: t("posts.show.delete_confirm") } %>
       </div>
     <% end %>
   </section>
 
   <% unless @post.posting? || @post.published? %>
     <section class="rounded border bg-white p-5">
-      <h2 class="text-xl font-semibold">下書きを編集</h2>
+      <h2 class="text-xl font-semibold"><%= t("posts.show.edit_heading") %></h2>
       <%= form_with model: [@project, @post], class: "mt-3 space-y-3" do |form| %>
         <% if @post.errors.any? %>
           <p class="text-sm text-red-700"><%= @post.errors.full_messages.to_sentence %></p>
         <% end %>
         <div>
           <div class="flex items-center justify-between">
-            <%= form.label :title, "タイトル", class: "block font-medium text-gray-700" %>
-            <span class="text-xs text-gray-500">※ タイトルはSNSには投稿されません</span>
+            <%= form.label :title, t("posts.show.title_label"), class: "block font-medium text-gray-700" %>
+            <span class="text-xs text-gray-500"><%= t("posts.show.title_note") %></span>
           </div>
           <%= form.text_field :title, required: true, maxlength: Post::MAX_TITLE_LENGTH, class: "mt-1 w-full rounded border p-2" %>
         </div>
         <div>
-          <%= form.label :body, "本文の下書き", class: "block font-medium text-gray-700" %>
+          <%= form.label :body, t("posts.show.body_label"), class: "block font-medium text-gray-700" %>
           <%= form.text_area :body, rows: 5, maxlength: Post::MAX_BODY_LENGTH, required: true, class: "mt-1 w-full rounded border p-3" %>
         </div>
         <div>
-          <%= form.label :tag_list, "タグ（カンマまたはスペース区切り）", class: "block font-medium text-gray-700" %>
+          <%= form.label :tag_list, t("posts.show.tags_label"), class: "block font-medium text-gray-700" %>
           <%= form.text_field :tag_list, value: @post.tag_list, class: "mt-1 w-full rounded border p-2" %>
         </div>
-        <%= form.submit "保存", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+        <%= form.submit t("posts.show.submit_edit"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
       <% end %>
     </section>
     <section class="rounded border bg-white p-5">
-      <h2 class="text-xl font-semibold">AI 校正（モック）</h2>
+      <h2 class="text-xl font-semibold"><%= t("posts.show.proofreading_heading") %></h2>
       <%= form_with url: project_post_proofreadings_path(@project, @post), class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
-        <div><%= form.label "proofreading[mode]", "校正モード" %><%= form.select "proofreading[mode]", Proofreading.modes.keys.map { |mode| [mode.humanize, mode] }, {}, class: "block rounded border p-2" %></div>
-        <div><%= form.label "proofreading[instruction]", "自由な指示（任意）" %><%= form.text_field "proofreading[instruction]", class: "block rounded border p-2" %></div>
-        <%= form.submit "校正を依頼", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+        <div><%= form.label "proofreading[mode]", t("posts.show.proofreading_mode") %><%= form.select "proofreading[mode]", Proofreading.modes.keys.map { |mode| [mode.humanize, mode] }, {}, class: "block rounded border p-2" %></div>
+        <div><%= form.label "proofreading[instruction]", t("posts.show.proofreading_instruction") %><%= form.text_field "proofreading[instruction]", class: "block rounded border p-2" %></div>
+        <%= form.submit t("posts.show.request_proofreading"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
       <% end %>
       <% @proofreadings.each do |proofreading| %>
         <div id="<%= dom_id(proofreading) %>" class="mt-4 rounded bg-gray-50 p-4">
-          <p>校正状態: <%= proofreading.status %><%= "（依頼後に本文が変更されています）" if proofreading.stale? %></p>
+          <p><%= t("posts.show.proofreading_status", status: proofreading.status) %><%= t("posts.show.proofreading_stale") if proofreading.stale? %></p>
           <% if proofreading.succeeded? %>
-            <p class="mt-2 whitespace-pre-wrap"><strong>提案:</strong> <%= proofreading.suggested_body %></p>
+            <p class="mt-2 whitespace-pre-wrap"><strong><%= t("posts.show.proofreading_suggestion") %></strong> <%= proofreading.suggested_body %></p>
             <p class="mt-2"><%= proofreading.explanation %></p>
-            <% unless proofreading.applied_at %><%= button_to "提案を反映", project_post_apply_proofreading_path(@project, @post, proofreading), class: "mt-3 rounded bg-green-700 px-4 py-2 text-white" %><% end %>
+            <% unless proofreading.applied_at %><%= button_to t("posts.show.apply_proofreading"), project_post_apply_proofreading_path(@project, @post, proofreading), class: "mt-3 rounded bg-green-700 px-4 py-2 text-white" %><% end %>
           <% elsif proofreading.failed? %><p class="text-red-700"><%= proofreading.error_message %></p><% end %>
         </div>
       <% end %>
     </section>
     <section class="rounded border bg-white p-5">
-      <h2 class="text-xl font-semibold">予約投稿（モック）</h2>
+      <h2 class="text-xl font-semibold"><%= t("posts.show.schedule_heading") %></h2>
       <% if @post.scheduled? %>
-        <%= button_to "予約を取り消す", schedule_project_post_path(@project, @post), method: :delete, class: "mt-3 rounded border px-4 py-2" %>
+        <%= button_to t("posts.show.cancel_schedule"), schedule_project_post_path(@project, @post), method: :delete, class: "mt-3 rounded border px-4 py-2" %>
       <% end %>
       <%= form_with url: schedule_project_post_path(@project, @post), method: :patch, class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
-        <div><%= form.label "post[scheduled_at]", "投稿日時" %><%= form.datetime_local_field "post[scheduled_at]", value: @post.scheduled_at&.strftime("%Y-%m-%dT%H:%M"), required: true, class: "block rounded border p-2" %></div>
-        <%= form.submit "予約する", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+        <div><%= form.label "post[scheduled_at]", t("posts.show.scheduled_at_label") %><%= form.datetime_local_field "post[scheduled_at]", value: @post.scheduled_at&.strftime("%Y-%m-%dT%H:%M"), required: true, class: "block rounded border p-2" %></div>
+        <%= form.submit t("posts.show.submit_schedule"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
       <% end %>
-      <p class="mt-2 text-sm text-gray-600">予約時刻になるとアプリ内で公開済みを記録します。X APIには送信しません。</p>
+      <p class="mt-2 text-sm text-gray-600"><%= t("posts.show.schedule_note") %></p>
     </section>
   <% end %>
 
   <section class="rounded border bg-white p-5">
-    <h2 class="text-xl font-semibold">編集履歴（版管理）</h2>
+    <h2 class="text-xl font-semibold"><%= t("posts.show.history_heading") %></h2>
     <% if @post.versions.any? %>
       <div class="mt-4 space-y-4">
         <% @post.versions.each do |version| %>
           <div class="rounded border border-gray-200 bg-gray-50 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2 text-sm text-gray-600">
-              <span class="font-bold text-gray-800">第 <%= version.version_number %> 版 (v<%= version.version_number %>)</span>
-              <span>変更者: <%= version.editor_name %></span>
-              <span><%= l(version.created_at, format: :long) %></span>
+              <span class="font-bold text-gray-800"><%= t("posts.show.version_title", number: version.version_number) %></span>
+              <span><%= t("posts.show.editor", name: version.editor_name) %></span>
+              <span><%= l(version.created_at) %></span>
             </div>
             <div class="mt-2">
-              <p class="text-sm font-semibold text-gray-700">タイトル: <span class="font-normal"><%= version.title %></span></p>
+              <p class="text-sm font-semibold text-gray-700"><%= t("posts.show.history_title_label") %> <span class="font-normal"><%= version.title %></span></p>
               <p class="mt-1 whitespace-pre-wrap text-sm text-gray-800"><%= version.body %></p>
             </div>
           </div>
         <% end %>
       </div>
     <% else %>
-      <p class="mt-3 text-gray-600">履歴はありません。</p>
+      <p class="mt-3 text-gray-600"><%= t("posts.show.no_history") %></p>
     <% end %>
   </section>
 </div>

@@ -8,7 +8,7 @@ class SessionsController < ApplicationController
   def create
     username = params[:username].to_s.strip.delete_prefix("@").downcase
     unless username.match?(/\A[a-z0-9_]{1,15}\z/)
-      return redirect_to login_path, alert: "Xユーザー名は英数字とアンダースコアの1〜15文字で入力してください。"
+      return redirect_to login_path, alert: t("sessions.create.username_invalid")
     end
 
     user = User.find_or_initialize_by(x_uid: "mock:#{username}")
@@ -17,7 +17,7 @@ class SessionsController < ApplicationController
     user.save!
     login(user)
     return_to = session.delete(:return_to).presence || params[:return_to].presence
-    redirect_to url_from(return_to) || projects_path, notice: "@#{user.username} としてログインしました（モック）。"
+    redirect_to url_from(return_to) || projects_path, notice: t("sessions.create.success_mock", username: user.username)
   rescue ActiveRecord::RecordInvalid => error
     redirect_to login_path, alert: error.record.errors.full_messages.to_sentence
   end
@@ -26,7 +26,7 @@ class SessionsController < ApplicationController
     Current.session&.destroy
     cookies.delete(:session_id)
     Current.reset
-    redirect_to login_path, notice: "ログアウトしました。"
+    redirect_to login_path, notice: t("sessions.destroy.success")
   end
 
   private

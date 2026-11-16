@@ -4,32 +4,32 @@
   <% end %>
 
   <div>
-    <%= form.label :name, "プロジェクト名", class: "block font-medium text-gray-700" %>
+    <%= form.label :name, t("projects.form.name"), class: "block font-medium text-gray-700" %>
     <%= form.text_field :name, required: true, maxlength: 100, class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :summary, "概要（サマリー）", class: "block font-medium text-gray-700" %>
-    <%= form.text_field :summary, maxlength: 500, placeholder: "プロジェクトの概要やキャッチコピー（任意）", class: "mt-1 w-full rounded border p-2" %>
+    <%= form.label :summary, t("projects.form.summary"), class: "block font-medium text-gray-700" %>
+    <%= form.text_field :summary, maxlength: 500, placeholder: t("projects.form.summary_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :description, "説明", class: "block font-medium text-gray-700" %>
-    <%= form.text_area :description, rows: 3, placeholder: "詳細な説明（任意）", class: "mt-1 w-full rounded border p-2" %>
+    <%= form.label :description, t("projects.form.description"), class: "block font-medium text-gray-700" %>
+    <%= form.text_area :description, rows: 3, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :related_url, "関連URL", class: "block font-medium text-gray-700" %>
-    <%= form.url_field :related_url, maxlength: 2000, placeholder: "https://example.com（任意）", class: "mt-1 w-full rounded border p-2" %>
+    <%= form.label :related_url, t("projects.form.related_url"), class: "block font-medium text-gray-700" %>
+    <%= form.url_field :related_url, maxlength: 2000, placeholder: t("projects.form.related_url_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :hashtags, "ハッシュタグ（複数指定可能）", class: "block font-medium text-gray-700" %>
-    <%= form.text_field :hashtags, maxlength: 200, placeholder: "例: #tewaketter #release（カンマ・スペース区切り）", class: "mt-1 w-full rounded border p-2" %>
+    <%= form.label :hashtags, t("projects.form.hashtags"), class: "block font-medium text-gray-700" %>
+    <%= form.text_field :hashtags, maxlength: 200, placeholder: t("projects.form.hashtags_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div class="flex items-center gap-3 pt-2">
-    <%= form.submit project.persisted? ? "変更を保存" : "プロジェクトを作成", class: "rounded bg-blue-600 px-4 py-2 text-white" %>
-    <%= link_to "キャンセル", project.persisted? ? project_path(project) : projects_path, class: "text-blue-700" %>
+    <%= form.submit project.persisted? ? t("projects.form.submit_update") : t("projects.form.submit_create"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
+    <%= link_to t("projects.form.cancel"), project.persisted? ? project_path(project) : projects_path, class: "text-blue-700" %>
   </div>
 <% end %>

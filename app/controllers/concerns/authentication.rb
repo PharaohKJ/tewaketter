@@ -21,6 +21,6 @@ module Authentication
     return if current_user
 
     session[:return_to] = request.fullpath if request.get? && !request.path.start_with?("/login", "/auth")
-    redirect_to login_path, alert: "続けるにはログインしてください。"
+    redirect_to login_path, alert: I18n.t("authentication.login_required")
   end
 end

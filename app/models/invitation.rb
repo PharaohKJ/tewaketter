@@ -24,7 +24,7 @@ class Invitation < ApplicationRecord
     with_lock do
       raise ActiveRecord::RecordInvalid, self unless pending?
       if invitee_username.present? && invitee_username != user.username
-        errors.add(:base, "This invitation is for another X account")
+        errors.add(:base, :for_another_user)
         raise ActiveRecord::RecordInvalid, self
       end
 

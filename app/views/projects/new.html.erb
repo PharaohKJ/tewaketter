@@ -1,5 +1,5 @@
-<% content_for :title, "プロジェクト作成 · tewaketter" %>
+<% content_for :title, t("projects.new.title") %>
 <div class="w-full max-w-2xl">
-  <h1 class="text-3xl font-bold">プロジェクトを作成</h1>
+  <h1 class="text-3xl font-bold"><%= t("projects.new.heading") %></h1>
   <%= render "form", project: @project %>
 </div>

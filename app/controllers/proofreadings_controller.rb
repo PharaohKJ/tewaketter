@@ -11,7 +11,7 @@ class ProofreadingsController < ApplicationController
     )
     if @proofreading.save
       ProofreadJob.perform_later(@proofreading)
-      redirect_to project_post_path(@project, @post), notice: "モックAI校正を開始しました。"
+      redirect_to project_post_path(@project, @post), notice: t("proofreadings.create.success")
     else
       redirect_to project_post_path(@project, @post), alert: @proofreading.errors.full_messages.to_sentence
     end
@@ -20,7 +20,7 @@ class ProofreadingsController < ApplicationController
   def apply
     @proofreading = @post.proofreadings.find(params[:proofreading_id])
     @proofreading.apply!
-    redirect_to project_post_path(@project, @post), notice: "校正案を反映しました。"
+    redirect_to project_post_path(@project, @post), notice: t("proofreadings.apply.success")
   rescue ActiveRecord::RecordInvalid => error
     redirect_to project_post_path(@project, @post), alert: error.record.errors.full_messages.to_sentence
   end
@@ -35,7 +35,7 @@ class ProofreadingsController < ApplicationController
   def ensure_member
     return if @project.member?(current_user)
 
-    redirect_to projects_path, alert: "このプロジェクトのメンバーではありません。"
+    redirect_to projects_path, alert: t("proofreadings.errors.not_member")
   end
 
   def proofreading_params

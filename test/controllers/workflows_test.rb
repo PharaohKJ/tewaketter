@@ -397,4 +397,109 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(new_project)
     assert_equal "New Product Launch v2", new_project.reload.name
   end
+
+  test "i18n supports english locale switching and renders english resources" do
+    @project.posts.create!(author: @admin, title: "English Post", body: "Draft content")
+
+    get login_path(locale: :en)
+    assert_response :success
+    assert_select "title", text: /Log in · tewaketter/
+    assert_select "h1", text: "tewaketter"
+    assert_select "p", text: /Log in with your X account/
+    assert_select "label", text: "X Username"
+    assert_select "label", text: "Display Name (Optional)"
+    assert_select "input[type='submit'][value='Mock X Log in']"
+
+    post session_path(locale: :en), params: { username: "admin" }
+    assert_response :redirect
+    follow_redirect!
+    assert_select "p", text: /Logged in as @admin \(Mock\)\./
+
+    get projects_path(locale: :en)
+    assert_response :success
+    assert_select "title", text: /Projects · tewaketter/
+    assert_select "h1", text: "Projects"
+    assert_select "a", text: "New Project"
+    assert_select "button", text: "Log out"
+
+    get project_path(@project, locale: :en)
+    assert_response :success
+    assert_select "a", text: "← Projects"
+    assert_select "details summary", text: /Settings & Manage/
+    assert_select "a[href*='#{edit_project_path(@project)}']", text: "Edit Project Settings"
+    assert_select "a[href*='#{new_project_invitation_path(@project)}']", text: "Invite Member"
+    assert_select "details summary", text: /Create Draft/
+    assert_select "thead th", text: /Title \/ Body/
+    assert_select "thead th", text: /Tags/
+    assert_select "thead th", text: /Status/
+    assert_select "thead th", text: /Scheduled \/ Published Date/
+    assert_select "thead th", text: /Author/
+    assert_select "thead th", text: /Actions/
+
+    # Switch back to Japanese
+    get project_path(@project, locale: :ja)
+    assert_response :success
+    assert_select "a", text: "← プロジェクト一覧"
+    assert_select "details summary", text: /設定・管理/
+  end
+
+  test "date and time displays are formatted as year month day day-of-week time across all views" do
+    travel_to Time.zone.local(2026, 11, 16, 12, 0, 0) do
+      fixed_time = Time.zone.local(2026, 11, 16, 15, 47, 0)
+      scheduled_post = @project.posts.create!(
+        author: @admin,
+        title: "Scheduled Announcement",
+        body: "Will publish soon",
+        scheduled_at: fixed_time,
+        status: :scheduled
+      )
+      published_post = @project.posts.create!(
+        author: @admin,
+        title: "Published Story",
+        body: "Already live",
+        posted_at: fixed_time,
+        status: :published
+      )
+      invitation = @project.invitations.create!(
+        inviter: @admin,
+        role: :participant,
+        expires_at: fixed_time + 7.days
+      )
+
+      post session_path, params: { username: "admin" }
+
+      # Japanese locale (ja)
+      get project_path(@project, locale: :ja)
+      assert_response :success
+      assert_select "tbody tr##{dom_id(scheduled_post)}" do
+        assert_select "span", text: "予定: 2026年11月16日(月) 15:47"
+      end
+      assert_select "tbody tr##{dom_id(published_post)}" do
+        assert_select "span", text: "公開: 2026年11月16日(月) 15:47"
+      end
+
+      get project_post_path(@project, published_post, locale: :ja)
+      assert_response :success
+      assert_select "p", text: /公開記録: 2026年11月16日\(月\) 15:47（モック）/
+      assert_select "span", text: "2026年11月16日(月) 12:00"
+
+      get new_project_invitation_path(@project, locale: :ja)
+      assert_response :success
+      assert_select "p", text: /期限: 2026年11月23日\(月\) 15:47/
+
+      # English locale (en)
+      get project_path(@project, locale: :en)
+      assert_response :success
+      assert_select "tbody tr##{dom_id(scheduled_post)}" do
+        assert_select "span", text: "Scheduled: 2026-11-16 (Mon) 15:47"
+      end
+      assert_select "tbody tr##{dom_id(published_post)}" do
+        assert_select "span", text: "Published: 2026-11-16 (Mon) 15:47"
+      end
+
+      get new_project_invitation_path(@project, locale: :en)
+      assert_response :success
+      assert_select "p", text: /Expires: 2026-11-23 \(Mon\) 15:47/
+    end
+  end
 end

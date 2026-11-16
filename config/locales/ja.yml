@@ -1,0 +1,265 @@
+ja:
+  date:
+    formats:
+      default: "%Y年%m月%d日(%a)"
+      short: "%Y年%m月%d日(%a)"
+      long: "%Y年%m月%d日(%a)"
+  time:
+    formats:
+      default: "%Y年%m月%d日(%a) %H:%M"
+      short: "%Y年%m月%d日(%a) %H:%M"
+      long: "%Y年%m月%d日(%a) %H:%M"
+
+  activerecord:
+    models:
+      project: "プロジェクト"
+      post: "投稿"
+      invitation: "招待"
+      user: "ユーザー"
+      tag: "タグ"
+      post_version: "編集履歴"
+      proofreading: "校正"
+    attributes:
+      project:
+        name: "プロジェクト名"
+        summary: "概要"
+        description: "説明"
+        related_url: "関連URL"
+        hashtags: "ハッシュタグ"
+      post:
+        title: "タイトル"
+        body: "本文"
+        tag_list: "タグ"
+        scheduled_at: "投稿日時"
+        status: "ステータス"
+      invitation:
+        role: "ロール"
+        recipient_handle: "招待先のXアカウント"
+        invitee_username: "招待先のXアカウント"
+        expires_at: "有効期限"
+      user:
+        username: "ユーザー名"
+        name: "表示名"
+    errors:
+      models:
+        post:
+          attributes:
+            scheduled_at:
+              future: "は未来の日時を指定してください"
+            assignee:
+              member: "はプロジェクトのメンバーである必要があります"
+            base:
+              published_frozen: "公開中または公開済みの投稿は編集できません"
+        project:
+          attributes:
+            related_url:
+              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
+        invitation:
+          attributes:
+            base:
+              for_another_user: "この招待は別のアカウント宛てのものです"
+        membership:
+          attributes:
+            role:
+              last_admin: "最後の管理者は削除できません"
+            base:
+              last_admin: "最後の管理者は削除できません"
+        proofreading:
+          attributes:
+            base:
+              stale: "校正依頼後に本文が変更されています"
+
+  layouts:
+    application:
+      app_name: "tewaketter"
+      logout: "ログアウト"
+      language: "言語"
+
+  sessions:
+    new:
+      title: "ログイン · tewaketter"
+      heading: "tewaketter"
+      description: "X アカウントでログインします。現在は開発用モックのため、X への認証は行いません。"
+      username: "Xユーザー名"
+      username_placeholder: "example"
+      name: "表示名（任意）"
+      name_placeholder: "表示名"
+      submit: "モックでXログイン"
+    create:
+      success: "ログインしました。"
+      success_mock: "@%{username} としてログインしました（モック）。"
+      username_required: "ユーザー名を入力してください。"
+      username_invalid: "Xユーザー名は英数字とアンダースコアの1〜15文字で入力してください。"
+    destroy:
+      success: "ログアウトしました。"
+
+  projects:
+    index:
+      title: "プロジェクト · tewaketter"
+      heading: "プロジェクト"
+      new_project: "新しいプロジェクト"
+      empty: "まだプロジェクトがありません。"
+    new:
+      title: "プロジェクト作成 · tewaketter"
+      heading: "プロジェクトを作成"
+    edit:
+      title: "プロジェクト設定を編集 · %{name} · tewaketter"
+      heading: "プロジェクト設定を編集"
+    form:
+      name: "プロジェクト名"
+      summary: "概要（サマリー）"
+      summary_placeholder: "プロジェクトの概要やキャッチコピー（任意）"
+      description: "説明"
+      description_placeholder: "詳細な説明（任意）"
+      related_url: "関連URL"
+      related_url_placeholder: "https://example.com（任意）"
+      hashtags: "ハッシュタグ（複数指定可能）"
+      hashtags_placeholder: "例: #tewaketter #release（カンマ・スペース区切り）"
+      submit_create: "プロジェクトを作成"
+      submit_update: "変更を保存"
+      cancel: "キャンセル"
+    show:
+      title: "%{name} · tewaketter"
+      back_to_projects: "← プロジェクト一覧"
+      admin_menu: "⚙️ 設定・管理"
+      edit_project: "プロジェクト設定を編集"
+      invite_member: "メンバーを招待"
+      members_count: "メンバー (%{count}):"
+      role_admin: "管理者"
+      role_participant: "参加者"
+      you: " (あなた)"
+      posts_heading: "投稿一覧"
+      posts_subheading: "投稿予定・下書き・公開状況をテーブルで管理します"
+      create_draft_toggle: "下書きを作成"
+      create_draft_heading: "新規下書きを作成"
+      check_input_alert: "入力内容をご確認ください:"
+      draft_title: "タイトル"
+      draft_title_note: "※ タイトルはSNSには投稿されません"
+      draft_title_placeholder: "タイトル（最大100文字・管理用）"
+      draft_body: "本文の下書き"
+      draft_body_placeholder: "投稿する文章（最大280文字・SNS投稿内容）"
+      draft_tags: "タグ（カンマまたはスペース区切り）"
+      draft_tags_placeholder: "例: リリース, 告知, 重要"
+      submit_draft: "下書きを保存"
+      filter_tags: "タグ:"
+      filter_status: "ステータス:"
+      filter_all: "すべて"
+      clear_filter: "✕ フィルターを解除"
+      th_title_body: "タイトル / 本文"
+      th_tags: "タグ"
+      th_status: "ステータス"
+      th_schedule_publish: "予定 / 公開日時"
+      th_author: "作成者"
+      th_actions: "操作"
+      empty: "該当する投稿はありません。"
+      empty_hint: "「＋ 下書きを作成」から新しい投稿を登録できます。"
+    create:
+      success: "プロジェクトを作成しました。"
+    update:
+      success: "プロジェクト情報を更新しました。"
+    errors:
+      not_member: "このプロジェクトのメンバーではありません。"
+      admin_required: "管理者権限が必要です。"
+
+  posts:
+    post:
+      scheduled_at: "予定: %{time}"
+      posted_at: "公開: %{time}"
+      details: "詳細"
+    show:
+      title: "投稿詳細 · tewaketter"
+      body_heading: "本文の下書き（SNS投稿内容）"
+      status: "状態: %{status}"
+      posted_at_mock: "公開記録: %{time}（モック）"
+      publish_button: "Xで投稿を作成（モック記録）"
+      publish_confirm: "Xの投稿作成画面を開き、公開日時をモック記録します。続けますか？"
+      delete_button: "削除"
+      delete_confirm: "この投稿を削除しますか？"
+      edit_heading: "下書きを編集"
+      title_label: "タイトル"
+      title_note: "※ タイトルはSNSには投稿されません"
+      body_label: "本文の下書き"
+      tags_label: "タグ（カンマまたはスペース区切り）"
+      submit_edit: "保存"
+      proofreading_heading: "AI 校正（モック）"
+      proofreading_mode: "校正モード"
+      proofreading_instruction: "自由な指示（任意）"
+      request_proofreading: "校正を依頼"
+      proofreading_status: "校正状態: %{status}"
+      proofreading_stale: "（依頼後に本文が変更されています）"
+      proofreading_suggestion: "提案:"
+      apply_proofreading: "提案を反映"
+      schedule_heading: "予約投稿（モック）"
+      cancel_schedule: "予約を取り消す"
+      scheduled_at_label: "投稿日時"
+      submit_schedule: "予約する"
+      schedule_note: "予約時刻になるとアプリ内で公開済みを記録します。X APIには送信しません。"
+      history_heading: "編集履歴（版管理）"
+      version_title: "第 %{number} 版 (v%{number})"
+      editor: "変更者: %{name}"
+      history_title_label: "タイトル:"
+      no_history: "履歴はありません。"
+    create:
+      success: "下書きを作成しました。"
+    update:
+      success: "下書きを更新しました。"
+    destroy:
+      success: "投稿を削除しました。"
+    publish:
+      failed: "この投稿は公開できません。"
+    schedule:
+      success: "予約しました。実際のX投稿ではなく、時刻にモック処理されます。"
+      cancel_success: "予約を取り消しました。"
+    errors:
+      not_member: "このプロジェクトのメンバーではありません。"
+
+  invitations:
+    roles:
+      admin: "管理者"
+      participant: "参加者"
+    new:
+      title: "メンバーを招待 · %{project_name} · tewaketter"
+      back_to_project: "← プロジェクトに戻る"
+      heading: "メンバーを招待"
+      description: "%{name} の招待リンクを作成し、相手に共有してください。"
+      create_section: "招待リンクを作成"
+      role_label: "ロール"
+      recipient_handle_label: "招待先のXアカウント（任意）"
+      recipient_handle_hint: "指定した場合、そのアカウントだけが参加できます。空欄の場合はリンクを受け取った人が参加できます。"
+      submit: "招待リンクを作成"
+      active_section: "有効な招待リンク"
+      active_hint: "リンクは1人が使用でき、有効期限は作成から7日間です。"
+      expires_at: "期限: %{time}"
+      revoke_button: "取消"
+      no_active_links: "有効な招待リンクはありません。"
+    show:
+      title: "プロジェクト招待 · tewaketter"
+      heading: "プロジェクトへの招待"
+      description: "%{name} への招待です。"
+      role_granted: "付与されるロール: %{role}"
+      invitee: "招待先: @%{username}"
+      unavailable: "この招待は利用できません（期限切れ・取消済み・使用済みの可能性があります）。"
+      join_button: "このプロジェクトに参加"
+      login_and_join: "Xでログインして参加"
+    create:
+      success: "招待リンクを作成しました。下の一覧からコピーして共有してください。"
+    accept:
+      already_member: "すでに参加しています。"
+      success: "プロジェクトに参加しました。"
+    destroy:
+      success: "招待を取り消しました。"
+    errors:
+      not_member: "このプロジェクトのメンバーではありません。"
+      admin_required: "招待を管理できるのは管理者だけです。"
+
+  proofreadings:
+    create:
+      success: "モックAI校正を開始しました。"
+      failed: "校正の依頼に失敗しました。"
+    apply:
+      success: "校正案を反映しました。"
+    errors:
+      not_member: "このプロジェクトのメンバーではありません。"
+
+  authentication:
+    login_required: "続けるにはログインしてください。"

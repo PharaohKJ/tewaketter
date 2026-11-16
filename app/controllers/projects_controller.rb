@@ -14,7 +14,7 @@ class ProjectsController < ApplicationController
   def create
     @project = Project.new(project_params.merge(creator: current_user))
     if @project.save
-      redirect_to project_path(@project), notice: "プロジェクトを作成しました。"
+      redirect_to project_path(@project), notice: t("projects.create.success")
     else
       render :new, status: :unprocessable_entity
     end
@@ -38,7 +38,7 @@ class ProjectsController < ApplicationController
 
   def update
     if @project.update(project_params)
-      redirect_to project_path(@project), notice: "プロジェクト情報を更新しました。"
+      redirect_to project_path(@project), notice: t("projects.update.success")
     else
       render :edit, status: :unprocessable_entity
     end
@@ -53,13 +53,13 @@ class ProjectsController < ApplicationController
   def ensure_member
     return if @project.member?(current_user)
 
-    redirect_to projects_path, alert: "このプロジェクトのメンバーではありません。"
+    redirect_to projects_path, alert: t("projects.errors.not_member")
   end
 
   def ensure_admin
     return if @project.admin?(current_user)
 
-    redirect_to project_path(@project), alert: "管理者権限が必要です。"
+    redirect_to project_path(@project), alert: t("projects.errors.admin_required")
   end
 
   def project_params

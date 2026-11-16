@@ -12,7 +12,7 @@ class InvitationsController < ApplicationController
   def create
     @invitation = @project.invitations.new(invitation_params.merge(inviter: current_user))
     if @invitation.save
-      redirect_to new_project_invitation_path(@project), notice: "招待リンクを作成しました。下の一覧からコピーして共有してください。"
+      redirect_to new_project_invitation_path(@project), notice: t("invitations.create.success")
     else
       @pending_invitations = @project.invitations.pending.order(created_at: :desc)
       render :new, status: :unprocessable_entity
@@ -26,11 +26,11 @@ class InvitationsController < ApplicationController
   def accept
     @invitation = Invitation.find_by!(token: params[:token])
     if @invitation.project.member?(current_user)
-      return redirect_to project_path(@invitation.project), notice: "すでに参加しています。"
+      return redirect_to project_path(@invitation.project), notice: t("invitations.accept.already_member")
     end
 
     @invitation.accept!(current_user)
-    redirect_to project_path(@invitation.project), notice: "プロジェクトに参加しました。"
+    redirect_to project_path(@invitation.project), notice: t("invitations.accept.success")
   rescue ActiveRecord::RecordInvalid => error
     redirect_to invite_path(params[:token]), alert: error.record.errors.full_messages.to_sentence
   end
@@ -38,7 +38,7 @@ class InvitationsController < ApplicationController
   def destroy
     @invitation = @project.invitations.find(params[:id])
     @invitation.revoke!
-    redirect_to new_project_invitation_path(@project), notice: "招待を取り消しました。", status: :see_other
+    redirect_to new_project_invitation_path(@project), notice: t("invitations.destroy.success"), status: :see_other
   end
 
   private
@@ -50,13 +50,13 @@ class InvitationsController < ApplicationController
   def ensure_member
     return if @project.member?(current_user)
 
-    redirect_to projects_path, alert: "このプロジェクトのメンバーではありません。"
+    redirect_to projects_path, alert: t("invitations.errors.not_member")
   end
 
   def ensure_admin
     return if @project.admin?(current_user)
 
-    redirect_to project_path(@project), alert: "招待を管理できるのは管理者だけです。"
+    redirect_to project_path(@project), alert: t("invitations.errors.admin_required")
   end
 
   def invitation_params

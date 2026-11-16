@@ -59,19 +59,19 @@ class Post < ApplicationRecord
   private
 
   def scheduled_at_in_future
-    errors.add(:scheduled_at, "must be in the future") if scheduled_at.present? && scheduled_at <= Time.current
+    errors.add(:scheduled_at, :future) if scheduled_at.present? && scheduled_at <= Time.current
   end
 
   def assignee_is_member
     return if assignee.nil? || project&.memberships&.exists?(user: assignee)
 
-    errors.add(:assignee, "must be a project member")
+    errors.add(:assignee, :member)
   end
 
   def frozen_after_publishing
     return unless (status_in_database == "posting" || status_in_database == "published") && (will_save_change_to_title? || will_save_change_to_body? || will_save_change_to_project_id?)
 
-    errors.add(:base, "cannot edit a post while publishing or after it is published")
+    errors.add(:base, :published_frozen)
   end
 
   def reset_failed_post_after_edit

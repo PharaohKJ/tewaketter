@@ -14,14 +14,14 @@ class Membership < ApplicationRecord
     return unless role_in_database == "admin" && will_save_change_to_role? && role != "admin"
     return if project.memberships.admin.where.not(id:).exists?
 
-    errors.add(:role, "cannot remove the last administrator")
+    errors.add(:role, :last_admin)
   end
 
   def prevent_removing_last_admin
     return unless admin? && !destroyed_by_association
     return if project.memberships.admin.where.not(id:).exists?
 
-    errors.add(:base, "cannot remove the last administrator")
+    errors.add(:base, :last_admin)
     throw :abort
   end
 end

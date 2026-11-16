@@ -32,9 +32,9 @@ class Project < ApplicationRecord
     return if related_url.blank?
 
     uri = URI.parse(related_url)
-    errors.add(:related_url, "must be a valid HTTP or HTTPS URL") unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
+    errors.add(:related_url, :invalid_url) unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
   rescue URI::InvalidURIError
-    errors.add(:related_url, "must be a valid URL")
+    errors.add(:related_url, :invalid_url)
   end
 
   def add_creator_as_admin

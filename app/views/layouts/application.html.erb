@@ -27,9 +27,25 @@
   <body class="min-h-screen bg-gray-50 text-gray-900">
     <% if logged_in? %>
       <nav class="flex items-center justify-between border-b bg-white px-5 py-3">
-        <%= link_to "tewaketter", projects_path, class: "font-bold text-blue-700" %>
-        <div class="flex items-center gap-4"><span>@<%= current_user.username %></span><%= button_to "ログアウト", session_path, method: :delete, class: "text-blue-700" %></div>
+        <%= link_to t("layouts.application.app_name"), projects_path, class: "font-bold text-blue-700" %>
+        <div class="flex items-center gap-4">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500">
+            <%= link_to "日本語", url_for(params.to_unsafe_h.merge(locale: :ja)), class: "hover:underline #{I18n.locale == :ja ? 'font-bold text-gray-900' : 'text-gray-500'}" %>
+            <span>/</span>
+            <%= link_to "English", url_for(params.to_unsafe_h.merge(locale: :en)), class: "hover:underline #{I18n.locale == :en ? 'font-bold text-gray-900' : 'text-gray-500'}" %>
+          </div>
+          <span>@<%= current_user.username %></span>
+          <%= button_to t("layouts.application.logout"), session_path, method: :delete, class: "text-blue-700" %>
+        </div>
       </nav>
+    <% else %>
+      <header class="flex items-center justify-end px-5 py-3">
+        <div class="flex items-center gap-1.5 text-xs text-gray-500">
+          <%= link_to "日本語", url_for(params.to_unsafe_h.merge(locale: :ja)), class: "hover:underline #{I18n.locale == :ja ? 'font-bold text-gray-900' : 'text-gray-500'}" %>
+          <span>/</span>
+          <%= link_to "English", url_for(params.to_unsafe_h.merge(locale: :en)), class: "hover:underline #{I18n.locale == :en ? 'font-bold text-gray-900' : 'text-gray-500'}" %>
+        </div>
+      </header>
     <% end %>
     <main class="container mx-auto px-5 py-8">
       <% flash.each do |type, message| %>
