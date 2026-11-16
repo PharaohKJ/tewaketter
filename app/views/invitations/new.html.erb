@@ -35,7 +35,7 @@
         <% @pending_invitations.each do |invitation| %>
           <li class="flex flex-wrap items-start justify-between gap-3 py-4">
             <div class="min-w-0 flex-1">
-              <p class="text-sm text-gray-600"><%= invitation.admin? ? t("invitations.roles.admin") : t("invitations.roles.participant") %><% if invitation.invitee_username.present? %> · @<%= invitation.invitee_username %><% end %> · <%= t("invitations.new.expires_at", time: l(invitation.expires_at)) %></p>
+              <p class="text-sm text-gray-600"><%= invitation.admin? ? t("invitations.roles.admin") : t("invitations.roles.participant") %><% if invitation.invitee_username.present? %> · @<%= invitation.invitee_username %><% end %> · <span title="<%= format_datetime_tag(invitation.expires_at, plain: true) %>"><%= t("invitations.new.expires_at", time: format_relative_time(invitation.expires_at)) %></span></p>
               <%= link_to invite_url(invitation.token), invite_path(invitation.token), class: "mt-1 block break-all text-sm text-blue-700 underline" %>
             </div>
             <%= button_to t("invitations.new.revoke_button"), project_invitation_path(@project, invitation), method: :delete, class: "rounded border border-red-300 px-3 py-2 text-sm text-red-700 hover:bg-red-50" %>

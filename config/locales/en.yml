@@ -1,14 +1,14 @@
 en:
   date:
     formats:
-      default: "%Y-%m-%d (%a)"
-      short: "%Y-%m-%d (%a)"
-      long: "%Y-%m-%d (%a)"
+      default: "%y/%m/%d"
+      short: "%y/%m/%d"
+      long: "%y/%m/%d"
   time:
     formats:
-      default: "%Y-%m-%d (%a) %H:%M"
-      short: "%Y-%m-%d (%a) %H:%M"
-      long: "%Y-%m-%d (%a) %H:%M"
+      default: "%y/%m/%d %H:%M"
+      short: "%y/%m/%d %H:%M"
+      long: "%y/%m/%d %H:%M"
 
   activerecord:
     models:
@@ -170,6 +170,7 @@ en:
       title: "Post Details · tewaketter"
       body_heading: "Draft Body (SNS content)"
       status: "Status: %{status}"
+      posted_at_mock_html: "Publication record: %{time} (Mock)"
       posted_at_mock: "Publication record: %{time} (Mock)"
       publish_button: "Compose on X (Mock Record)"
       publish_confirm: "Open the X post composer and record mock publish timestamp. Continue?"

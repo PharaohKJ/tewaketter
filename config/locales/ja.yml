@@ -1,14 +1,14 @@
 ja:
   date:
     formats:
-      default: "%Y年%m月%d日(%a)"
-      short: "%Y年%m月%d日(%a)"
-      long: "%Y年%m月%d日(%a)"
+      default: "%y/%m/%d"
+      short: "%y/%m/%d"
+      long: "%y/%m/%d"
   time:
     formats:
-      default: "%Y年%m月%d日(%a) %H:%M"
-      short: "%Y年%m月%d日(%a) %H:%M"
-      long: "%Y年%m月%d日(%a) %H:%M"
+      default: "%y/%m/%d %H:%M"
+      short: "%y/%m/%d %H:%M"
+      long: "%y/%m/%d %H:%M"
 
   activerecord:
     models:
@@ -170,6 +170,7 @@ ja:
       title: "投稿詳細 · tewaketter"
       body_heading: "本文の下書き（SNS投稿内容）"
       status: "状態: %{status}"
+      posted_at_mock_html: "公開記録: %{time}（モック）"
       posted_at_mock: "公開記録: %{time}（モック）"
       publish_button: "Xで投稿を作成（モック記録）"
       publish_confirm: "Xの投稿作成画面を開き、公開日時をモック記録します。続けますか？"

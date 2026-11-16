@@ -443,63 +443,95 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "details summary", text: /設定・管理/
   end
 
-  test "date and time displays are formatted as year month day day-of-week time across all views" do
+  test "date and time displays are formatted as 2-digit year month day weekday and relative time" do
     travel_to Time.zone.local(2026, 11, 16, 12, 0, 0) do
-      fixed_time = Time.zone.local(2026, 11, 16, 15, 47, 0)
+      fixed_scheduled = Time.zone.local(2026, 11, 16, 16, 0, 0) # 4 hours future
+      fixed_published = Time.zone.local(2026, 11, 16, 10, 0, 0) # 2 hours past
       scheduled_post = @project.posts.create!(
         author: @admin,
         title: "Scheduled Announcement",
         body: "Will publish soon",
-        scheduled_at: fixed_time,
+        scheduled_at: fixed_scheduled,
         status: :scheduled
       )
       published_post = @project.posts.create!(
         author: @admin,
         title: "Published Story",
         body: "Already live",
-        posted_at: fixed_time,
+        posted_at: fixed_published,
         status: :published
       )
       invitation = @project.invitations.create!(
         inviter: @admin,
         role: :participant,
-        expires_at: fixed_time + 7.days
+        expires_at: fixed_scheduled + 7.days
       )
 
       post session_path, params: { username: "admin" }
 
-      # Japanese locale (ja)
+      # Japanese locale (ja) - List screen shows relative time
       get project_path(@project, locale: :ja)
       assert_response :success
       assert_select "tbody tr##{dom_id(scheduled_post)}" do
-        assert_select "span", text: "予定: 2026年11月16日(月) 15:47"
+        assert_select "span[title='26/11/16(月) 16:00']", text: "予定: 4時間後"
       end
       assert_select "tbody tr##{dom_id(published_post)}" do
-        assert_select "span", text: "公開: 2026年11月16日(月) 15:47"
+        assert_select "span[title='26/11/16(月) 10:00']", text: "公開: 2時間前"
       end
 
+      # Japanese locale (ja) - Detail screen shows full datetime and relative suffix
       get project_post_path(@project, published_post, locale: :ja)
       assert_response :success
-      assert_select "p", text: /公開記録: 2026年11月16日\(月\) 15:47（モック）/
-      assert_select "span", text: "2026年11月16日(月) 12:00"
+      assert_select "p", text: /公開記録: 26\/11\/16\(月\) 10:00 - 2時間前（モック）/
+      assert_select "span.text-gray-700", text: "(月)"
+      assert_select "span", text: "26/11/16(月) 12:00 - たった今"
 
+      # Invitation list screen shows relative expiry
       get new_project_invitation_path(@project, locale: :ja)
       assert_response :success
-      assert_select "p", text: /期限: 2026年11月23日\(月\) 15:47/
+      assert_select "p", text: /期限: 7日後/
+
+      # Weekend post test (Saturday & Sunday styling)
+      saturday_post = @project.posts.create!(
+        author: @admin,
+        title: "Saturday Special",
+        body: "Weekend content",
+        posted_at: Time.zone.local(2026, 11, 14, 18, 0, 0), # Saturday
+        status: :published
+      )
+      sunday_post = @project.posts.create!(
+        author: @admin,
+        title: "Sunday Special",
+        body: "Sunday content",
+        posted_at: Time.zone.local(2026, 11, 15, 10, 0, 0), # Sunday
+        status: :published
+      )
+
+      get project_post_path(@project, saturday_post, locale: :ja)
+      assert_response :success
+      assert_select "span.text-blue-600", text: "(土)"
+
+      get project_post_path(@project, sunday_post, locale: :ja)
+      assert_response :success
+      assert_select "span.text-red-600", text: "(日)"
 
       # English locale (en)
       get project_path(@project, locale: :en)
       assert_response :success
       assert_select "tbody tr##{dom_id(scheduled_post)}" do
-        assert_select "span", text: "Scheduled: 2026-11-16 (Mon) 15:47"
+        assert_select "span[title='26/11/16(月) 16:00']", text: "Scheduled: in 4 hours"
       end
       assert_select "tbody tr##{dom_id(published_post)}" do
-        assert_select "span", text: "Published: 2026-11-16 (Mon) 15:47"
+        assert_select "span[title='26/11/16(月) 10:00']", text: "Published: 2 hours ago"
       end
+
+      get project_post_path(@project, published_post, locale: :en)
+      assert_response :success
+      assert_select "p", text: /Publication record: 26\/11\/16\(月\) 10:00 - 2 hours ago \(Mock\)/
 
       get new_project_invitation_path(@project, locale: :en)
       assert_response :success
-      assert_select "p", text: /Expires: 2026-11-23 \(Mon\) 15:47/
+      assert_select "p", text: /Expires: in 7 days/
     end
   end
 end

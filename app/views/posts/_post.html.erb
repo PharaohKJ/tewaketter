@@ -32,9 +32,9 @@
   </td>
   <td class="px-4 py-3 align-top whitespace-nowrap text-xs text-gray-600">
     <% if post.scheduled_at %>
-      <span class="font-medium text-yellow-900"><%= t("posts.post.scheduled_at", time: l(post.scheduled_at)) %></span>
+      <span class="font-medium text-yellow-900" title="<%= format_datetime_tag(post.scheduled_at, plain: true) %>"><%= t("posts.post.scheduled_at", time: format_relative_time(post.scheduled_at)) %></span>
     <% elsif post.posted_at %>
-      <span class="font-medium text-green-900"><%= t("posts.post.posted_at", time: l(post.posted_at)) %></span>
+      <span class="font-medium text-green-900" title="<%= format_datetime_tag(post.posted_at, plain: true) %>"><%= t("posts.post.posted_at", time: format_relative_time(post.posted_at)) %></span>
     <% else %>
       <span class="text-gray-400">-</span>
     <% end %>
