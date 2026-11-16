@@ -1,54 +1,62 @@
 <% content_for :title, "#{@project.name} · tewaketter" %>
 <%= turbo_stream_from @project, :posts %>
 <div class="w-full space-y-8">
-  <header class="rounded border bg-white p-5 shadow-sm">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <%= link_to "← プロジェクト一覧", projects_path, class: "text-blue-700" %>
+  <header class="rounded border bg-white p-4 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+      <div class="flex items-center gap-3">
+        <%= link_to "← プロジェクト一覧", projects_path, class: "text-sm text-blue-700 hover:underline" %>
+      </div>
       <% if @project.admin?(current_user) %>
-        <%= link_to "プロジェクト設定を編集", edit_project_path(@project), class: "rounded border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50" %>
+        <details class="relative">
+          <summary class="flex cursor-pointer items-center gap-1 rounded border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-100 list-none">
+            <span>⚙️ 設定・管理</span>
+            <span class="text-gray-400 text-xs">▼</span>
+          </summary>
+          <div class="absolute right-0 z-10 mt-1.5 w-48 rounded border border-gray-200 bg-white p-1 shadow-lg text-sm">
+            <%= link_to "プロジェクト設定を編集", edit_project_path(@project), class: "block rounded px-3 py-1.5 text-gray-700 hover:bg-gray-100" %>
+            <%= link_to "メンバーを招待", new_project_invitation_path(@project), class: "block rounded px-3 py-1.5 text-gray-700 hover:bg-gray-100" %>
+          </div>
+        </details>
       <% end %>
     </div>
-    <h1 class="mt-3 text-3xl font-bold"><%= @project.name %></h1>
-    <% if @project.summary.present? %>
-      <p class="mt-2 text-base font-medium text-gray-800"><%= @project.summary %></p>
-    <% end %>
-    <% if @project.description.present? %>
-      <p class="mt-2 text-sm text-gray-600"><%= @project.description %></p>
-    <% end %>
-    <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-      <% if @project.related_url.present? %>
-        <%= link_to @project.related_url, @project.related_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline" %>
-      <% end %>
-      <% if @project.hashtag_list.any? %>
-        <div class="flex flex-wrap gap-1.5">
-          <% @project.hashtag_list.each do |tag| %>
-            <span class="rounded bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-700"><%= tag %></span>
+
+    <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-xl font-bold text-gray-900"><%= @project.name %></h1>
+        <% if @project.summary.present? %>
+          <p class="mt-1 text-sm text-gray-700"><%= @project.summary %></p>
+        <% end %>
+        <% if @project.description.present? %>
+          <p class="mt-1 text-xs text-gray-500"><%= @project.description %></p>
+        <% end %>
+        <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+          <% if @project.related_url.present? %>
+            <%= link_to @project.related_url, @project.related_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline" %>
+          <% end %>
+          <% if @project.hashtag_list.any? %>
+            <div class="flex flex-wrap gap-1">
+              <% @project.hashtag_list.each do |tag| %>
+                <span class="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-600"><%= tag %></span>
+              <% end %>
+            </div>
           <% end %>
         </div>
-      <% end %>
+      </div>
+
+      <div class="flex items-center gap-2 rounded bg-gray-50 px-3 py-1.5 text-xs text-gray-600 border border-gray-100">
+        <span class="font-medium text-gray-500">メンバー (<%= @memberships.size %>):</span>
+        <div class="flex -space-x-1.5 overflow-hidden">
+          <% @memberships.each do |membership| %>
+            <% member = membership.user %>
+            <%= image_tag member.avatar_url.presence || "default-avatar.svg",
+                          alt: member.name,
+                          title: "#{member.name} (@#{member.username}) - #{membership.admin? ? '管理者' : '参加者'}#{' (あなた)' if member == current_user}",
+                          class: "inline-block h-6 w-6 rounded-full ring-2 ring-white object-cover bg-gray-100" %>
+          <% end %>
+        </div>
+      </div>
     </div>
   </header>
-
-  <section class="rounded border bg-white p-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 class="text-xl font-semibold">メンバー</h2>
-      <% if @project.admin?(current_user) %>
-        <%= link_to "メンバーを招待", new_project_invitation_path(@project), class: "rounded border border-blue-600 px-4 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50" %>
-      <% end %>
-    </div>
-    <ul class="mt-4 flex flex-wrap gap-3">
-      <% @memberships.each do |membership| %>
-        <% member = membership.user %>
-        <li class="flex items-center gap-3 rounded-lg border border-gray-200 px-3 py-2">
-          <%= image_tag member.avatar_url.presence || "default-avatar.svg", alt: "", class: "h-10 w-10 shrink-0 rounded-full bg-gray-100 object-cover" %>
-          <div class="min-w-0 text-sm">
-            <p class="font-medium"><%= member.name %> <%= "（あなた）" if member == current_user %></p>
-            <p class="text-gray-600">@<%= member.username %> · <%= membership.admin? ? "管理者" : "参加者" %></p>
-          </div>
-        </li>
-      <% end %>
-    </ul>
-  </section>
 
   <section class="rounded border bg-white p-5">
     <h2 class="text-xl font-semibold">下書きを作成</h2>
