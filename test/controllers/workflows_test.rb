@@ -228,19 +228,57 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal 1, post_record.proofreadings.count
   end
 
-  test "publishing records mock timestamp and opens X composer with only the post body" do
-    post_record = @project.posts.create!(author: @admin, title: "Secret Internal Title", body: "Hello from the team")
+  test "all project members publish through the project's single connected X account with body only" do
+    participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")
+    @project.memberships.create!(user: participant, role: :participant)
+
+    # Without a connected X account, publishing is rejected and the draft stays intact
+    unlinked_post = @project.posts.create!(author: @admin, title: "Internal Title", body: "Not yet linked")
     post session_path, params: { username: "admin" }
+    post publish_project_post_path(@project, unlinked_post)
+    assert_redirected_to project_post_path(@project, unlinked_post)
+    assert_equal "draft", unlinked_post.reload.status
+    assert_empty XApi::MockClient.instance.published_posts
 
-    post publish_project_post_path(@project, post_record)
+    # Connect one destination X account to the project
+    account = SocialAccount.create!(
+      external_uid: "9001",
+      username: "project_official",
+      name: "Project Official",
+      access_token: "project-x-token",
+      refresh_token: "project-x-refresh",
+      token_expires_at: 2.hours.from_now,
+      connected_by: @admin
+    )
+    @project.update!(social_account: account)
 
-    assert_response :redirect
-    assert_includes response.location, "https://x.com/intent/post?text="
-    assert_includes response.location, ERB::Util.url_encode(post_record.body)
-    assert_not_includes response.location, ERB::Util.url_encode(post_record.title)
-    assert_not_includes response.location, "Secret"
-    assert_equal "published", post_record.reload.status
-    assert_not_nil post_record.posted_at
+    # Admin publishes a draft -> sent to @project_official with body only (no internal title)
+    admin_post = @project.posts.create!(author: @admin, title: "Secret Internal Title", body: "Hello from admin")
+    post publish_project_post_path(@project, admin_post)
+    assert_redirected_to project_post_path(@project, admin_post)
+    admin_post.reload
+    assert_equal "published", admin_post.status
+    assert_equal @admin, admin_post.publisher
+    assert_not_nil admin_post.posted_at
+    assert_equal "https://x.com/project_official/status/#{admin_post.external_post_id}", admin_post.external_post_url
+
+    # Participant publishes another draft -> sent through the exact same @project_official account
+    participant_post = @project.posts.create!(author: participant, title: "Member Internal Title", body: "Hello from member")
+    post session_path, params: { username: "member" }
+    post publish_project_post_path(@project, participant_post)
+    assert_redirected_to project_post_path(@project, participant_post)
+    participant_post.reload
+    assert_equal "published", participant_post.status
+    assert_equal participant, participant_post.publisher
+    assert_equal "https://x.com/project_official/status/#{participant_post.external_post_id}", participant_post.external_post_url
+
+    assert_equal 2, XApi::MockClient.instance.published_posts.size
+    assert_equal [ "Hello from admin", "Hello from member" ], XApi::MockClient.instance.published_posts.map { |p| p[:text] }
+    assert_equal [ "project-x-token", "project-x-token" ], XApi::MockClient.instance.published_posts.map { |p| p[:access_token] }
+
+    get project_post_path(@project, participant_post)
+    assert_response :success
+    assert_select "a[href='#{participant_post.external_post_url}']", text: /X で投稿を見る/
   end
 
   test "scheduling enqueues a delayed job and cancellation returns the post to draft" do
@@ -482,7 +520,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       # Japanese locale (ja) - Detail screen shows full datetime and relative suffix
       get project_post_path(@project, published_post, locale: :ja)
       assert_response :success
-      assert_select "p", text: /公開記録: 26\/11\/16\(月\) 10:00 - 2時間前（モック）/
+      assert_select "p", text: /公開日時: 26\/11\/16\(月\) 10:00 - 2時間前/
       assert_select "span.text-gray-700", text: "(月)"
       assert_select "span", text: "26/11/16(月) 12:00 - たった今"
 
@@ -527,7 +565,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
       get project_post_path(@project, published_post, locale: :en)
       assert_response :success
-      assert_select "p", text: /Publication record: 26\/11\/16\(月\) 10:00 - 2 hours ago \(Mock\)/
+      assert_select "p", text: /Published at: 26\/11\/16\(月\) 10:00 - 2 hours ago/
 
       get new_project_invitation_path(@project, locale: :en)
       assert_response :success

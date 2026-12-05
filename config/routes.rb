@@ -2,9 +2,12 @@ Rails.application.routes.draw do
   root "sessions#new"
   get "login", to: "sessions#new", as: :login
   resource :session, only: %i[create destroy]
+  get "auth/twitter2/callback", to: "sessions#callback"
+  get "auth/failure", to: "sessions#failure"
 
   get "up" => "rails/health#show", as: :rails_health_check
   resources :projects, only: %i[index new create show edit update] do
+    resource :social_account, only: :destroy, controller: "project_social_accounts"
     resources :posts, only: %i[create show update destroy] do
       member do
         post :publish

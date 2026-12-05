@@ -2,16 +2,23 @@
 <div class="mx-auto max-w-xl rounded-lg bg-white p-8 shadow">
   <h1 class="text-3xl font-bold"><%= t("sessions.new.heading") %></h1>
   <p class="mt-3 text-gray-700"><%= t("sessions.new.description") %></p>
-  <%= form_with url: session_path, class: "mt-6 space-y-4" do |form| %>
-    <%= hidden_field_tag :return_to, params[:return_to] %>
-    <div>
-      <%= form.label :username, t("sessions.new.username") %>
-      <%= form.text_field :username, required: true, maxlength: 15, placeholder: t("sessions.new.username_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-    </div>
-    <div>
-      <%= form.label :name, t("sessions.new.name") %>
-      <%= form.text_field :name, placeholder: t("sessions.new.name_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-    </div>
-    <%= form.submit t("sessions.new.submit"), class: "rounded bg-blue-600 px-4 py-2 font-semibold text-white" %>
+  <% if Rails.configuration.x.x_login_configured %>
+    <%= button_to t("sessions.new.x_submit"), "/auth/twitter2", data: { turbo: false }, class: "mt-6 rounded bg-black px-4 py-2 font-semibold text-white" %>
+  <% else %>
+    <p class="mt-4 text-red-700"><%= t("sessions.new.x_unconfigured") %></p>
+  <% end %>
+  <% if mock_login_enabled? %>
+    <%= form_with url: session_path, class: "mt-6 space-y-4" do |form| %>
+      <%= hidden_field_tag :return_to, params[:return_to] %>
+      <div>
+        <%= form.label :username, t("sessions.new.username") %>
+        <%= form.text_field :username, required: true, maxlength: 15, placeholder: t("sessions.new.username_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+      </div>
+      <div>
+        <%= form.label :name, t("sessions.new.name") %>
+        <%= form.text_field :name, placeholder: t("sessions.new.name_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+      </div>
+      <%= form.submit t("sessions.new.submit"), class: "rounded bg-blue-600 px-4 py-2 font-semibold text-white" %>
+    <% end %>
   <% end %>
 </div>

@@ -48,12 +48,31 @@ class Post < ApplicationRecord
     update!(status: :draft, scheduled_at: nil, publisher: nil)
   end
 
-  def mark_published!(at: Time.current)
-    update!(status: :published, posted_at: at, scheduled_at: nil, error_code: nil, error_message: nil)
+  def mark_published!(at: Time.current, external_post_id: nil, external_post_url: nil)
+    update!(
+      status: :published,
+      posted_at: at,
+      scheduled_at: nil,
+      external_post_id: external_post_id,
+      external_post_url: external_post_url,
+      error_code: nil,
+      error_message: nil
+    )
   end
 
   def mark_failed!(code:, message:)
     update!(status: :failed, error_code: code, error_message: message, scheduled_at: nil)
+  end
+
+  def safe_external_post_url
+    return nil if external_post_url.blank?
+
+    uri = URI.parse(external_post_url)
+    return external_post_url if uri.is_a?(URI::HTTPS) && %w[x.com twitter.com].include?(uri.host)
+
+    nil
+  rescue URI::InvalidURIError
+    nil
   end
 
   private

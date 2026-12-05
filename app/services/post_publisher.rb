@@ -1,0 +1,62 @@
+class PostPublisher
+  def initialize(post, client: XApi.client, raise_on_rate_limit: false)
+    @post = post
+    @client = client
+    @raise_on_rate_limit = raise_on_rate_limit
+  end
+
+  def call
+    social_account = @post.project.social_account
+    if social_account.nil?
+      @post.mark_failed!(code: "unlinked", message: I18n.t("posts.publish.errors.unlinked"))
+      return false
+    end
+
+    result = publish_with_token_refresh(social_account)
+    @post.mark_published!(
+      at: Time.current,
+      external_post_id: result.id,
+      external_post_url: social_account.status_url(result.id)
+    )
+    true
+  rescue XApi::RateLimitError => error
+    raise if @raise_on_rate_limit
+
+    @post.mark_failed!(code: error.code, message: format_error_message(error))
+    false
+  rescue XApi::Error => error
+    @post.mark_failed!(code: error.code, message: format_error_message(error))
+    false
+  end
+
+  private
+
+  def publish_with_token_refresh(social_account)
+    access_token = social_account.fresh_access_token!(client: @client)
+    @client.create_post(access_token: access_token, text: @post.body)
+  rescue XApi::UnauthorizedError
+    refreshed_token = social_account.fresh_access_token!(
+      force_refresh: true,
+      failed_access_token: access_token,
+      client: @client
+    )
+    @client.create_post(access_token: refreshed_token, text: @post.body)
+  end
+
+  def format_error_message(error)
+    case error.code
+    when "unauthorized"
+      I18n.t("posts.publish.errors.unauthorized")
+    when "duplicate"
+      I18n.t("posts.publish.errors.duplicate")
+    when "forbidden"
+      I18n.t("posts.publish.errors.forbidden", detail: error.message)
+    when "invalid"
+      I18n.t("posts.publish.errors.invalid", detail: error.message)
+    when "rate_limited"
+      I18n.t("posts.publish.errors.rate_limited")
+    else
+      I18n.t("posts.publish.errors.unknown", detail: error.message)
+    end
+  end
+end

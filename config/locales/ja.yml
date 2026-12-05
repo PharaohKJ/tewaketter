@@ -79,7 +79,9 @@ ja:
     new:
       title: "ログイン · tewaketter"
       heading: "tewaketter"
-      description: "X アカウントでログインします。現在は開発用モックのため、X への認証は行いません。"
+      description: "X アカウントでログインします。"
+      x_submit: "X でログイン"
+      x_unconfigured: "X ログインは設定されていません。運用者にお問い合わせください。"
       username: "Xユーザー名"
       username_placeholder: "example"
       name: "表示名（任意）"
@@ -92,6 +94,8 @@ ja:
       username_invalid: "Xユーザー名は英数字とアンダースコアの1〜15文字で入力してください。"
     destroy:
       success: "ログアウトしました。"
+    failure:
+      alert: "X ログインに失敗しました。もう一度お試しください。"
 
   projects:
     index:
@@ -161,19 +165,43 @@ ja:
       not_member: "このプロジェクトのメンバーではありません。"
       admin_required: "管理者権限が必要です。"
 
+  social_accounts:
+    status:
+      heading: "投稿先の X アカウント"
+      unlinked_heading: "投稿先の X アカウントが未連携です"
+      unlinked_admin_hint: "投稿先の X アカウントを連携すると、メンバー全員がそのアカウントから投稿できます。ブラウザで連携したい X アカウントにログインした状態で実行してください。"
+      unlinked_member_hint: "管理者が投稿先の X アカウントを連携すると、メンバー全員がそのアカウントから投稿できます。"
+      x_unconfigured: "X API の OAuth 設定が未完了のため連携できません。"
+    actions:
+      connect: "投稿先の X アカウントを連携"
+      reconnect: "アカウントを変更・再連携"
+      disconnect: "連携を解除"
+    connect:
+      success: "投稿先の X アカウントとして @%{username} を連携しました。"
+      failure: "投稿先の X アカウントの連携に失敗しました。もう一度お試しください。"
+    destroy:
+      success: "投稿先の X アカウントの連携を解除しました。"
+      confirm: "投稿先の X アカウントの連携を解除しますか？解除すると再連携するまで投稿できなくなります。"
+      confirm_with_scheduled: "このプロジェクトには予約中の投稿があります。連携を解除すると予約投稿は実行時に失敗します。解除しますか？"
+
   posts:
     post:
       scheduled_at: "予定: %{time}"
       posted_at: "公開: %{time}"
+      view_on_x: "Xで見る"
       details: "詳細"
     show:
       title: "投稿詳細 · tewaketter"
       body_heading: "本文の下書き（SNS投稿内容）"
       status: "状態: %{status}"
-      posted_at_mock_html: "公開記録: %{time}（モック）"
-      posted_at_mock: "公開記録: %{time}（モック）"
-      publish_button: "Xで投稿を作成（モック記録）"
-      publish_confirm: "Xの投稿作成画面を開き、公開日時をモック記録します。続けますか？"
+      posted_at_html: "公開日時: %{time}"
+      published_by: "投稿操作: @%{username}"
+      view_on_x: "X で投稿を見る ↗"
+      unknown_error_notice: "X 側で投稿されている可能性があるため、自動再試行は行っていません。X 上で投稿の有無を確認してから再投稿してください。"
+      destination_account: "投稿先 X アカウント: @%{username}"
+      social_account_required: "投稿先の X アカウントが未連携のため投稿できません。管理者がプロジェクト画面から X アカウントを連携してください。"
+      publish_button: "今すぐ X に投稿"
+      publish_confirm: "@%{username} にこの本文を投稿します。続けますか？"
       delete_button: "削除"
       delete_confirm: "この投稿を削除しますか？"
       edit_heading: "下書きを編集"
@@ -190,11 +218,12 @@ ja:
       proofreading_stale: "（依頼後に本文が変更されています）"
       proofreading_suggestion: "提案:"
       apply_proofreading: "提案を反映"
-      schedule_heading: "予約投稿（モック）"
+      schedule_heading: "予約投稿"
       cancel_schedule: "予約を取り消す"
       scheduled_at_label: "投稿日時"
       submit_schedule: "予約する"
-      schedule_note: "予約時刻になるとアプリ内で公開済みを記録します。X APIには送信しません。"
+      schedule_note: "予約時刻になると、連携中の @%{username} から X API 経由で自動投稿されます。"
+      schedule_unlinked_note: "予約は登録できますが、予約時刻までに投稿先の X アカウントが連携されていない場合は失敗します。"
       history_heading: "編集履歴（版管理）"
       version_title: "第 %{number} 版 (v%{number})"
       editor: "変更者: %{name}"
@@ -207,9 +236,18 @@ ja:
     destroy:
       success: "投稿を削除しました。"
     publish:
+      success: "@%{username} に投稿しました。"
       failed: "この投稿は公開できません。"
+      errors:
+        unlinked: "プロジェクトに投稿先の X アカウントが連携されていません。"
+        unauthorized: "投稿先の X アカウントの認証が切れているか無効です。管理者が再連携してください。"
+        duplicate: "同じ内容の投稿がすでに X に存在するため投稿できませんでした。"
+        forbidden: "X API から権限エラーが返されました（%{detail}）。"
+        invalid: "投稿内容が無効と判定されました（%{detail}）。"
+        rate_limited: "X API のレート制限に達しました。しばらく待ってから再試行してください。"
+        unknown: "X API との通信でエラーが発生しました（%{detail}）。"
     schedule:
-      success: "予約しました。実際のX投稿ではなく、時刻にモック処理されます。"
+      success: "予約しました。指定時刻に投稿先アカウントから自動投稿されます。"
       cancel_success: "予約を取り消しました。"
     errors:
       not_member: "このプロジェクトのメンバーではありません。"

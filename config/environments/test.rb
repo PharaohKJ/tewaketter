@@ -3,6 +3,10 @@
 # your test database is "scratch space" for the test suite and is wiped
 # and recreated between test runs. Don't rely on the data there!
 
+ENV["X_CLIENT_ID"] = "test-client-id"
+ENV["X_CLIENT_SECRET"] = "test-client-secret"
+ENV["X_OAUTH_CALLBACK_URL"] = "http://127.0.0.1:3000/auth/twitter2/callback"
+
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 

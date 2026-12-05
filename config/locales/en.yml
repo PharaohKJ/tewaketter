@@ -79,7 +79,9 @@ en:
     new:
       title: "Log in · tewaketter"
       heading: "tewaketter"
-      description: "Log in with your X account. Currently a development mock, no actual X authentication is performed."
+      description: "Log in with your X account."
+      x_submit: "Log in with X"
+      x_unconfigured: "X login is not configured. Contact the administrator."
       username: "X Username"
       username_placeholder: "example"
       name: "Display Name (Optional)"
@@ -92,6 +94,8 @@ en:
       username_invalid: "X username must be 1 to 15 alphanumeric characters and underscores."
     destroy:
       success: "Logged out."
+    failure:
+      alert: "X login failed. Please try again."
 
   projects:
     index:
@@ -161,19 +165,43 @@ en:
       not_member: "You are not a member of this project."
       admin_required: "Admin privileges required."
 
+  social_accounts:
+    status:
+      heading: "Destination X Account"
+      unlinked_heading: "No destination X account connected"
+      unlinked_admin_hint: "Connect one X account so all project members can post from it. Make sure your browser is signed in to the X account you want to connect."
+      unlinked_member_hint: "Once an administrator connects a destination X account, all project members can post from it."
+      x_unconfigured: "X OAuth is not configured, so an account cannot be connected."
+    actions:
+      connect: "Connect Destination X Account"
+      reconnect: "Change / Reconnect Account"
+      disconnect: "Disconnect"
+    connect:
+      success: "Connected @%{username} as the destination X account."
+      failure: "Failed to connect the destination X account. Please try again."
+    destroy:
+      success: "Disconnected the destination X account."
+      confirm: "Disconnect the destination X account? Members will not be able to publish until another account is connected."
+      confirm_with_scheduled: "This project has scheduled posts. Disconnecting will cause them to fail when they run. Continue?"
+
   posts:
     post:
       scheduled_at: "Scheduled: %{time}"
       posted_at: "Published: %{time}"
+      view_on_x: "View on X"
       details: "Details"
     show:
       title: "Post Details · tewaketter"
       body_heading: "Draft Body (SNS content)"
       status: "Status: %{status}"
-      posted_at_mock_html: "Publication record: %{time} (Mock)"
-      posted_at_mock: "Publication record: %{time} (Mock)"
-      publish_button: "Compose on X (Mock Record)"
-      publish_confirm: "Open the X post composer and record mock publish timestamp. Continue?"
+      posted_at_html: "Published at: %{time}"
+      published_by: "Published by: @%{username}"
+      view_on_x: "View post on X ↗"
+      unknown_error_notice: "The post may already have been published on X, so automatic retry was skipped. Check X before retrying."
+      destination_account: "Destination X account: @%{username}"
+      social_account_required: "Cannot publish until an administrator connects a destination X account on the project page."
+      publish_button: "Post to X Now"
+      publish_confirm: "Post this text to @%{username}. Continue?"
       delete_button: "Delete"
       delete_confirm: "Are you sure you want to delete this post?"
       edit_heading: "Edit Draft"
@@ -190,11 +218,12 @@ en:
       proofreading_stale: "(Body was modified after request)"
       proofreading_suggestion: "Suggestion:"
       apply_proofreading: "Apply Suggestion"
-      schedule_heading: "Schedule Post (Mock)"
+      schedule_heading: "Schedule Post"
       cancel_schedule: "Cancel Schedule"
       scheduled_at_label: "Scheduled Time"
       submit_schedule: "Schedule"
-      schedule_note: "When the scheduled time arrives, it will be marked as published in the app. It will not be sent to the X API."
+      schedule_note: "At the scheduled time, this post will be published to @%{username} via the X API."
+      schedule_unlinked_note: "You can save a schedule, but publishing will fail unless a destination X account is connected beforehand."
       history_heading: "Edit History (Version Control)"
       version_title: "Version %{number} (v%{number})"
       editor: "Editor: %{name}"
@@ -207,9 +236,18 @@ en:
     destroy:
       success: "Post deleted."
     publish:
+      success: "Posted to @%{username}."
       failed: "This post cannot be published."
+      errors:
+        unlinked: "No destination X account is connected to this project."
+        unauthorized: "The destination X account token is invalid or expired. An administrator needs to reconnect it."
+        duplicate: "X rejected this post as a duplicate."
+        forbidden: "X API returned a permission error (%{detail})."
+        invalid: "X API rejected the post content as invalid (%{detail})."
+        rate_limited: "X API rate limit reached. Please wait and try again."
+        unknown: "An error occurred while communicating with the X API (%{detail})."
     schedule:
-      success: "Scheduled. A mock publication will occur at the specified time instead of posting to X."
+      success: "Scheduled. It will be posted to the connected X account at the specified time."
       cancel_success: "Schedule canceled."
     errors:
       not_member: "You are not a member of this project."

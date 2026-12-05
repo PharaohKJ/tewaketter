@@ -19,6 +19,7 @@
 | [entities.md](./entities.md) | エンティティ一覧、ER図、Rails モデル定義（カラム・関連・バリデーション・Enum）、状態遷移、モデル生成コマンド案 |
 | [system_architecture.md](./system_architecture.md) | 投稿・予約投稿ジョブ、リアルタイム画面更新、AI校正、X トークン管理の処理方式 |
 | [inferences_and_questions.md](./inferences_and_questions.md) | 要求仕様から推測して置いた前提と、確認したい事項（暫定の回答つき） |
+| [x_api_setup.md](./x_api_setup.md) | X の開発者登録、契約、認証情報の取得手順と現行実装の制約 |
 
 ---
 

@@ -35,13 +35,19 @@ class PostsController < ApplicationController
   end
 
   def publish
+    unless @project.social_account
+      return redirect_to project_post_path(@project, @post), alert: t("posts.publish.errors.unlinked")
+    end
+
     return redirect_to project_post_path(@project, @post), alert: t("posts.publish.failed") unless @post.claim_for_publishing!
 
     @post.reload
-    body = @post.body
     @post.update!(publisher: current_user)
-    @post.mark_published!
-    redirect_to "https://x.com/intent/post?text=#{ERB::Util.url_encode(body)}", allow_other_host: true
+    if PostPublisher.new(@post).call
+      redirect_to project_post_path(@project, @post), notice: t("posts.publish.success", username: @project.social_account.username)
+    else
+      redirect_to project_post_path(@project, @post), alert: @post.reload.error_message.presence || t("posts.publish.failed")
+    end
   end
 
   def schedule
