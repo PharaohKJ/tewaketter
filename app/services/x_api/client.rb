@@ -147,7 +147,7 @@ module XApi
       return nil if header_value.blank?
 
       epoch = Integer(header_value, 10)
-      Time.at(epoch)
+      Time.zone ? Time.zone.at(epoch) : Time.at(epoch).utc
     rescue ArgumentError
       nil
     end

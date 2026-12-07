@@ -5,6 +5,7 @@
 ## 開発環境
 
 - Ruby: `Gemfile` と `Dockerfile` の指定に従います。
+- タイムゾーン: アプリケーション全体で JST（`config.time_zone = "Tokyo"`、`Dockerfile` は `TZ="Asia/Tokyo"`）を使用します。データベースには Rails 標準の UTC で保存し、入出力・画面表示時に JST へ自動変換します。
 - データベース: 開発・テスト・本番とも SQLite。
 - ジョブとリアルタイム配信: Solid Queue / Solid Cable（SQLite）。Redis は使用しません。
 

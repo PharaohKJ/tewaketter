@@ -174,4 +174,58 @@ class XLoginTest < ActionDispatch::IntegrationTest
     end
     assert_match(%r{/auth/failure\?}, response.location)
   end
+
+  test "logged-in user is redirected from root and login page without re-authenticating" do
+    post "/auth/twitter2"
+    follow_redirect!
+    assert_redirected_to projects_path
+
+    # Persistent cookie has an expiration (~30 days)
+    set_cookie_header = Array(response.headers["Set-Cookie"]).join("\n")
+    assert_match(/session_id=.*expires=/i, set_cookie_header)
+
+    get root_path
+    assert_redirected_to projects_path
+
+    get login_path
+    assert_redirected_to projects_path
+
+    admin = User.find_by!(x_uid: "12345")
+    project = Project.create!(name: "Persistent Project", creator: admin)
+    get login_path(return_to: project_path(project))
+    assert_redirected_to project_path(project)
+
+    # External return_to is still rejected even when already logged in
+    get login_path(return_to: "https://evil.example/steal")
+    assert_redirected_to projects_path
+
+    # After logout, login page renders normally again
+    delete session_path
+    get root_path
+    assert_response :success
+    assert_select "h1", text: "tewaketter"
+  end
+
+  test "active session slides expiration after refresh interval and expired session requires login" do
+    travel_to Time.zone.local(2026, 12, 6, 12, 0, 0) do
+      post "/auth/twitter2"
+      follow_redirect!
+      login_session = Session.last
+      initial_updated_at = login_session.updated_at
+
+      # After 2 days (within 30-day TTL, past 1-day refresh interval), session remains valid and refreshes
+      travel 2.days
+      get root_path
+      assert_redirected_to projects_path
+      assert_operator login_session.reload.updated_at, :>, initial_updated_at
+
+      # After 31 days of inactivity, session expires and login is required
+      travel 31.days
+      get projects_path
+      assert_redirected_to login_path
+
+      get login_path
+      assert_response :success
+    end
+  end
 end

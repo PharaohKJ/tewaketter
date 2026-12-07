@@ -78,4 +78,54 @@ class ApplicationHelperTest < ActionView::TestCase
       end
     end
   end
+
+  test "format_datetime_tag and japanese_wday convert UTC times into JST" do
+    # 2026-11-20 16:00 UTC is 2026-11-21 01:00 JST (Saturday)
+    utc_time = Time.utc(2026, 11, 20, 16, 0, 0)
+
+    assert_equal "土", japanese_wday(utc_time)
+    assert_equal "26/11/21(土) 01:00", format_datetime_tag(utc_time, plain: true)
+    assert_includes format_datetime_tag(utc_time), '26/11/21<span class="text-blue-600 font-medium">(土)</span> 01:00'
+  end
+
+  test "scheduled_at_input_value defaults to a future 5-minute JST slot and formats existing times in JST" do
+    # 2026-12-05 06:56 UTC == 2026-12-05 15:56 JST -> next default slot is 16:05 JST
+    travel_to Time.utc(2026, 12, 5, 6, 56, 0) do
+      draft = Post.new
+      assert_equal "2026-12-05T16:05", scheduled_at_input_value(draft)
+      assert_equal "JST", default_scheduled_at.zone
+    end
+
+    # Crosses midnight in JST: 2026-12-05 14:56 UTC == 2026-12-05 23:56 JST -> 2026-12-06T00:05 JST
+    travel_to Time.utc(2026, 12, 5, 14, 56, 0) do
+      draft = Post.new
+      assert_equal "2026-12-06T00:05", scheduled_at_input_value(draft)
+    end
+
+    # Existing scheduled_at is formatted in JST even if passed as UTC Time
+    scheduled = Post.new(scheduled_at: Time.utc(2026, 12, 5, 7, 30, 0))
+    assert_equal "2026-12-05T16:30", scheduled_at_input_value(scheduled)
+  end
+
+  test "scheduled_delivery_relative_text describes future, imminent, and overdue schedules in ja and en" do
+    travel_to Time.zone.local(2026, 12, 5, 16, 0, 0) do
+      now = Time.current
+
+      I18n.with_locale(:ja) do
+        assert_equal "34分後に配信予定", scheduled_delivery_relative_text(now + 34.minutes)
+        assert_equal "4時間後に配信予定", scheduled_delivery_relative_text(now + 4.hours)
+        assert_equal "まもなく配信予定", scheduled_delivery_relative_text(now + 30.seconds)
+        assert_equal "まもなく配信予定", scheduled_delivery_relative_text(now - 30.seconds)
+        assert_equal "予定時刻を過ぎています（5分前・配信待ち）", scheduled_delivery_relative_text(now - 5.minutes)
+      end
+
+      I18n.with_locale(:en) do
+        assert_equal "Scheduled to publish in 34 mins", scheduled_delivery_relative_text(now + 34.minutes)
+        assert_equal "Scheduled to publish in 4 hours", scheduled_delivery_relative_text(now + 4.hours)
+        assert_equal "Scheduled to publish shortly", scheduled_delivery_relative_text(now + 30.seconds)
+        assert_equal "Scheduled to publish shortly", scheduled_delivery_relative_text(now - 30.seconds)
+        assert_equal "Scheduled time passed (5 mins ago, awaiting delivery)", scheduled_delivery_relative_text(now - 5.minutes)
+      end
+    end
+  end
 end

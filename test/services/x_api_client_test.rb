@@ -84,7 +84,9 @@ class XApiClientTest < ActiveSupport::TestCase
       .to_return(status: 429, headers: { "x-rate-limit-reset" => reset_epoch.to_s }, body: { title: "Too Many Requests" }.to_json)
     err = assert_raises(XApi::RateLimitError) { client.create_post(access_token: "tok", text: "hi") }
     assert_equal "rate_limited", err.code
-    assert_equal Time.at(reset_epoch), err.reset_at
+    assert_equal Time.zone.at(reset_epoch), err.reset_at
+    assert_instance_of ActiveSupport::TimeWithZone, err.reset_at
+    assert_equal "JST", err.reset_at.zone
 
     stub_request(:post, "https://api.x.com/2/tweets").to_timeout
     err = assert_raises(XApi::ServerError) { client.create_post(access_token: "tok", text: "hi") }

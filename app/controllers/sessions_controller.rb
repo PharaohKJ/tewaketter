@@ -4,7 +4,13 @@ class SessionsController < ApplicationController
   helper_method :mock_login_enabled?
 
   def new
-    session[:return_to] = url_from(params[:return_to]) if params[:return_to].present?
+    return_to = url_from(params[:return_to])
+    if logged_in?
+      redirect_target = return_to || url_from(session.delete(:return_to)) || projects_path
+      return redirect_to redirect_target
+    end
+
+    session[:return_to] = return_to if return_to.present?
   end
 
   def create
@@ -71,15 +77,7 @@ class SessionsController < ApplicationController
   private
 
   def login(user)
-    login_session = user.sessions.create!(ip_address: request.remote_ip, user_agent: request.user_agent)
-    cookies.signed[:session_id] = {
-      value: login_session.id,
-      httponly: true,
-      same_site: :lax,
-      secure: Rails.env.production?
-    }
-    Current.session = login_session
-    Current.user = user
+    start_session_for(user)
   end
 
   def ensure_mock_login_enabled

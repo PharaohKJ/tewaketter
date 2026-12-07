@@ -38,4 +38,95 @@ class ProjectTest < ActiveSupport::TestCase
 
     assert_equal [ "#tewaketter", "#release", "#marketing" ], project.hashtag_list
   end
+
+  test "attaches project image and normalizes card and thumb variants to fixed dimensions" do
+    creator = User.create!(x_uid: "x-img-owner", username: "imgowner", name: "Image Owner")
+    project = Project.create!(name: "Visual Project", creator:)
+
+    # Wide landscape image (900x300) -> normalized to 640x360 card and 160x160 thumb
+    with_generated_png(width: 900, height: 300) do |file|
+      project.image.attach(io: file, filename: "wide.png", content_type: "image/png")
+      assert project.valid?
+      project.save!
+    end
+
+    assert project.displayable_image?
+
+    card_variant = project.image.variant(:card).processed
+    card_image = MiniMagick::Image.read(card_variant.download)
+    assert_equal [ 640, 360 ], [ card_image.width, card_image.height ]
+
+    thumb_variant = project.image.variant(:thumb).processed
+    thumb_image = MiniMagick::Image.read(thumb_variant.download)
+    assert_equal [ 160, 160 ], [ thumb_image.width, thumb_image.height ]
+
+    # Tall portrait image (200x600) -> also normalized to exact 640x360 and 160x160
+    with_generated_png(width: 200, height: 600) do |file|
+      project.image.attach(io: file, filename: "tall.png", content_type: "image/png")
+      project.save!
+    end
+
+    card_variant_tall = project.image.variant(:card).processed
+    card_image_tall = MiniMagick::Image.read(card_variant_tall.download)
+    assert_equal [ 640, 360 ], [ card_image_tall.width, card_image_tall.height ]
+  end
+
+  test "rejects unsupported project image content types and oversized files" do
+    creator = User.create!(x_uid: "x-img-invalid", username: "imginvalid", name: "Invalid")
+    project = Project.create!(name: "Validation Project", creator:)
+
+    project.image.attach(io: StringIO.new("plain text"), filename: "fake.png", content_type: "image/png")
+    assert_not project.valid?
+    assert_includes project.errors.attribute_names, :image
+    assert_not project.displayable_image?
+
+    project2 = Project.new(name: "Oversized Project", creator:)
+    with_generated_png(width: 64, height: 64) do |file|
+      project2.image.attach(io: file, filename: "huge.png", content_type: "image/png")
+      project2.image.blob.byte_size = Project::MAX_IMAGE_BYTE_SIZE + 1
+      assert_not project2.valid?
+      assert_includes project2.errors.attribute_names, :image
+    end
+  end
+
+  test "remove_image purges attached image only when saved without a new upload" do
+    creator = User.create!(x_uid: "x-img-rm", username: "imgrm", name: "Remove")
+    project = Project.create!(name: "Removable Project", creator:)
+
+    with_generated_png(width: 400, height: 400) do |file|
+      project.image.attach(io: file, filename: "square.png", content_type: "image/png")
+      project.save!
+    end
+    assert project.reload.image.attached?
+
+    # Invalid update does not remove image
+    assert_not project.update(name: "", remove_image: "1")
+    assert project.reload.image.attached?
+
+    # Replacing image while remove_image is checked keeps the new image
+    with_generated_png(width: 500, height: 500) do |file|
+      assert project.update(image: { io: file, filename: "replacement.png", content_type: "image/png" }, remove_image: "1")
+    end
+    assert project.reload.image.attached?
+    assert_equal "replacement.png", project.image.filename.to_s
+
+    # Valid update with remove_image purges the image
+    assert project.update(remove_image: "1")
+    assert_not project.reload.image.attached?
+  end
+
+  private
+
+  def with_generated_png(width:, height:)
+    file = Tempfile.new([ "project-test-", ".png" ])
+    file.close
+    MiniMagick.convert do |convert|
+      convert.size "#{width}x#{height}"
+      convert << "xc:#2563eb"
+      convert << file.path
+    end
+    File.open(file.path, "rb") { |io| yield io }
+  ensure
+    file&.unlink
+  end
 end

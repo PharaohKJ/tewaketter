@@ -308,9 +308,9 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "table", count: 1
     assert_select "tbody tr", count: 3
     assert_select "details summary", text: /下書きを作成/
-    assert_select "a", text: "#release"
-    assert_select "a", text: "#news"
-    assert_select "a", text: "#internal"
+    assert_select "a", text: "release"
+    assert_select "a", text: "news"
+    assert_select "a", text: "internal"
 
     get project_path(@project, tag: "release")
     assert_response :success
@@ -349,28 +349,42 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       assert_select "img[title*='Admin']"
     end
 
-    # Draft composer toggle
-    assert_select "details summary", text: /下書きを作成/
-    assert_select "input[name='post[title]']"
-    assert_select "textarea[name='post[body]']"
-    assert_select "input[name='post[tag_list]']"
+    # Posts header and draft composer are stacked vertically (not side-by-side in one flex row)
+    assert_select "[data-posts-header] h2", text: "投稿一覧"
+    assert_select "[data-posts-header] details", count: 0
+    assert_select "[data-draft-composer] details summary", text: /下書きを作成/
+    assert_select "[data-draft-composer]" do
+      assert_select "label", text: /検索用タグ/
+      assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
+      assert_select "input[name='post[title]']"
+      assert_select "textarea[name='post[body]']"
+      assert_select "input[name='post[tag_list]']"
+    end
 
     # Post table layout
     assert_select "table" do
       assert_select "thead th", text: /タイトル \/ 本文/
-      assert_select "thead th", text: /タグ/
+      assert_select "thead th", text: /検索用タグ/
       assert_select "thead th", text: /ステータス/
       assert_select "thead th", text: /予定 \/ 公開日時/
       assert_select "thead th", text: /作成者/
       assert_select "thead th", text: /操作/
       assert_select "tbody tr##{dom_id(post_record)}" do
-        assert_select "h3", text: "Feature Release"
+        assert_select "h3 a[href='#{project_post_path(@project, post_record)}']", text: "Feature Release"
         assert_select "p", text: /Launching today/
-        assert_select "a", text: "#release"
+        assert_select "a", text: "release"
         assert_select "span", text: /draft/
         assert_select "a[href='#{project_post_path(@project, post_record)}']", text: "詳細"
       end
     end
+
+    # Post detail also shows search tag labels and non-hashtag notice
+    get project_post_path(@project, post_record)
+    assert_response :success
+    assert_select "span", text: "検索用タグ:"
+    assert_select "a", text: "release"
+    assert_select "label", text: /検索用タグ/
+    assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
   end
 
   test "project creation and editing with summary, related_url, hashtags and admin permissions" do
@@ -468,7 +482,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='#{new_project_invitation_path(@project)}']", text: "Invite Member"
     assert_select "details summary", text: /Create Draft/
     assert_select "thead th", text: /Title \/ Body/
-    assert_select "thead th", text: /Tags/
+    assert_select "thead th", text: /Search Tags/
     assert_select "thead th", text: /Status/
     assert_select "thead th", text: /Scheduled \/ Published Date/
     assert_select "thead th", text: /Author/
@@ -571,5 +585,193 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       assert_response :success
       assert_select "p", text: /Expires: in 7 days/
     end
+  end
+
+  test "application uses JST and schedule form defaults to and saves JST" do
+    assert_equal "Tokyo", Rails.application.config.time_zone
+    assert_equal "Tokyo", Time.zone.name
+
+    post_record = @project.posts.create!(author: @admin, title: "JST Schedule", body: "Scheduled in JST")
+    post session_path, params: { username: "admin" }
+
+    # 2026-12-05 06:56 UTC == 2026-12-05 15:56 JST
+    travel_to Time.utc(2026, 12, 5, 6, 56, 0) do
+      get project_post_path(@project, post_record, locale: :ja)
+      assert_response :success
+      assert_select "label", text: "投稿日時（JST）"
+      assert_select "input[type='datetime-local'][name='post[scheduled_at]'][value='2026-12-05T16:05']"
+
+      # Past JST datetime is rejected while keeping entered JST value and not showing cancel button
+      patch schedule_project_post_path(@project, post_record, locale: :ja), params: { post: { scheduled_at: "2026-12-05T15:30" } }
+      assert_response :unprocessable_entity
+      assert_select "input[type='datetime-local'][name='post[scheduled_at]'][value='2026-12-05T15:30']"
+      assert_select "button", text: "予約を取り消す", count: 0
+
+      # Submit datetime-local value without timezone offset -> interpreted as JST
+      assert_enqueued_with(job: PublishPostJob) do
+        patch schedule_project_post_path(@project, post_record), params: { post: { scheduled_at: "2026-12-05T16:30" } }
+      end
+      assert_redirected_to project_post_path(@project, post_record)
+
+      post_record.reload
+      assert_equal "scheduled", post_record.status
+      assert_equal Time.utc(2026, 12, 5, 7, 30, 0), post_record.scheduled_at.utc
+      assert_equal "JST", post_record.scheduled_at.zone
+
+      get project_post_path(@project, post_record, locale: :ja)
+      assert_response :success
+      assert_select "input[type='datetime-local'][name='post[scheduled_at]'][value='2026-12-05T16:30']"
+      assert_select "p", text: /予約日時: 26\/12\/05\(土\) 16:30/
+
+      get project_post_path(@project, post_record, locale: :en)
+      assert_response :success
+      assert_select "label", text: "Scheduled Time (JST)"
+      assert_select "p", text: /Scheduled at: 26\/12\/05\(土\) 16:30/
+    end
+  end
+
+  test "post detail clearly distinguishes scheduled status with relative delivery time and groups publish options" do
+    account = SocialAccount.create!(external_uid: "9901", username: "team_official", access_token: "tok", connected_by: @admin)
+    @project.update!(social_account: account)
+    post_record = @project.posts.create!(author: @admin, title: "Launch Post", body: "Ready to ship")
+    post session_path, params: { username: "admin" }
+
+    travel_to Time.zone.local(2026, 12, 5, 15, 56, 0) do
+      # Unscheduled draft shows clear unscheduled status and both publish options in one section
+      get project_post_path(@project, post_record, locale: :ja)
+      assert_response :success
+      assert_select "section[data-publish-section]" do
+        assert_select "h2", text: "X への投稿"
+        assert_select "[data-schedule-status]", text: /未予約/
+        assert_select "h3", text: "今すぐ投稿"
+        assert_select "button", text: "今すぐ X に投稿"
+        assert_select "h3", text: "予約投稿"
+        assert_select "input[type='submit'][value='この日時で予約する']"
+        assert_select "button", text: "予約を取り消す", count: 0
+      end
+
+      # Schedule for 16:30 JST (34 minutes later)
+      patch schedule_project_post_path(@project, post_record, locale: :ja), params: { post: { scheduled_at: "2026-12-05T16:30" } }
+      assert_redirected_to project_post_path(@project, post_record)
+
+      get project_post_path(@project, post_record, locale: :ja)
+      assert_response :success
+      assert_select "section[data-publish-section]" do
+        assert_select "[data-schedule-status]" do
+          assert_select "span", text: "予約中"
+          assert_select "span", text: "34分後に配信予定"
+          assert_select "p", text: /26\/12\/05\(土\) 16:30/
+          assert_select "button", text: "予約を取り消す"
+        end
+        assert_select "h3", text: "今すぐ投稿"
+        assert_select "h3", text: "予約日時を変更"
+        assert_select "input[type='submit'][value='予約日時を変更']"
+      end
+
+      # English locale displays scheduled status and relative time
+      get project_post_path(@project, post_record, locale: :en)
+      assert_response :success
+      assert_select "section[data-publish-section]" do
+        assert_select "h2", text: "Publish to X"
+        assert_select "[data-schedule-status]" do
+          assert_select "span", text: "Scheduled"
+          assert_select "span", text: "Scheduled to publish in 34 mins"
+          assert_select "button", text: "Cancel Schedule"
+        end
+        assert_select "h3", text: "Post Now"
+        assert_select "button", text: "Post to X Now"
+        assert_select "h3", text: "Change Schedule"
+        assert_select "input[type='submit'][value='Update Schedule']"
+      end
+
+      # Failed reschedule keeps saved schedule in the status banner
+      patch schedule_project_post_path(@project, post_record, locale: :ja), params: { post: { scheduled_at: "2026-12-05T15:00" } }
+      assert_response :unprocessable_entity
+      assert_select "[data-schedule-status]" do
+        assert_select "span", text: "34分後に配信予定"
+        assert_select "p", text: /26\/12\/05\(土\) 16:30/
+        assert_select "button", text: "予約を取り消す"
+      end
+    end
+
+    # Overdue scheduled post (e.g. worker stopped) indicates overdue awaiting delivery
+    travel_to Time.zone.local(2026, 12, 5, 16, 35, 0) do
+      get project_post_path(@project, post_record, locale: :ja)
+      assert_response :success
+      assert_select "[data-schedule-status]", text: /予定時刻を過ぎています（5分前・配信待ち）/
+    end
+  end
+
+  test "projects support image upload, normalized variant delivery on index and show, validation error safety, and removal" do
+    post session_path, params: { username: "admin" }
+
+    file = Tempfile.new([ "workflow-project-", ".png" ])
+    file.close
+    MiniMagick.convert do |convert|
+      convert.size "800x200"
+      convert << "xc:#0f766e"
+      convert << file.path
+    end
+
+    uploaded_image = Rack::Test::UploadedFile.new(file.path, "image/png")
+
+    post projects_path, params: {
+      project: {
+        name: "Visual Campaign",
+        summary: "With normalized cover",
+        image: uploaded_image
+      }
+    }
+    assert_response :redirect
+    visual_project = Project.find_by!(name: "Visual Campaign")
+    assert visual_project.image.attached?
+
+    # Projects index renders image card and delivers a normalized 640x360 image
+    get projects_path
+    assert_response :success
+    assert_select "ul.grid li", count: 2
+    img_node = css_select("img[alt='Visual Campaign']").first
+    assert_not_nil img_node
+    get img_node["src"]
+    follow_redirect! while response.redirect?
+    assert_response :success
+    delivered = MiniMagick::Image.read(response.body)
+    assert_equal [ 640, 360 ], [ delivered.width, delivered.height ]
+
+    # Project show renders normalized 160x160 header thumbnail
+    get project_path(visual_project)
+    assert_response :success
+    thumb_node = css_select("header img[alt='Visual Campaign']").first
+    assert_not_nil thumb_node
+    get thumb_node["src"]
+    follow_redirect! while response.redirect?
+    assert_response :success
+    delivered_thumb = MiniMagick::Image.read(response.body)
+    assert_equal [ 160, 160 ], [ delivered_thumb.width, delivered_thumb.height ]
+
+    # Invalid file upload fails validation without crashing edit form rendering
+    invalid_file = Tempfile.new([ "invalid-", ".txt" ])
+    invalid_file.write("not an image")
+    invalid_file.rewind
+    patch project_path(visual_project), params: {
+      project: {
+        image: Rack::Test::UploadedFile.new(invalid_file.path, "text/plain")
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "p", text: /PNG・JPEG・WebP・GIF/
+
+    # Removing image clears attachment
+    patch project_path(visual_project), params: {
+      project: {
+        remove_image: "1"
+      }
+    }
+    assert_redirected_to project_path(visual_project)
+    assert_not visual_project.reload.image.attached?
+  ensure
+    file&.unlink
+    invalid_file&.close
+    invalid_file&.unlink
   end
 end

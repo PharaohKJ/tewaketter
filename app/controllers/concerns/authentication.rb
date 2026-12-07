@@ -13,8 +13,45 @@ module Authentication
   private
 
   def set_current_user
-    Current.session = Session.includes(:user).find_by(id: cookies.signed[:session_id])
-    Current.user = Current.session&.user
+    session_id = cookies.signed[:session_id]
+    if session_id.present?
+      login_session = Session.active.includes(:user).find_by(id: session_id)
+      if login_session
+        refresh_session_if_needed(login_session)
+        Current.session = login_session
+        Current.user = login_session.user
+        return
+      end
+
+      cookies.delete(:session_id)
+    end
+
+    Current.session = nil
+    Current.user = nil
+  end
+
+  def start_session_for(user)
+    login_session = user.sessions.create!(ip_address: request.remote_ip, user_agent: request.user_agent)
+    write_session_cookie(login_session)
+    Current.session = login_session
+    Current.user = user
+  end
+
+  def refresh_session_if_needed(login_session)
+    return unless login_session.refresh_due?
+
+    login_session.touch
+    write_session_cookie(login_session)
+  end
+
+  def write_session_cookie(login_session)
+    cookies.signed[:session_id] = {
+      value: login_session.id,
+      expires: Session::TTL.from_now,
+      httponly: true,
+      same_site: :lax,
+      secure: Rails.env.production?
+    }
   end
 
   def require_authentication

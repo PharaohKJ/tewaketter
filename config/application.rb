@@ -13,6 +13,12 @@ module Tewaketter
     config.time_zone = "Tokyo"
     config.i18n.default_locale = :ja
     config.i18n.available_locales = %i[ja en]
+    config.active_storage.variant_processor = begin
+      require "vips"
+      :vips
+    rescue LoadError
+      :mini_magick
+    end
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

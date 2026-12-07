@@ -4,7 +4,7 @@ class ProjectsController < ApplicationController
   before_action :ensure_admin, only: %i[edit update]
 
   def index
-    @projects = current_user.projects.active.order(:name)
+    @projects = current_user.projects.active.with_attached_image.includes(:social_account).order(:name)
   end
 
   def new
@@ -63,6 +63,6 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:project).permit(:name, :description, :summary, :related_url, :hashtags)
+    params.require(:project).permit(:name, :description, :summary, :related_url, :hashtags, :image, :remove_image)
   end
 end

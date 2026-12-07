@@ -1,22 +1,39 @@
 <% content_for :title, t("posts.show.title") %>
 <%= turbo_stream_from @post, :proofreadings %>
+<% saved_status = @post.status_in_database || @post.status %>
+<% saved_scheduled_at = @post.scheduled_at_in_database %>
+<% scheduled = saved_status == "scheduled" && saved_scheduled_at.present? %>
 <div class="w-full max-w-4xl space-y-6">
   <%= link_to "← #{@project.name}", project_path(@project), class: "text-blue-700" %>
   <section class="rounded border bg-white p-5">
-    <h1 class="text-2xl font-bold"><%= @post.title %></h1>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold <%= post_status_badge_class(saved_status) %>">
+          <%= post_status_label(saved_status) %>
+        </span>
+        <h1 class="mt-2 text-2xl font-bold"><%= @post.title %></h1>
+      </div>
+      <% unless @post.posting? || @post.published? %>
+        <%= button_to t("posts.show.delete_button"), project_post_path(@project, @post), method: :delete, class: "cursor-pointer rounded border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50", data: { turbo_confirm: t("posts.show.delete_confirm") } %>
+      <% end %>
+    </div>
     <div class="mt-4">
       <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>
       <p class="mt-1 whitespace-pre-wrap"><%= @post.body %></p>
     </div>
     <% if @post.tags.any? %>
-      <div class="mt-3 flex flex-wrap gap-1.5">
+      <div class="mt-3 flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-medium text-gray-500"><%= t("posts.show.tags_heading") %></span>
         <% @post.tags.each do |tag| %>
-          <%= link_to "##{tag.name}", project_path(@project, tag: tag.name), class: "rounded bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100" %>
+          <%= link_to tag.name, project_path(@project, tag: tag.name), class: "rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200" %>
         <% end %>
       </div>
     <% end %>
     <p class="mt-3 text-sm text-gray-600">
-      <%= t("posts.show.status", status: @post.status) %>
+      <%= t("posts.show.status", status: post_status_label(saved_status)) %>
+      <% if scheduled %>
+        ／ <%= t("posts.show.scheduled_at_html", time: format_datetime_tag(saved_scheduled_at, detail: true)) %>
+      <% end %>
       <% if @post.posted_at %>
         ／ <%= t("posts.show.posted_at_html", time: format_datetime_tag(@post.posted_at, detail: true)) %>
       <% end %>
@@ -37,24 +54,101 @@
         <% end %>
       </div>
     <% end %>
-    <% unless @post.posting? || @post.published? %>
-      <% if @project.social_account.present? %>
-        <p class="mt-3 text-xs text-gray-600"><%= t("posts.show.destination_account", username: @project.social_account.username) %></p>
-      <% else %>
-        <p class="mt-3 rounded border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800"><%= t("posts.show.social_account_required") %></p>
-      <% end %>
-      <div class="mt-4 flex flex-wrap gap-3">
-        <% if @project.social_account.present? %>
-          <%= button_to t("posts.show.publish_button"), publish_project_post_path(@project, @post), class: "cursor-pointer rounded bg-black px-4 py-2 text-white hover:bg-gray-800", data: { turbo_confirm: t("posts.show.publish_confirm", username: @project.social_account.username) } %>
-        <% else %>
-          <button type="button" disabled class="cursor-not-allowed rounded bg-gray-300 px-4 py-2 text-gray-600"><%= t("posts.show.publish_button") %></button>
-        <% end %>
-        <%= button_to t("posts.show.delete_button"), project_post_path(@project, @post), method: :delete, class: "cursor-pointer rounded border border-red-500 px-4 py-2 text-red-700", data: { turbo_confirm: t("posts.show.delete_confirm") } %>
-      </div>
-    <% end %>
   </section>
 
   <% unless @post.posting? || @post.published? %>
+    <section data-publish-section class="rounded border bg-white p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xl font-semibold"><%= t("posts.show.publish_section_heading") %></h2>
+        <% if @project.social_account.present? %>
+          <span class="text-sm text-gray-600"><%= t("posts.show.destination_account", username: @project.social_account.username) %></span>
+        <% end %>
+      </div>
+
+      <% if @project.social_account.blank? %>
+        <p class="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"><%= t("posts.show.social_account_required") %></p>
+      <% end %>
+
+      <% if scheduled %>
+        <div data-schedule-status class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                <%= t("posts.show.schedule_status_scheduled_badge") %>
+              </span>
+              <span class="text-base font-semibold text-amber-950">
+                <%= scheduled_delivery_relative_text(saved_scheduled_at) %>
+              </span>
+            </div>
+            <p class="mt-1 text-sm text-amber-900">
+              <%= t("posts.show.schedule_status_scheduled_summary_html", time: format_datetime_tag(saved_scheduled_at)) %>
+            </p>
+          </div>
+          <%= button_to t("posts.show.cancel_schedule"), schedule_project_post_path(@project, @post), method: :delete, class: "cursor-pointer rounded border border-amber-400 bg-white px-4 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100" %>
+        </div>
+      <% else %>
+        <div data-schedule-status class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <% if saved_status == "failed" %>
+              <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
+                <%= t("posts.show.schedule_status_failed_badge") %>
+              </span>
+              <span class="text-sm text-gray-700"><%= t("posts.show.schedule_status_failed_message") %></span>
+            <% else %>
+              <span class="inline-flex items-center rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                <%= t("posts.show.schedule_status_unscheduled_badge") %>
+              </span>
+              <span class="text-sm text-gray-700"><%= t("posts.show.schedule_status_unscheduled_message") %></span>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        <div class="flex flex-col justify-between rounded-lg border border-gray-200 bg-gray-50/50 p-4">
+          <div>
+            <h3 class="text-base font-semibold text-gray-900"><%= t("posts.show.publish_now_heading") %></h3>
+            <p class="mt-1 text-sm text-gray-600">
+              <% if @project.social_account.present? %>
+                <%= t(scheduled ? "posts.show.publish_now_scheduled_description" : "posts.show.publish_now_description", username: @project.social_account.username) %>
+              <% else %>
+                <%= t("posts.show.publish_now_unlinked_description") %>
+              <% end %>
+            </p>
+          </div>
+          <div class="mt-4">
+            <% if @project.social_account.present? %>
+              <%= button_to t("posts.show.publish_button"), publish_project_post_path(@project, @post), class: "w-full cursor-pointer rounded bg-black px-4 py-2.5 font-medium text-white hover:bg-gray-800 sm:w-auto", data: { turbo_confirm: t("posts.show.publish_confirm", username: @project.social_account.username) } %>
+            <% else %>
+              <button type="button" disabled class="w-full cursor-not-allowed rounded bg-gray-300 px-4 py-2.5 font-medium text-gray-600 sm:w-auto"><%= t("posts.show.publish_button") %></button>
+            <% end %>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-between rounded-lg border border-gray-200 bg-gray-50/50 p-4">
+          <div>
+            <h3 class="text-base font-semibold text-gray-900">
+              <%= t(scheduled ? "posts.show.schedule_heading_scheduled" : "posts.show.schedule_heading") %>
+            </h3>
+            <p class="mt-1 text-sm text-gray-600">
+              <% if @project.social_account.present? %>
+                <%= t("posts.show.schedule_note", username: @project.social_account.username) %>
+              <% else %>
+                <%= t("posts.show.schedule_unlinked_note") %>
+              <% end %>
+            </p>
+          </div>
+          <%= form_with url: schedule_project_post_path(@project, @post), method: :patch, class: "mt-4 flex flex-wrap items-end gap-3" do |form| %>
+            <div class="min-w-0">
+              <%= form.label "post[scheduled_at]", t("posts.show.scheduled_at_label"), class: "block text-sm font-medium text-gray-700" %>
+              <%= form.datetime_local_field "post[scheduled_at]", value: scheduled_at_input_value(@post), required: true, class: "mt-1 block rounded border bg-white p-2" %>
+            </div>
+            <%= form.submit t(scheduled ? "posts.show.submit_reschedule" : "posts.show.submit_schedule"), class: "cursor-pointer rounded bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700" %>
+          <% end %>
+        </div>
+      </div>
+    </section>
+
     <section class="rounded border bg-white p-5">
       <h2 class="text-xl font-semibold"><%= t("posts.show.edit_heading") %></h2>
       <%= form_with model: [@project, @post], class: "mt-3 space-y-3" do |form| %>
@@ -73,7 +167,10 @@
           <%= form.text_area :body, rows: 5, maxlength: Post::MAX_BODY_LENGTH, required: true, class: "mt-1 w-full rounded border p-3" %>
         </div>
         <div>
-          <%= form.label :tag_list, t("posts.show.tags_label"), class: "block font-medium text-gray-700" %>
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <%= form.label :tag_list, t("posts.show.tags_label"), class: "block font-medium text-gray-700" %>
+            <span class="text-xs text-gray-500"><%= t("posts.show.tags_note") %></span>
+          </div>
           <%= form.text_field :tag_list, value: @post.tag_list, class: "mt-1 w-full rounded border p-2" %>
         </div>
         <%= form.submit t("posts.show.submit_edit"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
@@ -96,23 +193,6 @@
           <% elsif proofreading.failed? %><p class="text-red-700"><%= proofreading.error_message %></p><% end %>
         </div>
       <% end %>
-    </section>
-    <section class="rounded border bg-white p-5">
-      <h2 class="text-xl font-semibold"><%= t("posts.show.schedule_heading") %></h2>
-      <% if @post.scheduled? %>
-        <%= button_to t("posts.show.cancel_schedule"), schedule_project_post_path(@project, @post), method: :delete, class: "mt-3 rounded border px-4 py-2" %>
-      <% end %>
-      <%= form_with url: schedule_project_post_path(@project, @post), method: :patch, class: "mt-3 flex flex-wrap items-end gap-3" do |form| %>
-        <div><%= form.label "post[scheduled_at]", t("posts.show.scheduled_at_label") %><%= form.datetime_local_field "post[scheduled_at]", value: @post.scheduled_at&.strftime("%Y-%m-%dT%H:%M"), required: true, class: "block rounded border p-2" %></div>
-        <%= form.submit t("posts.show.submit_schedule"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
-      <% end %>
-      <p class="mt-2 text-sm text-gray-600">
-        <% if @project.social_account.present? %>
-          <%= t("posts.show.schedule_note", username: @project.social_account.username) %>
-        <% else %>
-          <%= t("posts.show.schedule_unlinked_note") %>
-        <% end %>
-      </p>
     </section>
   <% end %>
 

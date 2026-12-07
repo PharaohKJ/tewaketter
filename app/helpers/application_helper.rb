@@ -1,13 +1,52 @@
 module ApplicationHelper
   JAPANESE_WDAYS = %w[日 月 火 水 木 金 土].freeze
+  DEFAULT_SCHEDULE_STEP_SECONDS = 5.minutes.to_i
+
+  def default_scheduled_at(reference_time = Time.current)
+    Time.zone.at(((reference_time.to_i / DEFAULT_SCHEDULE_STEP_SECONDS) + 2) * DEFAULT_SCHEDULE_STEP_SECONDS)
+  end
+
+  def scheduled_at_input_value(post, reference_time = Time.current)
+    time = post.scheduled_at&.in_time_zone || default_scheduled_at(reference_time)
+    time.strftime("%Y-%m-%dT%H:%M")
+  end
+
+  def post_status_badge_class(status)
+    case status.to_s
+    when "draft" then "bg-gray-100 text-gray-700 border-gray-200"
+    when "scheduled" then "bg-amber-50 text-amber-800 border-amber-300"
+    when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
+    when "published" then "bg-green-50 text-green-800 border-green-200"
+    when "failed" then "bg-red-50 text-red-800 border-red-200"
+    else "bg-gray-100 text-gray-700 border-gray-200"
+    end
+  end
+
+  def post_status_label(status)
+    I18n.t("posts.statuses.#{status}", default: status.to_s)
+  end
+
+  def scheduled_delivery_relative_text(time, from_time = Time.current)
+    return "" unless time
+
+    diff_seconds = (time - from_time).round
+    if diff_seconds >= 60
+      I18n.t("posts.show.schedule_relative_future", relative: format_relative_time(time, from_time))
+    elsif diff_seconds > -60
+      I18n.t("posts.show.schedule_relative_imminent")
+    else
+      I18n.t("posts.show.schedule_relative_overdue", relative: format_relative_time(time, from_time))
+    end
+  end
 
   def japanese_wday(time)
-    JAPANESE_WDAYS[time.wday]
+    JAPANESE_WDAYS[time.in_time_zone.wday]
   end
 
   def format_datetime_tag(time, detail: false, plain: false)
     return "" unless time
 
+    time = time.in_time_zone
     wday_name = japanese_wday(time)
     wday_class = case time.wday
                  when 0 then "text-red-600 font-medium"
