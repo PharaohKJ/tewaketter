@@ -1,0 +1,111 @@
+{
+  "id": "US-05",
+  "title": "レビュー付き予約の NG 時間切れと修正・再予約・自動公開",
+  "persona": "ボブ（@bob_writer / 参加者）・アリス（@alice_admin / 管理者）",
+  "user_story": "チームメンバーとして、重要な告知は「時間がきたとき、レビューOKなら投稿」で予約し、NG があるまま時刻を迎えたら自動投稿せず時間切れ履歴を残し、内容を修正して再レビュー後に自動公開したい。なぜなら、確認漏れによる誤情報の自動投稿を防ぎつつ、修正後は確実に予定通り公開したいからだ。",
+  "use_cases": [
+    "UC-31",
+    "UC-33",
+    "UC-52",
+    "UC-54",
+    "UC-71"
+  ],
+  "preconditions": "投稿先 @tewaketter_pr 連携済みプロジェクトにアリスとボブが所属している",
+  "recorded_at": "2026-12-08 07:42:37 JST",
+  "steps": [
+    {
+      "step_id": "US-05-01",
+      "number": 1,
+      "screen_name": "プロジェクト詳細（レビュー付き予約作成後）",
+      "actor": "ボブ（参加者）",
+      "action": "保存方法に「時間がきたとき、レビューOKなら投稿」を選び予約投稿を作成する。",
+      "from_path": null,
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "レビュー付き予約投稿が scheduled ステータスで一覧に追加される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_01_review_scheduled_created.png"
+    },
+    {
+      "step_id": "US-05-02",
+      "number": 2,
+      "screen_name": "投稿詳細画面（管理者による NG レビュー登録）",
+      "actor": "アリス（管理者）",
+      "action": "アリスでログインし、投稿詳細のレビュー結果セクションで「NG」を押下する。",
+      "from_path": "/projects/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "レビュー保存フラッシュと「Alice：NG」が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_02_review_ng_recorded.png"
+    },
+    {
+      "step_id": "US-05-03",
+      "number": 3,
+      "screen_name": "投稿詳細画面（NG のため時間切れ・履歴記録）",
+      "actor": "システム / アリス（管理者）",
+      "action": "予約時刻到来で PublishPostJob が実行され、NG レビューが存在するため投稿を中止し時間切れになる。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1?locale=ja",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "X API へは投稿されずステータスが「時間切れ」になる",
+        "「レビュー時間切れ履歴」に予約日時と時間切れ日時が記録される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_03_review_expired.png"
+    },
+    {
+      "step_id": "US-05-04",
+      "number": 4,
+      "screen_name": "投稿詳細画面（内容修正・再予約・レビュー解除）",
+      "actor": "ボブ（参加者）",
+      "action": "ボブが本文を修正し「時間がきたとき、レビューOKなら投稿」＋「3日後」で再保存する。",
+      "from_path": "/projects/1/posts/1?locale=ja",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "ステータスが「予約中」へ復帰する",
+        "内容編集により以前の NG レビューが解除され「レビューはまだありません。」になる",
+        "編集履歴に第 2 版 (v2) が追記され、過去の時間切れ履歴も残る"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_04_expired_edited_and_rescheduled.png"
+    },
+    {
+      "step_id": "US-05-05",
+      "number": 5,
+      "screen_name": "投稿詳細画面（修正後の OK レビュー登録）",
+      "actor": "アリス（管理者）",
+      "action": "アリスが修正後の本文を確認し、「OK」を押下する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "レビュー結果に「Alice：OK」が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_05_review_ok_recorded.png"
+    },
+    {
+      "step_id": "US-05-06",
+      "number": 6,
+      "screen_name": "投稿詳細画面（レビューOK後の自動公開完了）",
+      "actor": "システム / アリス（管理者）",
+      "action": "再予約時刻到来で PublishPostJob が実行され、NG がないためモック X API へ自動投稿される。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1?locale=ja",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "ステータスが「投稿済み」になり公開日時・X リンクが表示される",
+        "過去のレビュー時間切れ履歴と編集履歴（v1/v2）も閲覧できる"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us05_06_review_auto_published.png"
+    }
+  ]
+}

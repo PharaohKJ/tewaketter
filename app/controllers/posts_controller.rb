@@ -4,8 +4,9 @@ class PostsController < ApplicationController
   before_action :set_post, only: %i[show update destroy publish schedule cancel_schedule]
 
   def create
-    @post = @project.posts.new(post_params.merge(author: current_user))
-    if @post.save
+    @post = @project.posts.new(author: current_user)
+    if save_post
+      enqueue_schedule if @post.scheduled?
       redirect_to project_path(@project), notice: t("posts.create.success")
     else
       @posts = @project.posts.includes(:tags, :author).order(created_at: :desc)
@@ -21,12 +22,21 @@ class PostsController < ApplicationController
   end
 
   def update
-    if @post.update(post_params)
+    saved = @post.with_review_lock do
+      @post.reload
+      save_post
+    end
+    if saved
+      enqueue_schedule if post_params[:creation_mode].present? && @post.scheduled?
       redirect_to project_post_path(@project, @post), notice: t("posts.update.success")
     else
       @proofreadings = @post.proofreadings.order(created_at: :desc)
       render :show, status: :unprocessable_entity
     end
+  rescue ActiveRecord::RecordInvalid
+    @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @post.errors.add(:base, t("posts.errors.not_editable")) if @post.errors.empty?
+    render :show, status: :unprocessable_entity
   end
 
   def destroy
@@ -51,7 +61,10 @@ class PostsController < ApplicationController
   end
 
   def schedule
-    @post.schedule!(at: post_params[:scheduled_at], by: current_user)
+    @post.with_review_lock do
+      @post.reload
+      @post.schedule!(at: post_params[:scheduled_at], by: current_user)
+    end
     PublishPostJob.set(wait_until: @post.scheduled_at).perform_later(@post, scheduled_at: @post.scheduled_at)
     redirect_to project_post_path(@project, @post), notice: t("posts.schedule.success")
   rescue ActiveRecord::RecordInvalid => error
@@ -61,8 +74,13 @@ class PostsController < ApplicationController
   end
 
   def cancel_schedule
-    @post.cancel_schedule!
+    @post.with_review_lock do
+      @post.reload
+      @post.cancel_schedule!
+    end
     redirect_to project_post_path(@project, @post), notice: t("posts.schedule.cancel_success")
+  rescue ActiveRecord::RecordInvalid
+    redirect_to project_post_path(@project, @post), alert: t("posts.errors.not_editable")
   end
 
   private
@@ -82,6 +100,64 @@ class PostsController < ApplicationController
   end
 
   def post_params
-    params.fetch(:post, ActionController::Parameters.new).permit(:title, :body, :assignee_id, :scheduled_at, :tag_list)
+    params.fetch(:post, ActionController::Parameters.new).permit(:title, :body, :assignee_id, :scheduled_at, :tag_list, :creation_mode, :album_selection_present, images: [], remove_image_ids: [], album_image_ids: [])
+  end
+
+  def save_post
+    attributes = post_params
+    mode = attributes.delete(:creation_mode)
+    images = Array(attributes.delete(:images)).reject(&:blank?)
+    remove_ids = Array(attributes.delete(:remove_image_ids)).reject(&:blank?).map(&:to_s).uniq
+    album_selection_present = attributes.delete(:album_selection_present).present?
+    selected_ids = Array(attributes.delete(:album_image_ids)).reject(&:blank?).map(&:to_s).uniq
+    attributes.delete(:scheduled_at) if mode.blank? || mode == "draft"
+
+    existing = @post.images.attachments.to_a
+    raise ActiveRecord::RecordNotFound unless (remove_ids - existing.map { |attachment| attachment.id.to_s }).empty?
+    raise ActionController::BadRequest unless images.all? { |image| image.is_a?(ActionDispatch::Http::UploadedFile) }
+
+    @post.assign_attributes(attributes)
+    case mode
+    when nil, ""
+      # Existing clients update content without changing the schedule.
+    when "draft"
+      @post.assign_attributes(status: :draft, scheduled_at: nil, requires_review: false, publisher: nil)
+    when "scheduled", "review_scheduled"
+      @post.assign_attributes(status: :scheduled, requires_review: mode == "review_scheduled", publisher: current_user)
+    else
+      @post.errors.add(:base, t("posts.errors.invalid_mode"))
+      return false
+    end
+
+    retained = existing.reject { |attachment| remove_ids.include?(attachment.id.to_s) }.map(&:blob)
+    if album_selection_present
+      album_images = @project.album_images.with_attached_image.to_a
+      selections = album_images.filter_map do |image|
+        [ "#{image.id}:#{image.image.blob.id}", image.image.blob ] if image.image.attached?
+      end.to_h
+      unless (selected_ids - selections.keys).empty?
+        @post.errors.add(:images, t("posts.images.album_changed"))
+        return false
+      end
+
+      album_blob_ids = selections.values.map(&:id)
+      selected_blobs = selected_ids.map { |id| selections.fetch(id) }
+      retained.reject! { |blob| album_blob_ids.include?(blob.id) && selected_blobs.none? { |selected| selected.id == blob.id } }
+      selected_blobs.each { |blob| retained << blob unless retained.any? { |current| current.id == blob.id } }
+    end
+
+    images_changed = images.any? || retained.map(&:id) != existing.map(&:blob_id)
+    if images_changed
+      @post.images = retained + images
+    end
+
+    return false unless @post.save
+
+    @post.clear_reviews! if images_changed && @post.persisted?
+    true
+  end
+
+  def enqueue_schedule
+    PublishPostJob.set(wait_until: @post.scheduled_at).perform_later(@post, scheduled_at: @post.scheduled_at)
   end
 end

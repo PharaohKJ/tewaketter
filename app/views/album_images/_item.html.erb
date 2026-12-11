@@ -1,0 +1,8 @@
+<div id="<%= dom_id(album_image, :management) %>" class="rounded border p-3">
+  <%= render "album_images/thumbnail", album_image: album_image %>
+  <div class="mt-2 flex gap-3 text-sm">
+    <%= link_to t("album_images.edit_action"), edit_project_album_image_path(album_image.project, album_image), class: "text-blue-700 hover:underline" %>
+    <%= button_to t("album_images.delete"), project_album_image_path(album_image.project, album_image), method: :delete,
+          data: { turbo_confirm: t("album_images.confirm_delete") }, class: "text-red-700 hover:underline" %>
+  </div>
+</div>

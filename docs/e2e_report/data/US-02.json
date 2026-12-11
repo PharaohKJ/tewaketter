@@ -1,0 +1,111 @@
+{
+  "id": "US-02",
+  "title": "メンバー招待と招待リンクからのチーム参加",
+  "persona": "アリス（@alice_admin / 管理者）→ ボブ（@bob_writer / 参加者）",
+  "user_story": "管理者として、執筆担当メンバーを参加者ロールで招待し、招待された執筆担当として、招待リンクからログインしてプロジェクトへ参加したい。なぜなら、必要な権限だけで安全にチームへ合流し、投稿作業を手分けしたいからだ。",
+  "use_cases": [
+    "UC-01",
+    "UC-02",
+    "UC-21",
+    "UC-23"
+  ],
+  "preconditions": "投稿先 @tewaketter_pr 連携済みのプロジェクトにアリスがログインしている",
+  "recorded_at": "2026-12-08 07:42:53 JST",
+  "steps": [
+    {
+      "step_id": "US-02-01",
+      "number": 1,
+      "screen_name": "メンバー招待画面",
+      "actor": "アリス（管理者）",
+      "action": "プロジェクト詳細の「⚙️ 設定・管理」から「メンバーを招待」を開く。",
+      "from_path": null,
+      "path": "/projects/1/invitations/new",
+      "page_title": "メンバーを招待 · 春のリリース広報2026 · tewaketter",
+      "checks": [
+        "ロール選択（参加者 / 管理者）と招待先 X アカウント入力欄が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_01_invitation_new.png"
+    },
+    {
+      "step_id": "US-02-02",
+      "number": 2,
+      "screen_name": "メンバー招待画面（リンク発行済み）",
+      "actor": "アリス（管理者）",
+      "action": "ロール「参加者」、招待先「@bob_writer」を指定して「招待リンクを作成」を押下する。",
+      "from_path": "/projects/1/invitations/new",
+      "path": "/projects/1/invitations/new",
+      "page_title": "メンバーを招待 · 春のリリース広報2026 · tewaketter",
+      "checks": [
+        "発行完了フラッシュが表示される",
+        "有効な招待リンク一覧に @bob_writer 宛てリンクと取消ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_02_invitation_created.png"
+    },
+    {
+      "step_id": "US-02-03",
+      "number": 3,
+      "screen_name": "招待受諾画面（未ログイン）",
+      "actor": "ゲスト（ボブ）",
+      "action": "アリスがログアウトした後、ボブが共有された招待リンクを開く。",
+      "from_path": "/projects/1/invitations/new",
+      "path": "/invites/nFheyxihZeVQSaTJamaY48h5",
+      "page_title": "プロジェクト招待 · tewaketter",
+      "checks": [
+        "対象プロジェクト名・付与ロール「参加者」・招待先 @bob_writer が表示される",
+        "未ログインのため「Xでログインして参加」ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_03_invite_guest.png"
+    },
+    {
+      "step_id": "US-02-04",
+      "number": 4,
+      "screen_name": "ログイン画面（招待からの遷移）",
+      "actor": "ゲスト（ボブ）",
+      "action": "「Xでログインして参加」をクリックし、戻り先付きログイン画面へ遷移する。",
+      "from_path": "/invites/nFheyxihZeVQSaTJamaY48h5",
+      "path": "/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5",
+      "page_title": "ログイン · tewaketter",
+      "checks": [
+        "return_to パラメータ付きでログイン画面が開く"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_04_invite_login.png"
+    },
+    {
+      "step_id": "US-02-05",
+      "number": 5,
+      "screen_name": "招待受諾画面（ログイン後）",
+      "actor": "ボブ（参加者）",
+      "action": "@bob_writer でモックログインし、自動的に招待受諾画面へ戻る。",
+      "from_path": "/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5",
+      "path": "/invites/nFheyxihZeVQSaTJamaY48h5",
+      "page_title": "プロジェクト招待 · tewaketter",
+      "checks": [
+        "ログイン後に元の招待URLへリダイレクトされる",
+        "「このプロジェクトに参加」ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_05_invite_logged_in.png"
+    },
+    {
+      "step_id": "US-02-06",
+      "number": 6,
+      "screen_name": "プロジェクト詳細（参加者として参加完了）",
+      "actor": "ボブ（参加者）",
+      "action": "「このプロジェクトに参加」を押下してプロジェクトへ合流する。",
+      "from_path": "/invites/nFheyxihZeVQSaTJamaY48h5",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "参加完了フラッシュが表示される",
+        "メンバー数が 2 名に増える",
+        "参加者ロールのため「⚙️ 設定・管理」メニューは表示されない"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us02_06_project_joined_participant.png"
+    }
+  ]
+}

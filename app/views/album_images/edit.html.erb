@@ -1,0 +1,7 @@
+<% content_for :title, t("album_images.edit") %>
+<div class="space-y-6">
+  <%= link_to t("album_images.back_to_album"), project_album_images_path(@project), class: "text-blue-700 hover:underline" %>
+  <h1 class="text-xl font-bold"><%= t("album_images.edit") %></h1>
+  <%= render "album_images/thumbnail", album_image: @album_image unless @album_image.errors.any? %>
+  <%= render "form" %>
+</div>

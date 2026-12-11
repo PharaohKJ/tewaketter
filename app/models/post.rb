@@ -1,4 +1,6 @@
 class Post < ApplicationRecord
+  include PostImages
+
   MAX_TITLE_LENGTH = 100
   MAX_BODY_LENGTH = 280
   PUBLISHABLE_STATUSES = %w[draft scheduled failed].freeze
@@ -11,13 +13,15 @@ class Post < ApplicationRecord
   has_many :versions, -> { order(version_number: :asc) }, class_name: "PostVersion", dependent: :destroy, inverse_of: :post
   has_many :post_tags, dependent: :destroy
   has_many :tags, through: :post_tags
+  has_many :post_reviews, dependent: :delete_all, inverse_of: :post
+  has_many :post_review_expirations, dependent: :destroy, inverse_of: :post
 
-  enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4 }, default: :draft, validate: true
+  enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4, expired: 5 }, default: :draft, validate: true
 
   validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
   validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
   validates :scheduled_at, presence: true, if: :scheduled?
-  validate :scheduled_at_in_future, if: -> { scheduled? && will_save_change_to_scheduled_at? }
+  validate :scheduled_at_in_future, if: -> { scheduled? && (will_save_change_to_scheduled_at? || will_save_change_to_status? || will_save_change_to_requires_review?) }
   validate :assignee_is_member
   validate :frozen_after_publishing, on: :update
 
@@ -26,6 +30,7 @@ class Post < ApplicationRecord
   before_validation :reset_failed_post_after_edit, if: -> { persisted? && (will_save_change_to_title? || will_save_change_to_body?) && failed? }
   after_create :record_initial_version
   after_update :record_subsequent_version, if: -> { saved_change_to_title? || saved_change_to_body? }
+  after_update :clear_reviews_after_edit, if: -> { saved_change_to_title? || saved_change_to_body? }
   after_save :save_tags
 
   def tag_list
@@ -38,6 +43,40 @@ class Post < ApplicationRecord
 
   def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
     self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
+  end
+
+  def claim_due_for_publishing!(scheduled_at:)
+    self.class.transaction do
+      next false unless lock_review_state!
+
+      reload
+      next false unless scheduled? && self.scheduled_at&.to_i == scheduled_at.to_i && self.scheduled_at <= Time.current
+
+      if requires_review? && post_reviews.ng.exists?
+        post_review_expirations.create!(scheduled_at: self.scheduled_at, expired_at: Time.current)
+        update!(status: :expired)
+        false
+      else
+        claim_for_publishing!(from: %w[scheduled])
+      end
+    end
+  end
+
+  def with_review_lock
+    self.class.transaction do
+      raise ActiveRecord::RecordNotFound unless lock_review_state!
+
+      if self.class.where(id: id, status: %w[posting published]).exists?
+        errors.add(:base, :published_frozen)
+        raise ActiveRecord::RecordInvalid.new(self)
+      end
+
+      yield
+    end
+  end
+
+  def clear_reviews!
+    with_review_lock { clear_reviews_after_edit }
   end
 
   def schedule!(at:, by:)
@@ -76,6 +115,15 @@ class Post < ApplicationRecord
   end
 
   private
+
+  def lock_review_state!
+    self.class.where(id: id).update_all("lock_version = lock_version") == 1
+  end
+
+  def clear_reviews_after_edit
+    post_reviews.delete_all
+    post_reviews.reset
+  end
 
   def scheduled_at_in_future
     errors.add(:scheduled_at, :future) if scheduled_at.present? && scheduled_at <= Time.current

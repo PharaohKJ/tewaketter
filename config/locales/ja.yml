@@ -1,4 +1,22 @@
 ja:
+  album_images:
+    title: "画像アルバム"
+    edit: "画像を編集"
+    back_to_project: "プロジェクトに戻る"
+    back_to_album: "画像アルバムに戻る"
+    name: "名前"
+    image_label: "画像（PNG、JPEG、WEBP、GIF、5MB以下）"
+    image_hint: "アニメーションGIFの投稿には対応していません。"
+    add: "追加"
+    save: "保存"
+    edit_action: "編集"
+    delete: "削除"
+    confirm_delete: "この画像を削除しますか？投稿に保存済みの画像は残ります。"
+    created: "画像を追加しました。"
+    updated: "画像を更新しました。"
+    deleted: "画像を削除しました。"
+    thumbnail_pending: "サムネイルを生成中です。"
+    thumbnail_failed: "サムネイルの生成に失敗しました。"
   date:
     formats:
       default: "%y/%m/%d"
@@ -30,6 +48,7 @@ ja:
       post:
         title: "タイトル"
         body: "本文"
+        images: "画像"
         tag_list: "検索用タグ"
         scheduled_at: "投稿日時"
         status: "ステータス"
@@ -144,10 +163,10 @@ ja:
       you: " (あなた)"
       posts_heading: "投稿一覧"
       posts_subheading: "投稿予定・下書き・公開状況をテーブルで管理します"
-      create_draft_toggle: "下書きを作成"
-      create_draft_heading: "新規下書きを作成"
+      create_draft_toggle: "投稿を作成"
+      create_draft_heading: "投稿を作成"
       check_input_alert: "入力内容をご確認ください:"
-      draft_title: "タイトル"
+      draft_title: "管理用タイトル"
       draft_title_note: "※ タイトルはSNSには投稿されません"
       draft_title_placeholder: "タイトル（最大100文字・管理用）"
       draft_body: "本文の下書き"
@@ -167,7 +186,7 @@ ja:
       th_author: "作成者"
       th_actions: "操作"
       empty: "該当する投稿はありません。"
-      empty_hint: "「＋ 下書きを作成」から新しい投稿を登録できます。"
+      empty_hint: "「＋ 投稿を作成」から新しい投稿を登録できます。"
     create:
       success: "プロジェクトを作成しました。"
     update:
@@ -196,12 +215,54 @@ ja:
       confirm_with_scheduled: "このプロジェクトには予約中の投稿があります。連携を解除すると予約投稿は実行時に失敗します。解除しますか？"
 
   posts:
+    reviews:
+      saved: "レビューを保存しました。"
+      invalid: "レビューを選択してください。"
+      heading: "レビュー結果"
+      empty: "レビューはまだありません。"
+      rule: "NGがなければ投稿されます。レビューが0件でも投稿されます。"
+      history_heading: "レビュー時間切れ履歴"
+      history_empty: "時間切れの履歴はありません。"
+      scheduled_at: "予約日時"
+      expired_at: "時間切れ"
+    images:
+      too_many: "は4枚までです。"
+      too_large: "は1枚あたり5MB以下にしてください。"
+      invalid_type: "はPNG・JPEG・WebP・GIFにしてください。"
+      missing: "保存された画像が見つかりません。画像を再度追加してください。"
+      label: "画像"
+      hint: "画像は既存分を含めて4枚まで、1枚につき5MB以下です。アニメーションGIFは対象外です。"
+      add: "画像を追加"
+      remove: "削除"
+      selection_count_error: "画像は既存分を含めて4枚まで選択できます。"
+      selection_size_error: "画像は1枚につき5MB以下にしてください。"
+      album_link: "画像アルバムを開く"
+      album_hint: "アルバムから画像を4枚まで選択できます。アルバムは別のタブで開きます。"
+      album_changed: "選択した画像が変更または削除されました。選択を確認してください。"
+      select: "選択"
+    delivery:
+      label: "保存方法"
+      draft: "下書きとして保存"
+      scheduled: "時間を指定して投稿"
+      review_scheduled: "時間がきたとき、レビューOKなら投稿"
+      scheduled_at: "予約日時（JST）"
+      hint: "日時を指定して投稿する場合は予約日時を入力してください。"
+      submit: "投稿を作成"
+    schedule_presets:
+      one_hour: "1時間後"
+      one_day: "1日後"
+      three_days: "3日後"
+      today_20: "今日20時"
+      tomorrow_10: "明日10時"
+      tomorrow_20: "明日20時"
+      hint: "JSTで設定します。20時を過ぎると「今日20時」は過去の日時になります。"
     statuses:
       draft: "下書き"
       scheduled: "予約中"
       posting: "投稿中"
       published: "投稿済み"
       failed: "投稿失敗"
+      expired: "時間切れ"
     post:
       scheduled_at: "予定: %{time}"
       posted_at: "公開: %{time}"
@@ -287,6 +348,8 @@ ja:
       cancel_success: "予約を取り消しました。"
     errors:
       not_member: "このプロジェクトのメンバーではありません。"
+      not_editable: "投稿中または投稿済みの投稿は編集できません。"
+      invalid_mode: "保存方法を選択してください。"
 
   invitations:
     roles:

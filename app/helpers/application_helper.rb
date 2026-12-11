@@ -17,7 +17,7 @@ module ApplicationHelper
     when "scheduled" then "bg-amber-50 text-amber-800 border-amber-300"
     when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
     when "published" then "bg-green-50 text-green-800 border-green-200"
-    when "failed" then "bg-red-50 text-red-800 border-red-200"
+    when "failed", "expired" then "bg-red-50 text-red-800 border-red-200"
     else "bg-gray-100 text-gray-700 border-gray-200"
     end
   end

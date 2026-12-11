@@ -11,14 +11,23 @@ Rails（8.1 / SQLite）の ActiveRecord モデルにそのまま落とせる粒�
 | :--- | :--- | :--- | :--- |
 | `User` | `users` | X アカウントでログインする利用者 | `Membership`, `Session` |
 | `Session` | `sessions` | ログインセッション（Rails 8 の認証ジェネレータと同じ形） | `User` |
-| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `SocialAccount` |
+| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `AlbumImage`, `Tag`, `SocialAccount` |
 | `Membership` | `memberships` | ユーザーとプロジェクトを結び、ロール（管理者 / 参加者）を持つ | `User`, `Project` |
 | `Invitation` | `invitations` | ロールを指定した招待リンク | `Project`, `User` |
 | `SocialAccount` | `social_accounts` | 投稿先の SNS アカウントと OAuth トークン → Q1 | `Project` |
-| `Post` | `posts` | 下書きから投稿済みまでを1レコードで表す投稿本体 | `Project`, `User`, `Proofreading` |
+| `AlbumImage` | `album_images` | プロジェクト単位の投稿用画像アルバム（サムネイル状態管理つき） | `Project` |
+| `Post` | `posts` | 下書きから投稿済みまでを1レコードで表す投稿本体 | `Project`, `User`, `PostVersion`, `Tag`, `PostReview`, `PostReviewExpiration`, `Proofreading` |
+| `PostVersion` | `post_versions` | 投稿の作成・編集時のタイトル・本文の版履歴 | `Post`, `User` |
+| `Tag` | `tags` | プロジェクト単位のタグ | `Project`, `Post` |
+| `PostTag` | `post_tags` | 投稿とタグの中間テーブル | `Post`, `Tag` |
+| `PostReview` | `post_reviews` | 投稿に対するメンバーごとの OK / NG レビュー判定 | `Post`, `User` |
+| `PostReviewExpiration` | `post_review_expirations` | レビュー付き予約が NG により時間切れになった履歴 | `Post` |
 | `Proofreading` | `proofreadings` | 下書きに対する AI 校正の依頼と結果 | `Post`, `User` |
 
-添付ファイル（画像・動画）は Active Storage（`has_many_attached :media`）で持つため、独自のテーブルは作らない。初期の範囲に入れるか → Q3
+Active Storage の添付ファイル:
+- `Project`: `has_one_attached :image`（プロジェクト画像。PNG / JPEG / WEBP / GIF、最大 10 MB、`card` 640×360 / `thumb` 160×160 バリアント）
+- `AlbumImage`: `has_one_attached :image`（アルバム画像。PNG / JPEG / WEBP / GIF、最大 5 MB、`thumb` 160×160 バリアントを非同期生成）
+- `Post`: `has_many_attached :images`（投稿画像。アルバムから選択した blob 等を最大 4 枚、各 5 MB 以下で添付。動画とアニメーション GIF は未対応）
 
 ---
 
@@ -35,10 +44,24 @@ erDiagram
     USERS ||--o{ INVITATIONS : "invites / accepts"
 
     SOCIAL_ACCOUNTS |o--o{ PROJECTS : "posts for"
-    USERS ||--o{ SOCIAL_ACCOUNTS : "connects"
+    USERS |o--o{ SOCIAL_ACCOUNTS : "connects"
+
+    PROJECTS ||--o{ ALBUM_IMAGES : "has"
+    PROJECTS ||--o{ TAGS : "has"
 
     PROJECTS ||--o{ POSTS : "has"
     USERS ||--o{ POSTS : "authors / is assigned / publishes"
+
+    POSTS ||--o{ POST_VERSIONS : "has"
+    USERS ||--o{ POST_VERSIONS : "edits"
+
+    POSTS ||--o{ POST_TAGS : "has"
+    TAGS ||--o{ POST_TAGS : "categorizes"
+
+    POSTS ||--o{ POST_REVIEWS : "has"
+    USERS ||--o{ POST_REVIEWS : "reviews"
+
+    POSTS ||--o{ POST_REVIEW_EXPIRATIONS : "records"
 
     POSTS ||--o{ PROOFREADINGS : "has"
     USERS ||--o{ PROOFREADINGS : "requests"
@@ -61,7 +84,10 @@ erDiagram
     PROJECTS {
         integer id PK
         string name "プロジェクト名"
+        text summary "概要（最大500文字）"
         text description "説明"
+        string related_url "関連URL"
+        text hashtags "ハッシュタグ"
         integer creator_id FK "作成者"
         integer social_account_id FK "投稿先（未連携ならNULL）"
         datetime archived_at "アーカイブ日時"
@@ -100,21 +126,67 @@ erDiagram
         integer connected_by_id FK "連携した人"
     }
 
+    ALBUM_IMAGES {
+        integer id PK
+        integer project_id FK
+        string title "画像名（最大100文字）"
+        string thumbnail_status "pending / ready / failed"
+        string thumbnail_generation "サムネイル生成世代UUID"
+    }
+
     POSTS {
         integer id PK
         integer project_id FK
         integer author_id FK "作成者"
         integer assignee_id FK "担当者（任意）"
         integer publisher_id FK "投稿/予約した人"
-        text body "本文"
-        integer status "draft / scheduled / posting / published / failed"
+        string title "管理用タイトル（最大100文字）"
+        text body "本文（最大280文字）"
+        integer status "draft / scheduled / posting / published / failed / expired"
+        boolean requires_review "レビュー付き予約か"
         datetime scheduled_at "予約日時"
         datetime posted_at "投稿日時"
         string external_post_id "SNS側の投稿ID"
         string external_post_url "SNS側の投稿URL"
         string error_code "失敗の種類"
         text error_message "失敗の詳細"
-        integer lock_version "楽観的ロック"
+        integer lock_version "楽観的ロック用"
+    }
+
+    POST_VERSIONS {
+        integer id PK
+        integer post_id FK
+        integer editor_id FK "編集者"
+        integer version_number "版番号（投稿内一意）"
+        string editor_name "編集者名スナップショット"
+        string title "管理用タイトル"
+        text body "本文"
+    }
+
+    TAGS {
+        integer id PK
+        integer project_id FK
+        string name "タグ名（プロジェクト内一意、最大30文字）"
+    }
+
+    POST_TAGS {
+        integer id PK
+        integer post_id FK
+        integer tag_id FK
+    }
+
+    POST_REVIEWS {
+        integer id PK
+        integer post_id FK
+        integer user_id FK
+        integer decision "ok / ng"
+    }
+
+    POST_REVIEW_EXPIRATIONS {
+        integer id PK
+        integer post_id FK
+        datetime scheduled_at "元の予約日時"
+        datetime expired_at "時間切れ日時"
     }
 
     PROOFREADINGS {
@@ -133,7 +205,7 @@ erDiagram
     }
 ```
 
-全テーブルに `created_at` / `updated_at` を持つ（図では省略）。SQLite のため、主キー・外部キーの型は `integer` と書いている。
+全テーブルに `created_at` / `updated_at` を持つ（`post_versions` のみ `created_at` のみ。図では省略）。SQLite のため、主キー・外部キーの型は `integer` と書いている。最新の正確なスキーマ定義は `db/schema.rb` を参照。
 
 ---
 
@@ -155,11 +227,12 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :memberships, dependent: :destroy
   has_many :projects, through: :memberships
-  has_many :created_projects, class_name: "Project", foreign_key: :creator_id, inverse_of: :creator
-  has_many :authored_posts, class_name: "Post", foreign_key: :author_id, inverse_of: :author
+  has_many :created_projects, class_name: "Project", foreign_key: :creator_id, inverse_of: :creator, dependent: :restrict_with_exception
+  has_many :authored_posts, class_name: "Post", foreign_key: :author_id, inverse_of: :author, dependent: :restrict_with_exception
   has_many :assigned_posts, class_name: "Post", foreign_key: :assignee_id, inverse_of: :assignee
+  has_many :sent_invitations, class_name: "Invitation", foreign_key: :inviter_id, inverse_of: :inviter
 
-  normalizes :username, with: ->(u) { u.strip.delete_prefix("@").downcase }
+  normalizes :username, with: ->(username) { username.to_s.strip.delete_prefix("@").downcase }
 
   validates :x_uid, presence: true, uniqueness: true
   validates :username, :name, presence: true
@@ -183,35 +256,40 @@ end
 | カラム | 型 | 制約 | 説明 |
 | :--- | :--- | :--- | :--- |
 | `name` | string | NOT NULL | 100文字以内 |
-| `description` | text | | |
+| `summary` | text | | 概要（500文字以内、任意） |
+| `description` | text | | 説明（任意） |
+| `related_url` | string | | 関連 URL（http/https、2,000文字以内、任意） |
+| `hashtags` | text | | ハッシュタグ（200文字以内、任意） |
 | `creator_id` | references | NOT NULL, FK → users | 作成者（記録用。権限は `Membership` で判定する） |
 | `social_account_id` | references | FK → social_accounts | 投稿先。未連携なら NULL |
-| `archived_at` | datetime | | NULL でなければアーカイブ中 |
+| `archived_at` | datetime | | NULL でなければアーカイブ中（※アーカイブ操作 UI は未実装） |
+
+- Active Storage: `has_one_attached :image`（PNG / JPEG / WEBP / GIF、最大 10 MB、マジックバイト検証、`card` 640×360・`thumb` 160×160 バリアント）
 
 ```ruby
 class Project < ApplicationRecord
-  belongs_to :creator, class_name: "User"
+  belongs_to :creator, class_name: "User", inverse_of: :created_projects
   belongs_to :social_account, optional: true
+
+  has_one_attached :image do |attachable|
+    attachable.variant :card, resize_to_fill: [ 640, 360 ]
+    attachable.variant :thumb, resize_to_fill: [ 160, 160 ]
+  end
 
   has_many :memberships, dependent: :destroy
   has_many :members, through: :memberships, source: :user
   has_many :invitations, dependent: :destroy
   has_many :posts, dependent: :destroy
+  has_many :album_images, dependent: :destroy
+  has_many :tags, dependent: :destroy
 
   validates :name, presence: true, length: { maximum: 100 }
+  validates :summary, length: { maximum: 500 }, allow_blank: true
+  validates :related_url, length: { maximum: 2000 }, allow_blank: true
+  validates :hashtags, length: { maximum: 200 }, allow_blank: true
 
   scope :active, -> { where(archived_at: nil) }
-
   after_create :add_creator_as_admin
-
-  def archived? = archived_at.present?
-  def admin?(user) = memberships.admin.exists?(user:)
-  def member?(user) = memberships.exists?(user:)
-
-  private
-    def add_creator_as_admin
-      memberships.create!(user: creator, role: :admin)
-    end
 end
 ```
 
@@ -224,21 +302,7 @@ end
 | `role` | integer | NOT NULL, default 1 | `admin: 0`, `participant: 1` |
 
 - インデックス: `[project_id, user_id]` UNIQUE
-
-```ruby
-class Membership < ApplicationRecord
-  belongs_to :project
-  belongs_to :user
-
-  enum :role, { admin: 0, participant: 1 }, default: :participant, validate: true
-
-  validates :user_id, uniqueness: { scope: :project_id }
-  validate :keep_at_least_one_admin, on: :update
-  before_destroy :prevent_removing_last_admin
-
-  # 最後の管理者を降格・除名・脱退させない（実装の詳細は省略）
-end
-```
+- 最後の管理者を降格・削除させない保護（`keep_at_least_one_admin` / `prevent_removing_last_admin`）をモデルに実装済み（※ロール変更・除名・脱退のコントローラ・UI は未実装）。
 
 ### 3.5 Invitation
 
@@ -249,40 +313,21 @@ end
 | `project_id` | references | NOT NULL, FK | |
 | `inviter_id` | references | NOT NULL, FK → users | 招待した管理者 |
 | `token` | string | NOT NULL, UNIQUE | `has_secure_token` で生成する |
-| `role` | integer | NOT NULL, default 1 | 参加したときに付けるロール |
-| `invitee_username` | string | | 指定した場合、その X ユーザー名の人だけが使える |
+| `role` | integer | NOT NULL, default 1 | 参加したときに付けるロール（`admin: 0`, `participant: 1`） |
+| `invitee_username` | string | | 指定した場合、その X ユーザー名の人だけが使える（最大 15 文字） |
 | `expires_at` | datetime | NOT NULL | 既定は作成から7日 [推測] |
 | `accepted_at` | datetime | | 使用した日時 |
 | `accepted_by_id` | references | FK → users | 使用した人 |
 | `revoked_at` | datetime | | 取り消した日時 |
 
-| 状態 | 条件 |
+| 状態 | メソッド / 条件 |
 | :--- | :--- |
-| 有効 | `accepted_at` も `revoked_at` も NULL で、`expires_at` が未来 |
-| 使用済み | `accepted_at` が NULL でない |
-| 取消済み | `revoked_at` が NULL でない |
-| 期限切れ | 上のどれでもなく、`expires_at` が過去 |
+| 有効 | `pending?`（`accepted_at` も `revoked_at` も NULL で、`expires_at` が未来。スコープ `Invitation.pending`） |
+| 使用済み | `accepted?`（`accepted_at` が NULL でない） |
+| 取消済み | `revoked?`（`revoked_at` が NULL でない） |
+| 期限切れ | `expired?`（`expires_at <= Time.current`） |
 
-```ruby
-class Invitation < ApplicationRecord
-  belongs_to :project
-  belongs_to :inviter, class_name: "User"
-  belongs_to :accepted_by, class_name: "User", optional: true
-
-  has_secure_token :token
-  enum :role, { admin: 0, participant: 1 }, default: :participant, prefix: true, validate: true
-  normalizes :invitee_username, with: ->(u) { u.strip.delete_prefix("@").downcase }
-
-  scope :usable, -> { where(accepted_at: nil, revoked_at: nil).where("expires_at > ?", Time.current) }
-
-  def acceptable_by?(user)
-    usable? && (invitee_username.blank? || invitee_username == user.username)
-  end
-
-  # accept!(user): トランザクション内で Membership を作り、accepted_at / accepted_by を記録する
-end
-```
-
+- `accept!(user)` は `with_lock` 内で `pending?` と `invitee_username` を検証し、`Membership` を作成して `accepted_at` / `accepted_by` を記録する。
 - 1つのリンクを複数人が使えるようにする場合は、`accepted_at` / `accepted_by_id` をやめて `max_uses` / `uses_count` を持たせる → Q5
 
 ### 3.6 SocialAccount → Q1
@@ -296,30 +341,30 @@ end
 | `username` | string | NOT NULL | 画面表示と投稿 URL の組み立てに使う |
 | `name` | string | | |
 | `avatar_url` | string | | |
-| `access_token` | text | NOT NULL | `encrypts` で暗号化する |
+| `access_token` | text | モデル必須 | `encrypts` で暗号化する |
 | `refresh_token` | text | | `encrypts` で暗号化する。`offline.access` スコープで取得する |
 | `token_expires_at` | datetime | | X のアクセストークンは約2時間で切れる |
-| `connected_by_id` | references | NOT NULL, FK → users | 連携を行った管理者 |
+| `connected_by_id` | references | FK → users | 連携を行った管理者（任意） |
 
-- インデックス: `[provider, external_uid]` UNIQUE。同じ X アカウントを複数のプロジェクトから使う場合もこの1レコードを共有する。X のリフレッシュトークンは使うたびに新しいものに替わるため、アカウントごとにトークンを1か所で管理しないと、ほかのレコードのトークンが使えなくなる。
+- インデックス: `[provider, external_uid]` UNIQUE。同じ X アカウントを複数のプロジェクトから使う場合もこの1レコードを共有する。
+- `fresh_access_token!` は `with_lock` 内で期限（5分前マージン）や `force_refresh` を確認し、必要ならリフレッシュトークンで更新する。
 
-```ruby
-class SocialAccount < ApplicationRecord
-  belongs_to :connected_by, class_name: "User"
-  has_many :projects, dependent: :nullify
+### 3.7 AlbumImage
 
-  enum :provider, { x: 0 }, validate: true
-  encrypts :access_token, :refresh_token
+プロジェクト単位の投稿用画像アルバム。
 
-  validates :external_uid, presence: true, uniqueness: { scope: :provider }
-  validates :username, :access_token, presence: true
+| カラム | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `project_id` | references | NOT NULL, FK | |
+| `title` | string | NOT NULL | 画像名（最大 100 文字） |
+| `thumbnail_status` | string | NOT NULL, default `"pending"` | `"pending"` / `"ready"` / `"failed"` |
+| `thumbnail_generation` | string | NOT NULL | 画像登録・差替ごとに採番する UUID（古いジョブの完了上書きを防止） |
 
-  # fresh_access_token!: with_lock の中で期限を確認し、必要ならトークンを更新する
-  #（同時に更新すると、片方のリフレッシュトークンが無効になるため）
-end
-```
+- Active Storage: `has_one_attached :image`（PNG / JPEG / WEBP / GIF、最大 5 MB、マジックバイト検証、`thumb` バリアント `resize_to_limit: [160, 160]`）。
+- 作成・画像差替後に `AlbumImageThumbnailJob` を `ai` キューへ登録し、作成・更新・削除・サムネイル完了を `[project, :album]` ストリームへ Turbo Streams で配信する。
+- 投稿側と blob を共有するため、画像差替・削除時に使用中の blob が失われないよう、既存投稿の添付を保持する。
 
-### 3.7 Post
+### 3.8 Post
 
 下書きから投稿済みまでを1レコードで表す。要求仕様の「下書き文章」に当たる。
 
@@ -327,56 +372,62 @@ end
 | :--- | :--- | :--- | :--- |
 | `project_id` | references | NOT NULL, FK | |
 | `author_id` | references | NOT NULL, FK → users | 作成者 |
-| `assignee_id` | references | FK → users | 担当者（任意）。プロジェクトのメンバーであること |
+| `assignee_id` | references | FK → users | 担当者（任意、プロジェクトメンバー。UI 未実装） |
 | `publisher_id` | references | FK → users | 今すぐ投稿を押した人、または予約した人 |
-| `body` | text | NOT NULL | 本文 |
-| `status` | integer | NOT NULL, default 0 | 下の Enum を参照 |
-| `scheduled_at` | datetime | | `scheduled` のときは必須 |
+| `title` | string | NOT NULL | 管理用タイトル（最大 100 文字、X には送信しない） |
+| `body` | text | NOT NULL | 本文（現行実装は単純文字数で最大 280 文字 → Q3） |
+| `status` | integer | NOT NULL, default 0 | `draft: 0`, `scheduled: 1`, `posting: 2`, `published: 3`, `failed: 4`, `expired: 5` |
+| `requires_review` | boolean | NOT NULL, default false | レビュー付き予約か（true の場合、予約時刻に NG があれば `expired`） |
+| `scheduled_at` | datetime | | `scheduled` のときは必須（未来日時のみ） |
 | `posted_at` | datetime | | 投稿日時（X API が成功を返した時刻） |
 | `external_post_id` | string | | X の投稿 ID |
 | `external_post_url` | string | | `https://x.com/{username}/status/{id}` |
-| `error_code` | string | | `rate_limited` / `unauthorized` / `duplicate` / `forbidden` / `invalid` / `expired`（予約時刻から遅れすぎ → Q7）/ `unknown` |
+| `error_code` | string | | `unlinked` / `rate_limited` / `unauthorized` / `duplicate` / `forbidden` / `invalid` / `unknown` |
 | `error_message` | text | | 画面に出すエラーの詳細 |
-| `lock_version` | integer | NOT NULL, default 0 | 楽観的ロック |
+| `lock_version` | integer | NOT NULL, default 0 | 楽観的ロック用カラム（※編集フォームでの衝突検出 UI は未実装。`with_review_lock` の SQLite 書き込みロック取得に利用） |
 
-- インデックス: `[project_id, status]`、`[status, scheduled_at]`（予約時刻が過ぎた投稿を探すため）
+- インデックス: `[project_id, status]`、`[status, scheduled_at]`
+- Active Storage: `include PostImages` により `has_many_attached :images`（最大 4 枚、各 5 MB 以下、PNG / JPEG / WEBP / GIF、マジックバイト検証）。
+- 主なコールバック・メソッド:
+  - `broadcasts_refreshes_to ->(post) { [post.project, :posts] }`
+  - `after_create` / `after_update`（タイトル・本文変更時）に `PostVersion` を自動記録し、更新時は全 `post_reviews` を削除する。
+  - `before_validation`: `failed` 状態でタイトル・本文を変更すると `draft` に戻す。
+  - `claim_for_publishing!(from: %w[draft scheduled failed])`: 条件付き UPDATE で `posting` へ移行し二重投稿を防止する。
+  - `claim_due_for_publishing!(scheduled_at:)`: `with_review_lock` 相当の排他制御のもと、予約日時・レビュー NG 有無を判定し、NG ありなら `PostReviewExpiration` を作成して `expired` に更新、問題なければ `posting` へ移行する。
 
-```ruby
-class Post < ApplicationRecord
-  belongs_to :project
-  belongs_to :author, class_name: "User"
-  belongs_to :assignee, class_name: "User", optional: true
-  belongs_to :publisher, class_name: "User", optional: true
-  has_many :proofreadings, dependent: :destroy
-  has_many_attached :media # → Q3
+### 3.9 PostVersion
 
-  enum :status, {
-    draft: 0,      # 下書き
-    scheduled: 1,  # 予約中
-    posting: 2,    # 投稿処理中（ジョブ実行中）
-    published: 3,  # 投稿済み
-    failed: 4      # 投稿失敗
-  }, default: :draft, validate: true
+投稿の作成・編集時の版履歴。
 
-  PUBLISHABLE_STATUSES = %w[draft scheduled failed].freeze
+| カラム | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `post_id` | references | NOT NULL, FK | |
+| `editor_id` | references | NOT NULL, FK → users | 編集したユーザー |
+| `version_number` | integer | NOT NULL | 1 から連番（`[post_id, version_number]` UNIQUE） |
+| `editor_name` | string | NOT NULL | 編集時点の編集者名スナップショット |
+| `title` | string | NOT NULL | 管理用タイトル |
+| `body` | text | NOT NULL | 本文 |
 
-  validates :body, presence: true
-  validate :body_within_length_limit      # X の文字数の数え方で280以内 → Q3
-  validates :scheduled_at, presence: true, if: :scheduled?
-  validate :scheduled_at_in_future, if: -> { scheduled? && will_save_change_to_scheduled_at? }
-  validate :assignee_is_member
-  validate :frozen_after_publishing, on: :update  # posting / published の本文は変更できない
+### 3.10 Tag / PostTag
 
-  broadcasts_refreshes_to ->(post) { [post.project, :posts] } # 詳しくは system_architecture.md
+プロジェクト単位のタグと投稿との紐付け。
 
-  # 二重投稿を防ぐため、条件付きの UPDATE で posting への移行を1回だけ成功させる
-  def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
-    self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
-  end
-end
-```
+- `tags`: `project_id`（NOT NULL, FK）、`name`（NOT NULL、最大 30 文字、`[project_id, name]` UNIQUE）
+- `post_tags`: `post_id`（NOT NULL, FK）、`tag_id`（NOT NULL, FK）、`[post_id, tag_id]` UNIQUE
 
-### 3.8 Proofreading
+### 3.11 PostReview / PostReviewExpiration
+
+投稿に対するメンバーのレビュー判定と、レビュー NG による予約時間切れの履歴。
+
+- `post_reviews`:
+  - `post_id`（NOT NULL, FK）、`user_id`（NOT NULL, FK）、`decision`（integer NOT NULL: `ok: 0`, `ng: 1`）
+  - インデックス: `[post_id, user_id]` UNIQUE（1 ユーザー 1 件）
+  - 保存・削除時に `post.with_review_lock` で公開判定との競合を防止し、`posting` / `published` 後の変更を拒否する。
+- `post_review_expirations`:
+  - `post_id`（NOT NULL, FK）、`scheduled_at`（datetime NOT NULL）、`expired_at`（datetime NOT NULL）
+  - 履歴として保持し、投稿詳細画面に表示する。
+
+### 3.12 Proofreading
 
 AI 校正の1回の依頼と結果。下書きのステータスとは独立している。
 
@@ -384,39 +435,17 @@ AI 校正の1回の依頼と結果。下書きのステータスとは独立し�
 | :--- | :--- | :--- | :--- |
 | `post_id` | references | NOT NULL, FK | |
 | `requester_id` | references | NOT NULL, FK → users | 依頼した人 |
-| `mode` | integer | NOT NULL, default 1 | 下の Enum を参照 |
+| `mode` | integer | NOT NULL, default 1 | `typo: 0`, `readable: 1`, `shorten: 2`, `engaging: 3`, `custom: 4` |
 | `instruction` | text | | `custom` のとき必須 |
 | `source_body` | text | NOT NULL | 依頼した時点の本文 |
 | `suggested_body` | text | | 校正後の本文 |
 | `explanation` | text | | 修正した箇所と理由 |
 | `status` | integer | NOT NULL, default 0 | `pending: 0`, `succeeded: 1`, `failed: 2` |
-| `ai_model` | string | | 使った AI モデル名（あとで品質を比べるため） |
+| `ai_model` | string | | 使った AI モデル名（現行モックでは `"mock"`） |
 | `error_message` | text | | |
 | `applied_at` | datetime | | 本文に反映した日時。NULL なら未反映 |
 
-```ruby
-class Proofreading < ApplicationRecord
-  belongs_to :post
-  belongs_to :requester, class_name: "User"
-
-  enum :mode, {
-    typo: 0,       # 誤字脱字・文法
-    readable: 1,   # 読みやすく整える
-    shorten: 2,    # 文字数を減らす
-    engaging: 3,   # 反応を得やすい表現にする
-    custom: 4      # 自由に指示する
-  }, default: :readable, prefix: true, validate: true
-
-  enum :status, { pending: 0, succeeded: 1, failed: 2 }, default: :pending, validate: true
-
-  validates :source_body, presence: true
-  validates :instruction, presence: true, if: :mode_custom?
-
-  def stale? = post.body != source_body  # 依頼後に本文が変わったか
-
-  # apply!: post.update!(body: suggested_body) と applied_at の記録を同じトランザクションで行う
-end
-```
+- `apply!` は `Proofreading#with_lock` と `post.with_review_lock` の中で `stale?`（依頼後に本文が変更されていないか）を検証し、変更されていれば `ActiveRecord::RecordInvalid` で拒否、未変更なら `post.update!(body: suggested_body)` と `applied_at` を記録する（本文変更により `PostVersion` 記録とレビュー解除も行われる）。
 
 ---
 
@@ -424,60 +453,39 @@ end
 
 ```mermaid
 stateDiagram-v2
-    [*] --> draft : 作成
-    draft --> scheduled : 予約
+    [*] --> draft : 作成（下書き）
+    [*] --> scheduled : 作成（時間指定 / レビュー付き予約）
+    draft --> scheduled : 予約 / 編集で予約指定
     scheduled --> scheduled : 予約日時を変更
-    scheduled --> draft : 予約を取消
+    scheduled --> draft : 予約を取消 / 編集で下書きへ
+    scheduled --> expired : レビュー付き予約の時刻に NG あり（履歴記録）
+    expired --> draft : 編集して下書き保存
+    expired --> scheduled : 編集して再予約 / 詳細から予約
     draft --> posting : 今すぐ投稿
-    scheduled --> posting : 予約時刻になる / 今すぐ投稿
+    scheduled --> posting : 予約時刻になる（NGなし） / 今すぐ投稿
     posting --> published : 投稿成功（posted_at を記録）
     posting --> failed : 投稿失敗
     failed --> posting : 再投稿
     failed --> scheduled : 予約し直す
-    failed --> draft : 編集する
+    failed --> draft : タイトル・本文を編集する
     published --> [*]
 ```
 
-| ステータス | 本文の編集 | 削除 | 投稿操作 |
+| ステータス | 編集 | 削除（画面表示 / コントローラ） | 投稿・予約操作 |
 | :--- | :---: | :---: | :---: |
-| `draft` | ○ | ○ | ○ |
-| `scheduled` | ○（予約時刻の時点の本文が投稿される） | ○（予約も取り消される） | ○ |
-| `posting` | × | × | × |
-| `published` | × | ○（記録だけ消える → Q8） | × |
-| `failed` | ○（編集すると `draft` に戻る） | ○ | ○ |
+| `draft` | ○ | ○ / ○ | 今すぐ投稿・予約可 |
+| `scheduled` | ○（予約時刻の内容が投稿される） | ○ / ○ | 今すぐ投稿・予約変更/取消可 |
+| `expired` | ○（保存方法を再選択可） | ○ / ○ | 予約可（※今すぐ投稿は画面にボタンが出るが `PUBLISHABLE_STATUSES` 外のため失敗 → Q12） |
+| `posting` | × | 非表示 / 制限なし（※要整理） | × |
+| `published` | × | 非表示 / 制限なし（※要整理 → Q8） | × |
+| `failed` | ○（編集すると `draft` に戻る） | ○ / ○ | 今すぐ投稿・再予約可 |
 
 - AI 校正中かどうかは `Proofreading` の `pending` で表し、下書きのステータスは変えない。
 - 承認フロー（Q4）を入れる場合は、`draft` と `scheduled` の間に `awaiting_approval` を追加する。
 
 ---
 
-## 5. モデル生成コマンド案
+## 5. スキーマとマイグレーションについて
 
-`references` で `class_name` が違う関連（`creator` など）は、ジェネレータが存在しないテーブル（`creators` など）への外部キーを作ってしまう。生成した後、マイグレーションを `foreign_key: { to_table: :users }` に直す。
-
-`bin/rails generate authentication` は、パスワード認証用の `users` テーブル（`email_address` / `password_digest`）も作ってしまう。そのため、このジェネレータは実行せず、作られるコード（`Current`、`Authentication` concern、`SessionsController`）を参考にして手で書く。
-
-```sh
-bin/rails g model User x_uid:string:uniq username:string name:string avatar_url:string
-bin/rails g model Session user:references ip_address:string user_agent:string
-bin/rails g model SocialAccount provider:integer external_uid:string username:string name:string avatar_url:string \
-  access_token:text refresh_token:text token_expires_at:datetime connected_by:references
-bin/rails g model Project name:string description:text creator:references social_account:references archived_at:datetime
-bin/rails g model Membership project:references user:references role:integer
-bin/rails g model Invitation project:references inviter:references token:string:uniq role:integer \
-  invitee_username:string expires_at:datetime accepted_at:datetime accepted_by:references revoked_at:datetime
-bin/rails g model Post project:references author:references assignee:references publisher:references \
-  body:text status:integer scheduled_at:datetime posted_at:datetime external_post_id:string external_post_url:string \
-  error_code:string error_message:text lock_version:integer
-bin/rails g model Proofreading post:references requester:references mode:integer instruction:text \
-  source_body:text suggested_body:text explanation:text status:integer ai_model:string error_message:text applied_at:datetime
-```
-
-生成した後に直す点:
-- `null: false` と `default`（`status` / `role` / `mode` / `provider` / `lock_version`）を足す。
-- 任意の関連（`projects.social_account_id`、`posts.assignee_id`、`posts.publisher_id`、`invitations.accepted_by_id`）は `null: true` にする。
-- 次の複合インデックスを足す。
-  - `memberships [project_id, user_id]` UNIQUE
-  - `social_accounts [provider, external_uid]` UNIQUE
-  - `posts [project_id, status]`
-  - `posts [status, scheduled_at]`
+モデルおよびマイグレーションは実装済みであり、正確なテーブル・カラム・インデックス定義は `db/schema.rb` および `db/migrate/` を正とする。
+認証周りは `bin/rails generate authentication` をそのまま使わず、X OAuth 2.0 向けに `Session` / `Current` / `Authentication` concern / `SessionsController` を実装している。

@@ -1,0 +1,6 @@
+<div class="mt-2 flex flex-wrap gap-2">
+  <% %w[one_hour one_day three_days today_20 tomorrow_10 tomorrow_20].each do |preset| %>
+    <button type="button" class="cursor-pointer rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100" data-action="schedule-preset#apply" data-preset="<%= preset %>"><%= t("posts.schedule_presets.#{preset}") %></button>
+  <% end %>
+</div>
+<p class="mt-1 text-xs text-gray-500"><%= t("posts.schedule_presets.hint") %></p>

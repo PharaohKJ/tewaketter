@@ -1,0 +1,142 @@
+{
+  "id": "US-01",
+  "title": "プロジェクトの立ち上げ・設定編集と投稿先 X アカウント連携",
+  "persona": "アリス（@alice_admin / 管理者）",
+  "user_story": "チーム広報の管理者として、新キャンペーン用のプロジェクトを作成・設定し、共有の投稿先 X アカウントを連携したい。なぜなら、メンバー全員がパスワードを共有せずに公式アカウントから投稿できる作業場を整えたいからだ。",
+  "use_cases": [
+    "UC-01",
+    "UC-11",
+    "UC-12",
+    "UC-13",
+    "UC-14"
+  ],
+  "preconditions": null,
+  "recorded_at": "2026-12-08 07:42:43 JST",
+  "steps": [
+    {
+      "step_id": "US-01-01",
+      "number": 1,
+      "screen_name": "ログイン画面",
+      "actor": "ゲスト",
+      "action": "ログイン画面（/login）を開く。",
+      "from_path": null,
+      "path": "/login?locale=ja",
+      "page_title": "ログイン · tewaketter",
+      "checks": [
+        "X ログインボタンとテスト用モックログインフォームが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_01_login.png"
+    },
+    {
+      "step_id": "US-01-02",
+      "number": 2,
+      "screen_name": "プロジェクト一覧（初期）",
+      "actor": "アリス（管理者）",
+      "action": "@alice_admin としてモックログインし、プロジェクト一覧へ遷移する。",
+      "from_path": "/login?locale=ja",
+      "path": "/projects",
+      "page_title": "プロジェクト · tewaketter",
+      "checks": [
+        "ログイン完了フラッシュが表示される",
+        "「新しいプロジェクト」ボタンと空状態メッセージが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_02_projects_empty.png"
+    },
+    {
+      "step_id": "US-01-03",
+      "number": 3,
+      "screen_name": "プロジェクト作成画面",
+      "actor": "アリス（管理者）",
+      "action": "「新しいプロジェクト」リンクをクリックして作成画面へ遷移する。",
+      "from_path": "/projects",
+      "path": "/projects/new",
+      "page_title": "プロジェクト作成 · tewaketter",
+      "checks": [
+        "プロジェクト名・概要・説明・関連URL・ハッシュタグ・画像の入力フォームが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_03_project_new.png"
+    },
+    {
+      "step_id": "US-01-04",
+      "number": 4,
+      "screen_name": "プロジェクト詳細（投稿先未連携）",
+      "actor": "アリス（管理者）",
+      "action": "プロジェクト情報とカバー画像を入力し「プロジェクトを作成」を押下する。",
+      "from_path": "/projects/new",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "作成完了フラッシュと登録したプロジェクト情報・サムネイルが表示される",
+        "投稿先 X アカウントが未連携である旨と連携ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_04_project_created_unlinked.png"
+    },
+    {
+      "step_id": "US-01-05",
+      "number": 5,
+      "screen_name": "プロジェクト設定編集画面",
+      "actor": "アリス（管理者）",
+      "action": "「⚙️ 設定・管理」メニューから「プロジェクト設定を編集」を開く。",
+      "from_path": "/projects/1",
+      "path": "/projects/1/edit",
+      "page_title": "プロジェクト設定を編集 · 春のリリース広報2026 · tewaketter",
+      "checks": [
+        "登録済みのプロジェクト情報と現在の画像プレビューが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_05_project_edit.png"
+    },
+    {
+      "step_id": "US-01-06",
+      "number": 6,
+      "screen_name": "プロジェクト詳細（設定更新後）",
+      "actor": "アリス（管理者）",
+      "action": "概要を更新して「変更を保存」を押下する。",
+      "from_path": "/projects/1/edit",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "更新完了メッセージが表示される",
+        "変更後の概要がプロジェクトヘッダーに反映される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_06_project_updated.png"
+    },
+    {
+      "step_id": "US-01-07",
+      "number": 7,
+      "screen_name": "プロジェクト詳細（X アカウント連携済み）",
+      "actor": "アリス（管理者）",
+      "action": "「投稿先の X アカウントを連携」を押下し、OAuth 認可コールバック（OmniAuth モック）を完了する。",
+      "from_path": "/projects/1",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "投稿先アカウント @tewaketter_pr（tewaketter 公式広報）が連携表示される",
+        "ログインセッションは @alice_admin のまま維持される"
+      ],
+      "note": "テスト環境では OmniAuth のテストモードを用いて X OAuth 2.0 認可コールバックを再現しています。",
+      "screenshot": "screenshots/us01_07_project_x_linked.png"
+    },
+    {
+      "step_id": "US-01-08",
+      "number": 8,
+      "screen_name": "プロジェクト一覧（作成・連携後）",
+      "actor": "アリス（管理者）",
+      "action": "「← プロジェクト一覧」をクリックして一覧画面へ戻る。",
+      "from_path": "/projects/1",
+      "path": "/projects",
+      "page_title": "プロジェクト · tewaketter",
+      "checks": [
+        "プロジェクト画像付きのカードが表示される",
+        "「投稿先: @tewaketter_pr」とハッシュタグが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us01_08_projects_index_linked.png"
+    }
+  ]
+}

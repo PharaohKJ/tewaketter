@@ -1,4 +1,22 @@
 en:
+  album_images:
+    title: "Image album"
+    edit: "Edit image"
+    back_to_project: "Back to project"
+    back_to_album: "Back to image album"
+    name: "Name"
+    image_label: "Image (PNG, JPEG, WEBP, GIF, up to 5 MB)"
+    image_hint: "Animated GIF posting is not supported."
+    add: "Add"
+    save: "Save"
+    edit_action: "Edit"
+    delete: "Delete"
+    confirm_delete: "Delete this image? Images already saved in posts will remain."
+    created: "Image added."
+    updated: "Image updated."
+    deleted: "Image deleted."
+    thumbnail_pending: "Generating thumbnail."
+    thumbnail_failed: "Thumbnail generation failed."
   date:
     formats:
       default: "%y/%m/%d"
@@ -30,6 +48,7 @@ en:
       post:
         title: "Title"
         body: "Body"
+        images: "Images"
         tag_list: "Search Tags"
         scheduled_at: "Scheduled Time"
         status: "Status"
@@ -144,8 +163,8 @@ en:
       you: " (You)"
       posts_heading: "Post List"
       posts_subheading: "Manage scheduled posts, drafts, and publication status in a table"
-      create_draft_toggle: "Create Draft"
-      create_draft_heading: "Create New Draft"
+      create_draft_toggle: "Create Post"
+      create_draft_heading: "Create Post"
       check_input_alert: "Please check your input:"
       draft_title: "Title"
       draft_title_note: "* Title will not be posted to SNS"
@@ -167,7 +186,7 @@ en:
       th_author: "Author"
       th_actions: "Actions"
       empty: "No matching posts found."
-      empty_hint: "You can create a new post using \"+ Create Draft\"."
+      empty_hint: "You can create a new post using \"+ Create Post\"."
     create:
       success: "Project created."
     update:
@@ -196,12 +215,54 @@ en:
       confirm_with_scheduled: "This project has scheduled posts. Disconnecting will cause them to fail when they run. Continue?"
 
   posts:
+    reviews:
+      saved: "Review saved."
+      invalid: "Choose a valid review."
+      heading: "Reviews"
+      empty: "No reviews yet."
+      rule: "The post will be published if there are no NG reviews, even if nobody has reviewed it."
+      history_heading: "Review expiration history"
+      history_empty: "No review expirations."
+      scheduled_at: "Scheduled"
+      expired_at: "Expired"
+    images:
+      too_many: "must contain at most four images."
+      too_large: "must each be at most 5 MB."
+      invalid_type: "must be PNG, JPEG, WebP, or GIF."
+      missing: "A saved image is missing. Please add it again."
+      label: "Images"
+      hint: "Up to four images including existing images, each at most 5 MB. Animated GIFs are not supported."
+      add: "Add images"
+      remove: "Remove"
+      selection_count_error: "You can select at most four images including existing images."
+      selection_size_error: "Each image must be at most 5 MB."
+      album_link: "Open image album"
+      album_hint: "Choose up to four images from the album. The album opens in a new tab."
+      album_changed: "A selected image was changed or deleted. Please check your selection."
+      select: "Select"
+    delivery:
+      label: "Save option"
+      draft: "Save as draft"
+      scheduled: "Publish at a specified time"
+      review_scheduled: "Publish at the specified time if reviews are OK"
+      scheduled_at: "Scheduled time (JST)"
+      hint: "Enter a time when scheduling a post."
+      submit: "Create post"
+    schedule_presets:
+      one_hour: "In 1 hour"
+      one_day: "In 1 day"
+      three_days: "In 3 days"
+      today_20: "Today at 20:00"
+      tomorrow_10: "Tomorrow at 10:00"
+      tomorrow_20: "Tomorrow at 20:00"
+      hint: "Times are in JST. After 20:00, today at 20:00 is in the past."
     statuses:
       draft: "Draft"
       scheduled: "Scheduled"
       posting: "Publishing"
       published: "Published"
       failed: "Failed"
+      expired: "Expired"
     post:
       scheduled_at: "Scheduled: %{time}"
       posted_at: "Published: %{time}"
@@ -287,6 +348,8 @@ en:
       cancel_success: "Schedule canceled."
     errors:
       not_member: "You are not a member of this project."
+      not_editable: "A post that is publishing or published cannot be edited."
+      invalid_mode: "Choose a valid save option."
 
   invitations:
     roles:

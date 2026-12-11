@@ -56,6 +56,89 @@ class XApiClientTest < ActiveSupport::TestCase
     assert_equal "Hello from tewaketter", result.text
   end
 
+  test "upload_image sends base64 image bytes and returns the media ID" do
+    bytes = "\x89PNG\x00\xff".b
+    stub = stub_request(:post, "https://api.x.com/2/media/upload")
+      .with(
+        headers: { "Authorization" => "Bearer user-access-token", "Content-Type" => "application/json" },
+        body: { media: Base64.strict_encode64(bytes), media_category: "tweet_image" }.to_json
+      )
+      .to_return(status: 200, body: { data: { id: "1890000000000000002" } }.to_json)
+
+    assert_equal "1890000000000000002", XApi::Client.new.upload_image(access_token: "user-access-token", media: bytes)
+    assert_requested stub, times: 1
+  end
+
+  test "create_post attaches media IDs in order" do
+    stub = stub_request(:post, "https://api.x.com/2/tweets")
+      .with(body: { text: "hello", media: { media_ids: [ "123", "456" ] } }.to_json)
+      .to_return(status: 201, body: { data: { id: "789", text: "hello" } }.to_json)
+
+    result = XApi::Client.new.create_post(access_token: "tok", text: "hello", media_ids: [ "123", "456" ])
+    assert_equal "789", result.id
+    assert_requested stub, times: 1
+  end
+
+  test "upload_image classifies API errors and rejects malformed success responses" do
+    client = XApi::Client.new
+    endpoint = "https://api.x.com/2/media/upload"
+    [ [ 400, XApi::InvalidRequestError ], [ 401, XApi::UnauthorizedError ],
+      [ 403, XApi::ForbiddenError ], [ 413, XApi::InvalidRequestError ], [ 422, XApi::InvalidRequestError ],
+      [ 429, XApi::RateLimitError ], [ 500, XApi::ServerError ] ].each do |status, error_class|
+      stub_request(:post, endpoint).to_return(status: status, headers: { "x-rate-limit-reset" => "1800000000" }, body: { detail: "failure" }.to_json)
+      error = assert_raises(error_class) { client.upload_image(access_token: "tok", media: "bytes") }
+      assert_equal status, error.status
+      assert_equal "failure", error.message
+      assert_equal Time.zone.at(1_800_000_000), error.reset_at if status == 429
+    end
+
+    [ "invalid JSON", "[]", { data: {} }.to_json, { data: "unexpected" }.to_json,
+      { data: { id: "123", processing_info: { state: "pending" } } }.to_json,
+      { data: { id: "123", processing_info: { state: "failed" } } }.to_json ].each do |body|
+      stub_request(:post, endpoint).to_return(status: 200, body: body)
+      assert_raises(XApi::ServerError) { client.upload_image(access_token: "tok", media: "bytes") }
+    end
+    stub_request(:post, endpoint).to_timeout
+    assert_raises(XApi::ServerError) { client.upload_image(access_token: "tok", media: "bytes") }
+  end
+
+  test "upload_image accepts completed processing and create_post omits empty media" do
+    stub_request(:post, "https://api.x.com/2/media/upload")
+      .to_return(status: 201, body: { data: { id: "123", processing_info: { state: "succeeded" } } }.to_json)
+    assert_equal "123", XApi::Client.new.upload_image(access_token: "tok", media: "bytes")
+
+    stub = stub_request(:post, "https://api.x.com/2/tweets")
+      .with(body: { text: "hello" }.to_json)
+      .to_return(status: 201, body: { data: { id: "789", text: "hello" } }.to_json)
+    XApi::Client.new.create_post(access_token: "tok", text: "hello", media_ids: [])
+    assert_requested stub
+  end
+
+  test "image API validates tokens and media arguments in real and mock clients" do
+    [ XApi::Client.new, XApi::MockClient.instance ].each do |client|
+      assert_raises(XApi::UnauthorizedError) { client.upload_image(access_token: "", media: "bytes") }
+      [ nil, "", 42 ].each do |media|
+        assert_raises(XApi::InvalidRequestError) { client.upload_image(access_token: "tok", media: media) }
+      end
+      [ "123", [ "" ], [ "1", "2", "3", "4", "5" ] ].each do |ids|
+        assert_raises(XApi::InvalidRequestError) { client.create_post(access_token: "tok", text: "hi", media_ids: ids) }
+      end
+    end
+  end
+
+  test "mock client records uploaded images and attached media and can simulate upload errors" do
+    client = XApi::MockClient.instance
+    error = XApi::RateLimitError.new("limited")
+    client.enqueue_upload_error(error)
+    assert_same error, assert_raises(XApi::RateLimitError) { client.upload_image(access_token: "tok", media: "data") }
+    media_id = client.upload_image(access_token: "tok", media: "data")
+    assert_equal({ id: media_id, access_token: "tok", media: "data" }, client.uploaded_images.first)
+    client.create_post(access_token: "tok", text: "hi", media_ids: [ media_id ])
+    assert_equal [ media_id ], client.published_posts.first[:media_ids]
+    client.reset!
+    assert_empty client.uploaded_images
+  end
+
   test "create_post classifies HTTP and network errors" do
     client = XApi::Client.new(client_id: "cid", client_secret: "csecret")
 

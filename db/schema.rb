@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_022314) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_022316) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -37,6 +37,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022314) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "album_images", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.string "title", null: false
+    t.string "thumbnail_status", default: "pending", null: false
+    t.string "thumbnail_generation", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id"], name: "index_album_images_on_project_id"
   end
 
   create_table "invitations", force: :cascade do |t|
@@ -66,6 +76,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022314) do
     t.index ["project_id", "user_id"], name: "index_memberships_on_project_id_and_user_id", unique: true
     t.index ["project_id"], name: "index_memberships_on_project_id"
     t.index ["user_id"], name: "index_memberships_on_user_id"
+  end
+
+  create_table "post_review_expirations", force: :cascade do |t|
+    t.integer "post_id", null: false
+    t.datetime "scheduled_at", null: false
+    t.datetime "expired_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id"], name: "index_post_review_expirations_on_post_id"
+  end
+
+  create_table "post_reviews", force: :cascade do |t|
+    t.integer "post_id", null: false
+    t.integer "user_id", null: false
+    t.integer "decision", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["post_id", "user_id"], name: "index_post_reviews_on_post_id_and_user_id", unique: true
+    t.index ["post_id"], name: "index_post_reviews_on_post_id"
+    t.index ["user_id"], name: "index_post_reviews_on_user_id"
   end
 
   create_table "post_tags", force: :cascade do |t|
@@ -108,6 +138,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022314) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "title", null: false
+    t.boolean "requires_review", default: false, null: false
     t.index ["assignee_id"], name: "index_posts_on_assignee_id"
     t.index ["author_id"], name: "index_posts_on_author_id"
     t.index ["project_id", "status"], name: "index_posts_on_project_id_and_status"
@@ -195,11 +226,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022314) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "album_images", "projects"
   add_foreign_key "invitations", "projects"
   add_foreign_key "invitations", "users", column: "accepted_by_id"
   add_foreign_key "invitations", "users", column: "inviter_id"
   add_foreign_key "memberships", "projects"
   add_foreign_key "memberships", "users"
+  add_foreign_key "post_review_expirations", "posts"
+  add_foreign_key "post_reviews", "posts"
+  add_foreign_key "post_reviews", "users"
   add_foreign_key "post_tags", "posts"
   add_foreign_key "post_tags", "tags"
   add_foreign_key "post_versions", "posts"

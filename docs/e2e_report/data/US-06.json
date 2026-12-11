@@ -1,0 +1,92 @@
+{
+  "id": "US-06",
+  "title": "検索用タグ・ステータス絞り込みと日英表示切替・ログアウト",
+  "persona": "アリス（@alice_admin / 管理者）",
+  "user_story": "メンバーとして、複数登録された投稿を検索用タグやステータスで絞り込み、必要に応じて英語 UI へ切り替え、作業完了後にログアウトしたい。なぜなら、目的の投稿を素早く探し出し、チームの言語環境に合わせて安全に利用を終えたいからだ。",
+  "use_cases": [
+    "UC-02",
+    "UC-32"
+  ],
+  "preconditions": "複数タグ・複数ステータスの投稿が登録されたプロジェクトにアリスがログインしている",
+  "recorded_at": "2026-12-08 07:42:41 JST",
+  "steps": [
+    {
+      "step_id": "US-06-01",
+      "number": 1,
+      "screen_name": "プロジェクト詳細（全投稿表示）",
+      "actor": "アリス（管理者）",
+      "action": "複数のタグ・ステータスを持つ投稿一覧を開く。",
+      "from_path": null,
+      "path": "/projects/1?locale=ja",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "3件すべての投稿（published / draft / scheduled）が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us06_01_list_all.png"
+    },
+    {
+      "step_id": "US-06-02",
+      "number": 2,
+      "screen_name": "プロジェクト詳細（タグ「告知」絞り込み）",
+      "actor": "アリス（管理者）",
+      "action": "フィルターバーで検索用タグ「告知」をクリックする。",
+      "from_path": "/projects/1?locale=ja",
+      "path": "/projects/1?tag=%E5%91%8A%E7%9F%A5",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "「告知」タグを持つ2件のみが表示され、「Tips」のみの投稿は除外される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us06_02_filtered_by_tag.png"
+    },
+    {
+      "step_id": "US-06-03",
+      "number": 3,
+      "screen_name": "プロジェクト詳細（タグ＋ステータス絞り込み）",
+      "actor": "アリス（管理者）",
+      "action": "続けてステータスフィルター「published」をクリックする。",
+      "from_path": "/projects/1?tag=%E5%91%8A%E7%9F%A5",
+      "path": "/projects/1?status=published&tag=%E5%91%8A%E7%9F%A5",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "「告知」かつ公開済みの1件のみに絞り込まれる",
+        "「✕ フィルターを解除」リンクが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us06_03_filtered_by_tag_and_status.png"
+    },
+    {
+      "step_id": "US-06-04",
+      "number": 4,
+      "screen_name": "プロジェクト詳細（フィルター解除 → 英語 UI）",
+      "actor": "アリス（管理者）",
+      "action": "フィルターを解除して全投稿を再表示したのち、ヘッダーの「English」をクリックする。",
+      "from_path": "/projects/1?status=published&tag=%E5%91%8A%E7%9F%A5",
+      "path": "/projects/1?locale=en",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "全投稿が再表示される",
+        "画面全体の UI 文言が英語表示に切り替わる"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us06_04_locale_english.png"
+    },
+    {
+      "step_id": "US-06-05",
+      "number": 5,
+      "screen_name": "ログイン画面（ログアウト完了）",
+      "actor": "ゲスト",
+      "action": "「日本語」へ戻し、ヘッダーの「ログアウト」を押下する。",
+      "from_path": "/projects/1?locale=en",
+      "path": "/login",
+      "page_title": "ログイン · tewaketter",
+      "checks": [
+        "ログアウト完了フラッシュが表示される",
+        "ログイン画面（/login）へ遷移する"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us06_05_logged_out.png"
+    }
+  ]
+}

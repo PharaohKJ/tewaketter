@@ -75,7 +75,7 @@ class SocialAccountConnectionTest < ActionDispatch::IntegrationTest
     uri = URI.parse(response.location)
     query = URI.decode_www_form(uri.query).to_h
     assert_equal "https://x.com/i/oauth2/authorize", "#{uri.scheme}://#{uri.host}#{uri.path}"
-    assert_equal "tweet.read tweet.write users.read offline.access", query["scope"]
+    assert_equal "tweet.read tweet.write users.read offline.access media.write", query["scope"]
     assert_equal "S256", query["code_challenge_method"]
 
     token_stub = stub_request(:post, "https://api.x.com/2/oauth2/token").to_return(

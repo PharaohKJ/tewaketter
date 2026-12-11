@@ -1,0 +1,91 @@
+{
+  "id": "US-04",
+  "title": "日時プリセットを使った予約投稿の設定・変更・取消",
+  "persona": "ボブ（@bob_writer / 参加者）",
+  "user_story": "執筆担当として、予約日時プリセットボタンを使って素早く予約投稿を作成し、状況に応じて予約日時の変更や予約取消を行いたい。なぜなら、日時入力の手間を減らしつつ、配信スケジュールを柔軟に調整したいからだ。",
+  "use_cases": [
+    "UC-31",
+    "UC-52",
+    "UC-53"
+  ],
+  "preconditions": "投稿先 @tewaketter_pr 連携済みプロジェクトにボブが所属している",
+  "recorded_at": "2026-12-08 07:42:46 JST",
+  "steps": [
+    {
+      "step_id": "US-04-01",
+      "number": 1,
+      "screen_name": "プロジェクト詳細（プリセットで予約日時設定）",
+      "actor": "ボブ（参加者）",
+      "action": "「時間を指定して投稿」を選び、「明日10時」プリセットボタンで日時を自動入力する。",
+      "from_path": null,
+      "path": "/projects/1?locale=ja",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "画面遷移なしで予約日時入力欄に翌日 10:00（JST）が設定される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us04_01_schedule_preset_selected.png"
+    },
+    {
+      "step_id": "US-04-02",
+      "number": 2,
+      "screen_name": "プロジェクト詳細（予約投稿作成後）",
+      "actor": "ボブ（参加者）",
+      "action": "「投稿を作成」を押下して予約投稿を登録する。",
+      "from_path": "/projects/1?locale=ja",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "投稿一覧に scheduled ステータスと予定日時が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us04_02_scheduled_in_list.png"
+    },
+    {
+      "step_id": "US-04-03",
+      "number": 3,
+      "screen_name": "投稿詳細画面（予約中）",
+      "actor": "ボブ（参加者）",
+      "action": "一覧から予約投稿の「詳細」を開く。",
+      "from_path": "/projects/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "予約中バナー・予約日時（10:00 JST）・「予約を取り消す」ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us04_03_post_detail_scheduled.png"
+    },
+    {
+      "step_id": "US-04-04",
+      "number": 4,
+      "screen_name": "投稿詳細画面（予約日時変更後）",
+      "actor": "ボブ（参加者）",
+      "action": "予約変更フォームで「明日20時」プリセットを押し、「予約日時を変更」を押下する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "予約日時が翌日 20:00（JST）へ更新される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us04_04_post_rescheduled.png"
+    },
+    {
+      "step_id": "US-04-05",
+      "number": 5,
+      "screen_name": "投稿詳細画面（予約取消・下書き復帰）",
+      "actor": "ボブ（参加者）",
+      "action": "「予約を取り消す」を押下して予約を解除する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "予約取消完了フラッシュが表示される",
+        "ステータスが「下書き（未予約）」に戻る"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us04_05_post_schedule_canceled.png"
+    }
+  ]
+}

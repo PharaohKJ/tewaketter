@@ -1,0 +1,20 @@
+<%= form_with model: [ @project, @album_image ], multipart: true, class: "space-y-3", data: { controller: "album-upload" } do |form| %>
+  <% if @album_image.errors.any? %>
+    <ul class="text-sm text-red-700">
+      <% @album_image.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+  <div>
+    <%= form.label :title, t("album_images.name"), class: "block font-medium" %>
+    <%= form.text_field :title, required: true, maxlength: 100, class: "rounded border px-2 py-1" %>
+  </div>
+  <div>
+    <%= form.label :image, t("album_images.image_label"), class: "block font-medium" %>
+    <%= form.file_field :image, accept: "image/png,image/jpeg,image/webp,image/gif", required: @album_image.new_record?, data: { album_upload_target: "input", action: "change->album-upload#validate", size_error: t("posts.images.selection_size_error") } %>
+    <p class="text-xs text-gray-500"><%= t("album_images.image_hint") %></p>
+    <p class="text-sm text-red-700" data-album-upload-target="error" role="alert"></p>
+  </div>
+  <%= form.submit t(@album_image.new_record? ? "album_images.add" : "album_images.save"), class: "cursor-pointer rounded bg-blue-700 px-3 py-1 text-white" %>
+<% end %>

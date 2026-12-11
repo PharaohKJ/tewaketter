@@ -307,7 +307,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "table", count: 1
     assert_select "tbody tr", count: 3
-    assert_select "details summary", text: /下書きを作成/
+    assert_select "details summary", text: /投稿を作成/
     assert_select "a", text: "release"
     assert_select "a", text: "news"
     assert_select "a", text: "internal"
@@ -352,8 +352,12 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     # Posts header and draft composer are stacked vertically (not side-by-side in one flex row)
     assert_select "[data-posts-header] h2", text: "投稿一覧"
     assert_select "[data-posts-header] details", count: 0
-    assert_select "[data-draft-composer] details summary", text: /下書きを作成/
+    assert_select "[data-draft-composer] details summary", text: /投稿を作成/
     assert_select "[data-draft-composer]" do
+      assert_select "input[type='submit'][value='投稿を作成']"
+      assert_select "input[name='post[creation_mode]'][value='draft']"
+      assert_select "input[name='post[creation_mode]'][value='scheduled']"
+      assert_select "input[name='post[creation_mode]'][value='review_scheduled']"
       assert_select "label", text: /検索用タグ/
       assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
       assert_select "input[name='post[title]']"
@@ -480,7 +484,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "details summary", text: /Settings & Manage/
     assert_select "a[href*='#{edit_project_path(@project)}']", text: "Edit Project Settings"
     assert_select "a[href*='#{new_project_invitation_path(@project)}']", text: "Invite Member"
-    assert_select "details summary", text: /Create Draft/
+    assert_select "details summary", text: /Create Post/
     assert_select "thead th", text: /Title \/ Body/
     assert_select "thead th", text: /Search Tags/
     assert_select "thead th", text: /Status/

@@ -1,5 +1,6 @@
 <% content_for :title, t("posts.show.title") %>
 <%= turbo_stream_from @post, :proofreadings %>
+<%= turbo_stream_from @project, :album %>
 <% saved_status = @post.status_in_database || @post.status %>
 <% saved_scheduled_at = @post.scheduled_at_in_database %>
 <% scheduled = saved_status == "scheduled" && saved_scheduled_at.present? %>
@@ -21,6 +22,14 @@
       <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>
       <p class="mt-1 whitespace-pre-wrap"><%= @post.body %></p>
     </div>
+    <% saved_images = @post.persisted? ? ActiveStorage::Attachment.where(record: @post, name: "images").includes(:blob) : [] %>
+    <% if saved_images.any? %>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <% saved_images.each do |image| %>
+          <%= image_tag image, alt: image.filename.to_s, class: "max-h-48 max-w-full rounded border object-contain" %>
+        <% end %>
+      </div>
+    <% end %>
     <% if @post.tags.any? %>
       <div class="mt-3 flex flex-wrap items-center gap-1.5">
         <span class="text-xs font-medium text-gray-500"><%= t("posts.show.tags_heading") %></span>
@@ -139,9 +148,10 @@
             </p>
           </div>
           <%= form_with url: schedule_project_post_path(@project, @post), method: :patch, class: "mt-4 flex flex-wrap items-end gap-3" do |form| %>
-            <div class="min-w-0">
+            <div class="min-w-0" data-controller="schedule-preset">
               <%= form.label "post[scheduled_at]", t("posts.show.scheduled_at_label"), class: "block text-sm font-medium text-gray-700" %>
-              <%= form.datetime_local_field "post[scheduled_at]", value: scheduled_at_input_value(@post), required: true, class: "mt-1 block rounded border bg-white p-2" %>
+              <%= form.datetime_local_field "post[scheduled_at]", value: scheduled_at_input_value(@post), required: true, class: "mt-1 block rounded border bg-white p-2", data: { schedule_preset_target: "input" } %>
+              <%= render "posts/schedule_presets" %>
             </div>
             <%= form.submit t(scheduled ? "posts.show.submit_reschedule" : "posts.show.submit_schedule"), class: "cursor-pointer rounded bg-blue-600 px-4 py-2.5 font-medium text-white hover:bg-blue-700" %>
           <% end %>
@@ -151,7 +161,7 @@
 
     <section class="rounded border bg-white p-5">
       <h2 class="text-xl font-semibold"><%= t("posts.show.edit_heading") %></h2>
-      <%= form_with model: [@project, @post], class: "mt-3 space-y-3" do |form| %>
+      <%= form_with model: [@project, @post], class: "mt-3 space-y-3", data: { controller: "image-selection" } do |form| %>
         <% if @post.errors.any? %>
           <p class="text-sm text-red-700"><%= @post.errors.full_messages.to_sentence %></p>
         <% end %>
@@ -173,6 +183,8 @@
           </div>
           <%= form.text_field :tag_list, value: @post.tag_list, class: "mt-1 w-full rounded border p-2" %>
         </div>
+        <%= render "posts/delivery_fields", form: form, post: @post, prefix: "edit" %>
+        <%= render "posts/image_fields", post: @post, prefix: "edit" %>
         <%= form.submit t("posts.show.submit_edit"), class: "rounded bg-blue-600 px-4 py-2 text-white" %>
       <% end %>
     </section>
@@ -192,6 +204,43 @@
             <% unless proofreading.applied_at %><%= button_to t("posts.show.apply_proofreading"), project_post_apply_proofreading_path(@project, @post, proofreading), class: "mt-3 rounded bg-green-700 px-4 py-2 text-white" %><% end %>
           <% elsif proofreading.failed? %><p class="text-red-700"><%= proofreading.error_message %></p><% end %>
         </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @post.respond_to?(:post_reviews) %>
+    <section class="rounded border bg-white p-5">
+      <h2 class="text-xl font-semibold"><%= t("posts.reviews.heading") %></h2>
+      <p class="mt-2 text-xs text-gray-500"><%= t("posts.reviews.rule") %></p>
+      <% if @post.post_reviews.any? %>
+        <ul class="mt-3 space-y-1 text-sm">
+          <% @post.post_reviews.each do |review| %>
+            <li><%= review.user.name.presence || review.user.username %>：<%= review.decision == "ok" ? "OK" : (review.decision == "ng" ? "NG" : review.decision) %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-3 text-sm text-gray-600"><%= t("posts.reviews.empty") %></p>
+      <% end %>
+      <% if respond_to?(:project_post_review_path) && !@post.posting? && !@post.published? %>
+        <div class="mt-3 flex gap-2">
+          <%= button_to "OK", project_post_review_path(@project, @post), method: :post, params: { decision: "ok" }, class: "cursor-pointer rounded bg-green-700 px-4 py-2 text-sm text-white" %>
+          <%= button_to "NG", project_post_review_path(@project, @post), method: :post, params: { decision: "ng" }, class: "cursor-pointer rounded bg-red-700 px-4 py-2 text-sm text-white" %>
+        </div>
+      <% end %>
+    </section>
+  <% end %>
+
+  <% if @post.respond_to?(:post_review_expirations) %>
+    <section class="rounded border bg-white p-5">
+      <h2 class="text-xl font-semibold"><%= t("posts.reviews.history_heading") %></h2>
+      <% if @post.post_review_expirations.any? %>
+        <ul class="mt-3 space-y-1 text-sm">
+          <% @post.post_review_expirations.each do |expiration| %>
+            <li><%= t("posts.reviews.scheduled_at") %>：<%= format_datetime_tag(expiration.scheduled_at, detail: true) %> ／ <%= t("posts.reviews.expired_at") %>：<%= format_datetime_tag(expiration.expired_at, detail: true) %></li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-3 text-sm text-gray-600"><%= t("posts.reviews.history_empty") %></p>
       <% end %>
     </section>
   <% end %>

@@ -1,0 +1,11 @@
+<% selected = local_assigns.fetch(:selected, []) %>
+<% if album_image.image.attached? %>
+  <% value = "#{album_image.id}:#{album_image.image.blob.id}" %>
+  <label id="<%= dom_id(album_image, :picker) %>" class="w-36 space-y-1 rounded border p-2 text-sm">
+    <%= render "album_images/thumbnail", album_image: album_image %>
+    <span class="flex items-center gap-1">
+      <%= check_box_tag "post[album_image_ids][]", value, selected.include?(value), id: dom_id(album_image, :select), data: { image_selection_target: "selection", action: "change->image-selection#validate" } %>
+      <%= t("posts.images.select") %>
+    </span>
+  </label>
+<% end %>

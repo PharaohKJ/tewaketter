@@ -1,0 +1,191 @@
+{
+  "id": "US-03",
+  "title": "投稿用画像アルバム管理・AI 校正と画像付き投稿の即時公開",
+  "persona": "ボブ（@bob_writer / 参加者）",
+  "user_story": "執筆担当として、キャンペーン画像をプロジェクトのアルバムへ登録し、下書きに添付・AI 校正で整えたうえで公式 X アカウントへ即時投稿したい。なぜなら、チーム共有の画像素材を再利用しながら、表現を整えて確実に画像付き投稿を公開したいからだ。",
+  "use_cases": [
+    "UC-31",
+    "UC-33",
+    "UC-36",
+    "UC-37",
+    "UC-41",
+    "UC-42",
+    "UC-51"
+  ],
+  "preconditions": "投稿先 @tewaketter_pr 連携済みプロジェクトにボブが参加者として所属している",
+  "recorded_at": "2026-12-08 07:42:48 JST",
+  "steps": [
+    {
+      "step_id": "US-03-01",
+      "number": 1,
+      "screen_name": "画像アルバム画面（初期）",
+      "actor": "ボブ（参加者）",
+      "action": "プロジェクト詳細の「画像アルバムを開く」から画像アルバム画面を開く。",
+      "from_path": null,
+      "path": "/projects/1/album_images",
+      "page_title": "画像アルバム",
+      "checks": [
+        "名前入力欄・画像ファイル選択欄（PNG/JPEG/WEBP/GIF、5MB以下）が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_01_album_index_empty.png"
+    },
+    {
+      "step_id": "US-03-02",
+      "number": 2,
+      "screen_name": "画像アルバム画面（画像追加・サムネイル生成完了）",
+      "actor": "ボブ（参加者）",
+      "action": "キャンペーン用 PNG 画像をアップロードし、バックグラウンドジョブでサムネイルを生成する。",
+      "from_path": "/projects/1/album_images",
+      "path": "/projects/1/album_images?locale=ja",
+      "page_title": "画像アルバム",
+      "checks": [
+        "サムネイル画像と画像名が表示される",
+        "「編集」「削除」操作が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_02_album_uploaded.png"
+    },
+    {
+      "step_id": "US-03-03",
+      "number": 3,
+      "screen_name": "アルバム画像編集画面",
+      "actor": "ボブ（参加者）",
+      "action": "登録済み画像の「編集」をクリックして編集画面を開く。",
+      "from_path": "/projects/1/album_images?locale=ja",
+      "path": "/projects/1/album_images/1/edit",
+      "page_title": "画像を編集",
+      "checks": [
+        "現在のサムネイルと名前・画像の更新フォームが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_03_album_edit.png"
+    },
+    {
+      "step_id": "US-03-04",
+      "number": 4,
+      "screen_name": "画像アルバム画面（名前更新後）",
+      "actor": "ボブ（参加者）",
+      "action": "画像名を「春キャンペーン公式バナー」へ変更して「保存」を押下する。",
+      "from_path": "/projects/1/album_images/1/edit",
+      "path": "/projects/1/album_images",
+      "page_title": "画像アルバム",
+      "checks": [
+        "更新完了フラッシュと変更後の名前が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_04_album_updated.png"
+    },
+    {
+      "step_id": "US-03-05",
+      "number": 5,
+      "screen_name": "プロジェクト詳細（投稿作成フォーム入力中）",
+      "actor": "ボブ（参加者）",
+      "action": "「＋ 投稿を作成」を展開し、管理用タイトル・本文・検索用タグを入力し、アルバム画像のチェックボックスを選択する。",
+      "from_path": "/projects/1/album_images",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "アルバム画像のサムネイルがチェックボックス付きで表示され選択できる",
+        "保存方法は「下書きとして保存」が選択されている"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_05_composer_filled.png"
+    },
+    {
+      "step_id": "US-03-06",
+      "number": 6,
+      "screen_name": "プロジェクト詳細（下書き作成後）",
+      "actor": "ボブ（参加者）",
+      "action": "「投稿を作成」を押下して下書きを保存する。",
+      "from_path": "/projects/1",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "作成完了フラッシュが表示される",
+        "投稿一覧テーブルに下書き・タグ・作成者が追加される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_06_post_draft_created.png"
+    },
+    {
+      "step_id": "US-03-07",
+      "number": 7,
+      "screen_name": "投稿詳細画面（下書き・添付画像あり）",
+      "actor": "ボブ（参加者）",
+      "action": "一覧の「詳細」リンクをクリックして投稿詳細画面へ遷移する。",
+      "from_path": "/projects/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "ステータス「下書き」・本文・添付画像・検索用タグ・編集履歴（第1版）が表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_07_post_detail_draft.png"
+    },
+    {
+      "step_id": "US-03-08",
+      "number": 8,
+      "screen_name": "投稿詳細画面（AI 校正提案の表示）",
+      "actor": "ボブ（参加者）",
+      "action": "AI 校正（モック）を依頼し、校正ジョブ完了後の提案を確認する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1?locale=ja",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "余分な連続スペースを整えた校正案と修正理由が表示される",
+        "「提案を反映」ボタンが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_08_post_proofread_ready.png"
+    },
+    {
+      "step_id": "US-03-09",
+      "number": 9,
+      "screen_name": "投稿詳細画面（AI 校正反映後）",
+      "actor": "ボブ（参加者）",
+      "action": "「提案を反映」を押下して校正案を本文に適用する。",
+      "from_path": "/projects/1/posts/1?locale=ja",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "本文が校正案に更新される",
+        "編集履歴に第 2 版 (v2) が記録される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_09_post_proofread_applied.png"
+    },
+    {
+      "step_id": "US-03-10",
+      "number": 10,
+      "screen_name": "投稿詳細画面（画像付き即時投稿完了）",
+      "actor": "ボブ（参加者）",
+      "action": "「今すぐ X に投稿」を押し確認ダイアログを承諾して、モック X API 経由で即時投稿する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1/posts/1",
+      "page_title": "投稿詳細 · tewaketter",
+      "checks": [
+        "ステータスが「投稿済み」に変わり公開日時と X 投稿リンクが表示される",
+        "投稿済みのため編集・投稿操作セクションが非表示になる",
+        "モック X API で画像アップロード 1 件・media_ids 付き投稿 1 件が記録される"
+      ],
+      "note": "X API 呼び出しはテスト用の XApi::MockClient で実行されています。",
+      "screenshot": "screenshots/us03_10_post_published.png"
+    },
+    {
+      "step_id": "US-03-11",
+      "number": 11,
+      "screen_name": "プロジェクト詳細（投稿済み反映）",
+      "actor": "ボブ（参加者）",
+      "action": "プロジェクト詳細へ戻り、一覧テーブル上のステータスを確認する。",
+      "from_path": "/projects/1/posts/1",
+      "path": "/projects/1",
+      "page_title": "春のリリース広報2026 · tewaketter",
+      "checks": [
+        "一覧のステータスが published に更新され公開日時と「Xで見る」リンクが表示される"
+      ],
+      "note": null,
+      "screenshot": "screenshots/us03_11_project_after_publish.png"
+    }
+  ]
+}

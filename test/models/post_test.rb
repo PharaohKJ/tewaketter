@@ -68,4 +68,81 @@ class PostTest < ActiveSupport::TestCase
 
     assert_equal [ "announcement" ], @post.reload.tags.pluck(:name)
   end
+
+  test "editing title or body clears reviews only after a successful update" do
+    @post.post_reviews.create!(user: @author, decision: :ng)
+    assert_not @post.update(title: "")
+    assert_equal 1, @post.post_reviews.count
+
+    @post.reload.update!(title: "Changed")
+    assert_empty @post.post_reviews.reload
+
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    @post.update!(body: "Changed body")
+    assert_empty @post.post_reviews.reload
+  end
+
+  test "other edits keep reviews and expiration history" do
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    @post.post_review_expirations.create!(scheduled_at: 1.day.ago, expired_at: Time.current)
+    @post.update!(assignee: @author)
+    assert_equal 1, @post.post_reviews.count
+
+    @post.update!(body: "New body")
+    assert_equal 1, @post.post_review_expirations.count
+  end
+
+  test "clear_reviews! clears reviews and keeps expiration history" do
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    @post.post_review_expirations.create!(scheduled_at: 1.day.ago, expired_at: Time.current)
+    @post.clear_reviews!
+    assert_empty @post.post_reviews.reload
+    assert_equal 1, @post.post_review_expirations.count
+  end
+
+  test "reviews are unique per user and reject invalid decisions" do
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    duplicate = @post.post_reviews.new(user: @author, decision: :ng)
+    assert_not duplicate.valid?
+    invalid = @post.post_reviews.new(user: @author, decision: :invalid)
+    assert_not invalid.valid?
+  end
+
+  test "reviews cannot be added or changed after publishing is claimed" do
+    review = @post.post_reviews.create!(user: @author, decision: :ok)
+    assert @post.claim_for_publishing!
+    assert_raises(ActiveRecord::RecordInvalid) { review.update!(decision: :ng) }
+    other_user = User.create!(x_uid: "x-other", username: "other", name: "Other")
+    assert_raises(ActiveRecord::RecordInvalid) { @post.post_reviews.create!(user: other_user, decision: :ng) }
+  end
+
+  test "review lock rolls back attachment changes and review clearing together" do
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    assert_raises(RuntimeError) do
+      @post.with_review_lock do
+        @post.clear_reviews!
+        @post.update!(assignee: @author)
+        raise "rollback"
+      end
+    end
+
+    assert_nil @post.reload.assignee
+    assert_equal 1, @post.post_reviews.count
+  end
+
+  test "stale post cannot clear reviews after publishing is claimed" do
+    @post.post_reviews.create!(user: @author, decision: :ng)
+    assert @post.claim_for_publishing!
+
+    assert_raises(ActiveRecord::RecordInvalid) { @post.clear_reviews! }
+    assert_equal 1, @post.post_reviews.count
+  end
+
+  test "stale content edits cannot overwrite a publishing claim" do
+    stale_post = Post.find(@post.id)
+    assert @post.claim_for_publishing!
+
+    assert_raises(ActiveRecord::StaleObjectError) { stale_post.update!(body: "Changed") }
+    assert_equal "A draft", @post.reload.body
+  end
 end

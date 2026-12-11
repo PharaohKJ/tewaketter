@@ -1,6 +1,7 @@
 require "test_helper"
 
 class PostPublisherTest < ActiveSupport::TestCase
+  PNG = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=")
   setup do
     @admin = User.create!(x_uid: "x-admin", username: "admin", name: "Admin")
     @social_account = SocialAccount.create!(
@@ -85,6 +86,44 @@ class PostPublisherTest < ActiveSupport::TestCase
       PostPublisher.new(@post, raise_on_rate_limit: true).call
     end
     assert_equal "posting", @post.reload.status
+  end
+
+  test "uploads each saved image and publishes its media ids" do
+    @post.images.attach(io: StringIO.new(PNG), filename: "first.png", content_type: "image/png")
+    @post.images.attach(io: StringIO.new(PNG + "second"), filename: "second.png", content_type: "image/png")
+
+    assert PostPublisher.new(@post).call
+    images = XApi::MockClient.instance.uploaded_images
+    assert_equal [ PNG, PNG + "second" ], images.map { |image| image[:media] }
+    assert_equal images.map { |image| image[:id] }, XApi::MockClient.instance.published_posts.first[:media_ids]
+  end
+
+  test "refreshes token when an image upload is unauthorized" do
+    @post.images.attach(io: StringIO.new(PNG), filename: "first.png", content_type: "image/png")
+    XApi::MockClient.instance.enqueue_upload_error(XApi::UnauthorizedError.new("Token expired"))
+
+    assert PostPublisher.new(@post).call
+    assert_equal [ "valid-refresh" ], XApi::MockClient.instance.refreshed_tokens
+    assert_equal @social_account.reload.access_token, XApi::MockClient.instance.uploaded_images.first[:access_token]
+  end
+
+  test "does not publish when an image upload fails" do
+    @post.images.attach(io: StringIO.new(PNG), filename: "first.png", content_type: "image/png")
+    XApi::MockClient.instance.enqueue_upload_error(XApi::InvalidRequestError.new("Invalid image"))
+
+    assert_not PostPublisher.new(@post).call
+    assert_equal "failed", @post.reload.status
+    assert_empty XApi::MockClient.instance.published_posts
+  end
+
+  test "marks the post failed when a saved image is missing" do
+    @post.images.attach(io: StringIO.new(PNG), filename: "image.png", content_type: "image/png")
+    blob = @post.images.first.blob
+    blob.service.delete(blob.key)
+
+    assert_not PostPublisher.new(@post).call
+    assert_equal "failed", @post.reload.status
+    assert_empty XApi::MockClient.instance.published_posts
   end
 
   private

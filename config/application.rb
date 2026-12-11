@@ -13,6 +13,7 @@ module Tewaketter
     config.time_zone = "Tokyo"
     config.i18n.default_locale = :ja
     config.i18n.available_locales = %i[ja en]
+    config.active_storage.queues.purge = :ai
     config.active_storage.variant_processor = begin
       require "vips"
       :vips

@@ -11,8 +11,7 @@ class PublishPostJob < ApplicationJob
 
     post.reload
     if executions == 1
-      return unless post.scheduled? && post.scheduled_at&.to_i == scheduled_at.to_i && post.scheduled_at <= Time.current
-      return unless post.claim_for_publishing!(from: %w[scheduled])
+      return unless post.claim_due_for_publishing!(scheduled_at: scheduled_at)
 
       post.reload
     end

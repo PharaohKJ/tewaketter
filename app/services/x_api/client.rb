@@ -5,6 +5,7 @@ require "uri"
 
 module XApi
   class Client
+    include ImageArguments
     API_BASE_URL = "https://api.x.com"
     OPEN_TIMEOUT = 5
     READ_TIMEOUT = 15
@@ -15,18 +16,51 @@ module XApi
       @base_url = base_url
     end
 
-    def create_post(access_token:, text:)
+    def create_post(access_token:, text:, media_ids: nil)
       raise UnauthorizedError, "Access token is missing" if access_token.blank?
+      validate_media_ids!(media_ids)
 
       uri = URI.join(@base_url, "/2/tweets")
       request = Net::HTTP::Post.new(uri)
       request["Authorization"] = "Bearer #{access_token}"
       request["Content-Type"] = "application/json"
       request["Accept"] = "application/json"
-      request.body = JSON.generate({ text: text })
+      body = { text: text }
+      body[:media] = { media_ids: media_ids } if media_ids.present?
+      request.body = JSON.generate(body)
 
       response = perform_request(uri, request)
       handle_create_post_response(response)
+    end
+
+    def upload_image(access_token:, media:)
+      raise UnauthorizedError, "Access token is missing" if access_token.blank?
+      validate_image!(media)
+
+      uri = URI.join(@base_url, "/2/media/upload")
+      request = Net::HTTP::Post.new(uri)
+      request["Authorization"] = "Bearer #{access_token}"
+      request["Content-Type"] = "application/json"
+      request["Accept"] = "application/json"
+      request.body = JSON.generate(media: Base64.strict_encode64(media), media_category: "tweet_image")
+
+      response = perform_request(uri, request)
+      status = response.code.to_i
+      payload = parse_json(response.body)
+      raise InvalidRequestError.new(extract_error_message(payload, "Invalid image"), status: status) if status == 413
+      handle_api_error(response, payload, "Invalid image") unless [ 200, 201 ].include?(status)
+
+      data = payload["data"]
+      id = data["id"] if data.is_a?(Hash)
+      unless id.is_a?(String) && id.present?
+        raise ServerError.new("X API returned an unexpected response without media ID", status: status)
+      end
+
+      processing = data["processing_info"]
+      if processing && (!processing.is_a?(Hash) || processing["state"] != "succeeded")
+        raise ServerError.new("X API image processing has not succeeded", status: status)
+      end
+      id
     end
 
     def refresh_access_token(refresh_token:)
@@ -71,14 +105,22 @@ module XApi
         raise ServerError.new("X API returned an unexpected response without post ID", status: status) unless tweet_id
 
         TweetResult.new(id: tweet_id.to_s, text: payload.dig("data", "text").to_s)
+      else
+        handle_api_error(response, payload, "Invalid post content", check_duplicate: true)
+      end
+    end
+
+    def handle_api_error(response, payload, invalid_message, check_duplicate: false)
+      status = response.code.to_i
+      case status
       when 401
         raise UnauthorizedError.new(extract_error_message(payload, "Unauthorized"), status: status)
       when 403
         message = extract_error_message(payload, "Forbidden")
-        code = duplicate_error?(message) ? "duplicate" : "forbidden"
+        code = check_duplicate && duplicate_error?(message) ? "duplicate" : "forbidden"
         raise ForbiddenError.new(message, code: code, status: status)
       when 400, 422
-        raise InvalidRequestError.new(extract_error_message(payload, "Invalid post content"), status: status)
+        raise InvalidRequestError.new(extract_error_message(payload, invalid_message), status: status)
       when 429
         raise RateLimitError.new(
           extract_error_message(payload, "Rate limit exceeded"),

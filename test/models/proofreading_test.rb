@@ -10,11 +10,13 @@ class ProofreadingTest < ActiveSupport::TestCase
 
   test "applying a successful suggestion updates the post and records the application" do
     @proofreading.update!(status: :succeeded, suggested_body: "Improved")
+    @post.post_reviews.create!(user: @author, decision: :ng)
 
     @proofreading.apply!
 
     assert_equal "Improved", @post.reload.body
     assert_not_nil @proofreading.reload.applied_at
+    assert_empty @post.post_reviews
   end
 
   test "a stale suggestion cannot overwrite a newer draft" do

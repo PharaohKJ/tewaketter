@@ -1,0 +1,10 @@
+<div id="<%= dom_id(album_image, :thumbnail) %>" data-blob-id="<%= album_image.image.blob.id %>">
+  <% if album_image.thumbnail_status == "ready" %>
+    <%= image_tag album_image.image.variant(:thumb), alt: album_image.title, class: "h-24 w-full rounded object-contain" %>
+  <% elsif album_image.thumbnail_status == "failed" %>
+    <p><%= t("album_images.thumbnail_failed") %></p>
+  <% else %>
+    <p><%= t("album_images.thumbnail_pending") %></p>
+  <% end %>
+  <p><%= album_image.title %></p>
+</div>

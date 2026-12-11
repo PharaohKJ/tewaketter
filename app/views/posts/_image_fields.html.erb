@@ -1,0 +1,34 @@
+<div>
+  <p class="text-sm font-medium text-gray-700"><%= t("posts.images.label") %></p>
+  <p class="mt-1 text-xs text-gray-500"><%= t("posts.images.album_hint") %></p>
+  <%= link_to t("posts.images.album_link"), project_album_images_path(@project), target: "_blank", rel: "noopener", class: "text-sm text-blue-700 hover:underline" %>
+  <% saved_images = post.persisted? ? ActiveStorage::Attachment.where(record: post, name: "images").includes(:blob) : [] %>
+  <% album_images = @project.album_images.with_attached_image.order(:created_at).to_a %>
+  <% album_blob_ids = album_images.filter_map { |image| image.image.blob.id if image.image.attached? } %>
+  <% legacy_images = saved_images.reject { |image| album_blob_ids.include?(image.blob_id) } %>
+  <% selected = if params.dig(:post, :album_selection_present).present?
+       Array(params.dig(:post, :album_image_ids)).map(&:to_s)
+     else
+       album_images.filter_map { |image| "#{image.id}:#{image.image.blob.id}" if image.image.attached? && saved_images.any? { |saved| saved.blob_id == image.image.blob.id } }
+     end %>
+  <%= hidden_field_tag "post[album_selection_present]", "1" %>
+  <div id="album_image_picker_list" class="mt-2 flex flex-wrap gap-3" data-image-selection-target="list">
+    <% album_images.each do |image| %>
+      <%= render "posts/album_image_picker_item", album_image: image, selected: selected %>
+    <% end %>
+  </div>
+  <% if legacy_images.any? %>
+    <div class="mt-2 flex flex-wrap gap-3">
+      <% legacy_images.each do |image| %>
+        <div class="space-y-1">
+          <%= image_tag image, alt: image.filename.to_s, class: "h-24 w-24 rounded border object-contain" %>
+          <label class="flex items-center gap-1 text-xs text-gray-700">
+            <%= check_box_tag "post[remove_image_ids][]", image.id, Array(params.dig(:post, :remove_image_ids)).map(&:to_s).include?(image.id.to_s), id: "#{prefix}_remove_image_#{image.id}", data: { image_selection_target: "removal", action: "change->image-selection#validate" } %>
+            <%= t("posts.images.remove") %>
+          </label>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+  <p id="<%= prefix %>_post_images_error" class="mt-1 text-sm text-red-700" data-image-selection-target="error" data-count-error="<%= t('posts.images.selection_count_error') %>" data-changed-error="<%= t('posts.images.album_changed') %>" role="alert"></p>
+</div>

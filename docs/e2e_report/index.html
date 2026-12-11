@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tewaketter ユーザーストーリー E2E 画面遷移レポート</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --slate-soft: #f1f5f9;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+      margin: 0 0 4px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--subtle);
+      margin: 0 0 20px;
+    }
+    .nav-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      margin: 18px 0 8px;
+    }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 13px;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-link:hover {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+    .nav-id {
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+      font-size: 12px;
+    }
+    .nav-title {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .count-pill {
+      flex-shrink: 0;
+      background: var(--slate-soft);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .main {
+      padding: 32px 40px 80px;
+      max-width: 1240px;
+      width: 100%;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: var(--shadow-md);
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .stats {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #cbd5e1;
+      display: block;
+    }
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+    .story-section {
+      margin-top: 40px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .story-header {
+      padding: 24px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+    .story-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .story-badge {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .uc-pill {
+      background: var(--slate-soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .story-header h2 {
+      margin: 0 0 10px;
+      font-size: 21px;
+    }
+    .story-quote {
+      margin: 0;
+      padding: 12px 16px;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      border-radius: 0 8px 8px 0;
+      font-size: 14px;
+      color: #1e3a8a;
+    }
+    .story-meta {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--subtle);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .flow-box {
+      padding: 20px 28px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .flow-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 12px;
+      letter-spacing: 0.04em;
+    }
+    .flow-track {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+    .flow-node {
+      flex: 0 0 190px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+    .flow-node:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .flow-step-id {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .flow-screen {
+      font-size: 13px;
+      font-weight: 700;
+      margin: 3px 0;
+      line-height: 1.3;
+    }
+    .flow-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--subtle);
+      word-break: break-all;
+    }
+    .flow-arrow {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 18px;
+      padding: 0 2px;
+    }
+    .steps-list {
+      padding: 24px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .step-head {
+      padding: 16px 20px;
+      background: #fcfdff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .step-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-id-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .step-screen-name {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .actor-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .actor-admin { background: var(--indigo-soft); color: var(--indigo); }
+    .actor-participant { background: var(--emerald-soft); color: var(--emerald); }
+    .actor-system { background: var(--amber-soft); color: var(--amber); }
+    .actor-guest { background: var(--slate-soft); color: var(--muted); }
+    .step-body {
+      padding: 18px 20px 20px;
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .step-details {
+      font-size: 13px;
+    }
+    .detail-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 12px 0 4px;
+    }
+    .detail-label:first-child { margin-top: 0; }
+    .transition-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: var(--slate-soft);
+      padding: 6px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+      color: #1e293b;
+    }
+    .action-text {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .checks-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+    }
+    .checks-list li { margin-bottom: 4px; }
+    .note-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 12px;
+    }
+    .browser-frame {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+    .browser-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #f1f5f9;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--subtle);
+    }
+    .dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-r { background: #f87171; }
+    .dot-y { background: #fbbf24; }
+    .dot-g { background: #34d399; }
+    .address-bar {
+      flex: 1;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .shot-button {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #ffffff;
+      cursor: zoom-in;
+    }
+    .shot-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 520px;
+      object-fit: contain;
+      object-position: top;
+      background: #f8fafc;
+    }
+    .shot-hint {
+      text-align: right;
+      padding: 6px 10px;
+      font-size: 11px;
+      color: var(--subtle);
+      background: #f8fafc;
+      border-top: 1px solid var(--border);
+    }
+    .step-connector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: -12px 0;
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.88);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-bar {
+      width: min(1280px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .lightbox-caption { font-size: 14px; font-weight: 700; }
+    .lightbox-actions { display: flex; gap: 8px; }
+    .lb-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .lb-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .lightbox-body {
+      max-width: min(1280px, 100%);
+      max-height: calc(100vh - 96px);
+      overflow: auto;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .lightbox-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .main { padding: 20px; }
+      .step-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="brand">tewaketter</p>
+      <p class="brand-sub">ユーザーストーリー E2E 画面遷移レポート</p>
+      <p class="nav-heading">ユーザーストーリー一覧</p>
+      <ul class="nav-list">
+        <li>
+  <a class="nav-link" href="#US-01">
+    <span>
+      <span class="nav-id">US-01</span>
+      <span class="nav-title">プロジェクトの立ち上げ・設定編集と投稿先 X アカウント連携</span>
+    </span>
+    <span class="count-pill">8</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#US-02">
+    <span>
+      <span class="nav-id">US-02</span>
+      <span class="nav-title">メンバー招待と招待リンクからのチーム参加</span>
+    </span>
+    <span class="count-pill">6</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#US-03">
+    <span>
+      <span class="nav-id">US-03</span>
+      <span class="nav-title">投稿用画像アルバム管理・AI 校正と画像付き投稿の即時公開</span>
+    </span>
+    <span class="count-pill">11</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#US-04">
+    <span>
+      <span class="nav-id">US-04</span>
+      <span class="nav-title">日時プリセットを使った予約投稿の設定・変更・取消</span>
+    </span>
+    <span class="count-pill">5</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#US-05">
+    <span>
+      <span class="nav-id">US-05</span>
+      <span class="nav-title">レビュー付き予約の NG 時間切れと修正・再予約・自動公開</span>
+    </span>
+    <span class="count-pill">6</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#US-06">
+    <span>
+      <span class="nav-id">US-06</span>
+      <span class="nav-title">検索用タグ・ステータス絞り込みと日英表示切替・ログアウト</span>
+    </span>
+    <span class="count-pill">5</span>
+  </a>
+</li>
+
+      </ul>
+      <p class="nav-heading">関連ドキュメント</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="../user_stories.md"><span class="nav-title">user_stories.md（ストーリー定義）</span></a></li>
+        <li><a class="nav-link" href="../use_cases.md"><span class="nav-title">use_cases.md（ユースケース）</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <h1>ユーザーストーリー E2E 画面遷移レポート</h1>
+        <p>docs/user_stories.md に定義したユーザーストーリーに沿って Headless Chrome で E2E テストを実行し、各画面遷移のスクリーンショットを記録した結果です。X API・X 認証・AI 校正はテスト用モックを使用しています。</p>
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-label">ユーザーストーリー数</span>
+            <span class="stat-value">6 件</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">記録した画面遷移</span>
+            <span class="stat-value">41 ステップ</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">X API モード</span>
+            <span class="stat-value">MockClient</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">レポート生成日時</span>
+            <span class="stat-value" style="font-size:15px;">2026-12-08 07:42:55 JST</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="US-01" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-01</span>
+      <span class="uc-pill">UC-01</span>
+<span class="uc-pill">UC-11</span>
+<span class="uc-pill">UC-12</span>
+<span class="uc-pill">UC-13</span>
+<span class="uc-pill">UC-14</span>
+    </div>
+    <h2>プロジェクトの立ち上げ・設定編集と投稿先 X アカウント連携</h2>
+    <blockquote class="story-quote">チーム広報の管理者として、新キャンペーン用のプロジェクトを作成・設定し、共有の投稿先 X アカウントを連携したい。なぜなら、メンバー全員がパスワードを共有せずに公式アカウントから投稿できる作業場を整えたいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> アリス（@alice_admin / 管理者）</span>
+      
+      <span><strong>記録ステップ:</strong> 8 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-01-01">
+  <span class="flow-step-id">US-01-01</span>
+  <span class="flow-screen">ログイン画面</span>
+  <span class="flow-path">/login?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-02">
+  <span class="flow-step-id">US-01-02</span>
+  <span class="flow-screen">プロジェクト一覧（初期）</span>
+  <span class="flow-path">/projects</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-03">
+  <span class="flow-step-id">US-01-03</span>
+  <span class="flow-screen">プロジェクト作成画面</span>
+  <span class="flow-path">/projects/new</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-04">
+  <span class="flow-step-id">US-01-04</span>
+  <span class="flow-screen">プロジェクト詳細（投稿先未連携）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-05">
+  <span class="flow-step-id">US-01-05</span>
+  <span class="flow-screen">プロジェクト設定編集画面</span>
+  <span class="flow-path">/projects/1/edit</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-06">
+  <span class="flow-step-id">US-01-06</span>
+  <span class="flow-screen">プロジェクト詳細（設定更新後）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-07">
+  <span class="flow-step-id">US-01-07</span>
+  <span class="flow-screen">プロジェクト詳細（X アカウント連携済み）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-01-08">
+  <span class="flow-step-id">US-01-08</span>
+  <span class="flow-screen">プロジェクト一覧（作成・連携後）</span>
+  <span class="flow-path">/projects</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-01-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-01</span>
+      <h3 class="step-screen-name">ログイン画面</h3>
+    </div>
+    <span class="actor-badge actor-guest">ゲスト</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">ログイン画面（/login）を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/login?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>X ログインボタンとテスト用モックログインフォームが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/login?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_01_login.png" data-lightbox-caption="US-01-01 ログイン画面 (/login?locale=ja)">
+        <img class="shot-img" src="screenshots/us01_01_login.png" alt="US-01-01 ログイン画面 (/login?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-02</span>
+      <h3 class="step-screen-name">プロジェクト一覧（初期）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">@alice_admin としてモックログインし、プロジェクト一覧へ遷移する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/login?locale=ja → /projects</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ログイン完了フラッシュが表示される</li>
+<li>「新しいプロジェクト」ボタンと空状態メッセージが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_02_projects_empty.png" data-lightbox-caption="US-01-02 プロジェクト一覧（初期） (/projects)">
+        <img class="shot-img" src="screenshots/us01_02_projects_empty.png" alt="US-01-02 プロジェクト一覧（初期） (/projects)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-03</span>
+      <h3 class="step-screen-name">プロジェクト作成画面</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「新しいプロジェクト」リンクをクリックして作成画面へ遷移する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects → /projects/new</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>プロジェクト名・概要・説明・関連URL・ハッシュタグ・画像の入力フォームが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/new</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_03_project_new.png" data-lightbox-caption="US-01-03 プロジェクト作成画面 (/projects/new)">
+        <img class="shot-img" src="screenshots/us01_03_project_new.png" alt="US-01-03 プロジェクト作成画面 (/projects/new)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-04</span>
+      <h3 class="step-screen-name">プロジェクト詳細（投稿先未連携）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">プロジェクト情報とカバー画像を入力し「プロジェクトを作成」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/new → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>作成完了フラッシュと登録したプロジェクト情報・サムネイルが表示される</li>
+<li>投稿先 X アカウントが未連携である旨と連携ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_04_project_created_unlinked.png" data-lightbox-caption="US-01-04 プロジェクト詳細（投稿先未連携） (/projects/1)">
+        <img class="shot-img" src="screenshots/us01_04_project_created_unlinked.png" alt="US-01-04 プロジェクト詳細（投稿先未連携） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-05</span>
+      <h3 class="step-screen-name">プロジェクト設定編集画面</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「⚙️ 設定・管理」メニューから「プロジェクト設定を編集」を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1 → /projects/1/edit</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>登録済みのプロジェクト情報と現在の画像プレビューが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/edit</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_05_project_edit.png" data-lightbox-caption="US-01-05 プロジェクト設定編集画面 (/projects/1/edit)">
+        <img class="shot-img" src="screenshots/us01_05_project_edit.png" alt="US-01-05 プロジェクト設定編集画面 (/projects/1/edit)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-06" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-06</span>
+      <h3 class="step-screen-name">プロジェクト詳細（設定更新後）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">概要を更新して「変更を保存」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/edit → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>更新完了メッセージが表示される</li>
+<li>変更後の概要がプロジェクトヘッダーに反映される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_06_project_updated.png" data-lightbox-caption="US-01-06 プロジェクト詳細（設定更新後） (/projects/1)">
+        <img class="shot-img" src="screenshots/us01_06_project_updated.png" alt="US-01-06 プロジェクト詳細（設定更新後） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-07" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-07</span>
+      <h3 class="step-screen-name">プロジェクト詳細（X アカウント連携済み）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「投稿先の X アカウントを連携」を押下し、OAuth 認可コールバック（OmniAuth モック）を完了する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>投稿先アカウント @tewaketter_pr（tewaketter 公式広報）が連携表示される</li>
+<li>ログインセッションは @alice_admin のまま維持される</li></ul>
+      <div class="note-box">テスト環境では OmniAuth のテストモードを用いて X OAuth 2.0 認可コールバックを再現しています。</div>
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_07_project_x_linked.png" data-lightbox-caption="US-01-07 プロジェクト詳細（X アカウント連携済み） (/projects/1)">
+        <img class="shot-img" src="screenshots/us01_07_project_x_linked.png" alt="US-01-07 プロジェクト詳細（X アカウント連携済み） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-01-08" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-01-08</span>
+      <h3 class="step-screen-name">プロジェクト一覧（作成・連携後）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「← プロジェクト一覧」をクリックして一覧画面へ戻る。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1 → /projects</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>プロジェクト画像付きのカードが表示される</li>
+<li>「投稿先: @tewaketter_pr」とハッシュタグが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us01_08_projects_index_linked.png" data-lightbox-caption="US-01-08 プロジェクト一覧（作成・連携後） (/projects)">
+        <img class="shot-img" src="screenshots/us01_08_projects_index_linked.png" alt="US-01-08 プロジェクト一覧（作成・連携後） (/projects)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="US-02" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-02</span>
+      <span class="uc-pill">UC-01</span>
+<span class="uc-pill">UC-02</span>
+<span class="uc-pill">UC-21</span>
+<span class="uc-pill">UC-23</span>
+    </div>
+    <h2>メンバー招待と招待リンクからのチーム参加</h2>
+    <blockquote class="story-quote">管理者として、執筆担当メンバーを参加者ロールで招待し、招待された執筆担当として、招待リンクからログインしてプロジェクトへ参加したい。なぜなら、必要な権限だけで安全にチームへ合流し、投稿作業を手分けしたいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> アリス（@alice_admin / 管理者）→ ボブ（@bob_writer / 参加者）</span>
+      <span><strong>前提:</strong> 投稿先 @tewaketter_pr 連携済みのプロジェクトにアリスがログインしている</span>
+      <span><strong>記録ステップ:</strong> 6 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-02-01">
+  <span class="flow-step-id">US-02-01</span>
+  <span class="flow-screen">メンバー招待画面</span>
+  <span class="flow-path">/projects/1/invitations/new</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-02-02">
+  <span class="flow-step-id">US-02-02</span>
+  <span class="flow-screen">メンバー招待画面（リンク発行済み）</span>
+  <span class="flow-path">/projects/1/invitations/new</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-02-03">
+  <span class="flow-step-id">US-02-03</span>
+  <span class="flow-screen">招待受諾画面（未ログイン）</span>
+  <span class="flow-path">/invites/nFheyxihZeVQSaTJamaY48h5</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-02-04">
+  <span class="flow-step-id">US-02-04</span>
+  <span class="flow-screen">ログイン画面（招待からの遷移）</span>
+  <span class="flow-path">/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-02-05">
+  <span class="flow-step-id">US-02-05</span>
+  <span class="flow-screen">招待受諾画面（ログイン後）</span>
+  <span class="flow-path">/invites/nFheyxihZeVQSaTJamaY48h5</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-02-06">
+  <span class="flow-step-id">US-02-06</span>
+  <span class="flow-screen">プロジェクト詳細（参加者として参加完了）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-02-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-01</span>
+      <h3 class="step-screen-name">メンバー招待画面</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">プロジェクト詳細の「⚙️ 設定・管理」から「メンバーを招待」を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/invitations/new</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ロール選択（参加者 / 管理者）と招待先 X アカウント入力欄が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/invitations/new</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_01_invitation_new.png" data-lightbox-caption="US-02-01 メンバー招待画面 (/projects/1/invitations/new)">
+        <img class="shot-img" src="screenshots/us02_01_invitation_new.png" alt="US-02-01 メンバー招待画面 (/projects/1/invitations/new)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-02-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-02</span>
+      <h3 class="step-screen-name">メンバー招待画面（リンク発行済み）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">ロール「参加者」、招待先「@bob_writer」を指定して「招待リンクを作成」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/invitations/new</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>発行完了フラッシュが表示される</li>
+<li>有効な招待リンク一覧に @bob_writer 宛てリンクと取消ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/invitations/new</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_02_invitation_created.png" data-lightbox-caption="US-02-02 メンバー招待画面（リンク発行済み） (/projects/1/invitations/new)">
+        <img class="shot-img" src="screenshots/us02_02_invitation_created.png" alt="US-02-02 メンバー招待画面（リンク発行済み） (/projects/1/invitations/new)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-02-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-03</span>
+      <h3 class="step-screen-name">招待受諾画面（未ログイン）</h3>
+    </div>
+    <span class="actor-badge actor-guest">ゲスト（ボブ）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">アリスがログアウトした後、ボブが共有された招待リンクを開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/invitations/new → /invites/nFheyxihZeVQSaTJamaY48h5</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>対象プロジェクト名・付与ロール「参加者」・招待先 @bob_writer が表示される</li>
+<li>未ログインのため「Xでログインして参加」ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/invites/nFheyxihZeVQSaTJamaY48h5</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_03_invite_guest.png" data-lightbox-caption="US-02-03 招待受諾画面（未ログイン） (/invites/nFheyxihZeVQSaTJamaY48h5)">
+        <img class="shot-img" src="screenshots/us02_03_invite_guest.png" alt="US-02-03 招待受諾画面（未ログイン） (/invites/nFheyxihZeVQSaTJamaY48h5)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-02-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-04</span>
+      <h3 class="step-screen-name">ログイン画面（招待からの遷移）</h3>
+    </div>
+    <span class="actor-badge actor-guest">ゲスト（ボブ）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「Xでログインして参加」をクリックし、戻り先付きログイン画面へ遷移する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/invites/nFheyxihZeVQSaTJamaY48h5 → /login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>return_to パラメータ付きでログイン画面が開く</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_04_invite_login.png" data-lightbox-caption="US-02-04 ログイン画面（招待からの遷移） (/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5)">
+        <img class="shot-img" src="screenshots/us02_04_invite_login.png" alt="US-02-04 ログイン画面（招待からの遷移） (/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-02-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-05</span>
+      <h3 class="step-screen-name">招待受諾画面（ログイン後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">@bob_writer でモックログインし、自動的に招待受諾画面へ戻る。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/login?return_to=%2Finvites%2FnFheyxihZeVQSaTJamaY48h5 → /invites/nFheyxihZeVQSaTJamaY48h5</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ログイン後に元の招待URLへリダイレクトされる</li>
+<li>「このプロジェクトに参加」ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/invites/nFheyxihZeVQSaTJamaY48h5</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_05_invite_logged_in.png" data-lightbox-caption="US-02-05 招待受諾画面（ログイン後） (/invites/nFheyxihZeVQSaTJamaY48h5)">
+        <img class="shot-img" src="screenshots/us02_05_invite_logged_in.png" alt="US-02-05 招待受諾画面（ログイン後） (/invites/nFheyxihZeVQSaTJamaY48h5)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-02-06" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-02-06</span>
+      <h3 class="step-screen-name">プロジェクト詳細（参加者として参加完了）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「このプロジェクトに参加」を押下してプロジェクトへ合流する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/invites/nFheyxihZeVQSaTJamaY48h5 → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>参加完了フラッシュが表示される</li>
+<li>メンバー数が 2 名に増える</li>
+<li>参加者ロールのため「⚙️ 設定・管理」メニューは表示されない</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us02_06_project_joined_participant.png" data-lightbox-caption="US-02-06 プロジェクト詳細（参加者として参加完了） (/projects/1)">
+        <img class="shot-img" src="screenshots/us02_06_project_joined_participant.png" alt="US-02-06 プロジェクト詳細（参加者として参加完了） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="US-03" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-03</span>
+      <span class="uc-pill">UC-31</span>
+<span class="uc-pill">UC-33</span>
+<span class="uc-pill">UC-36</span>
+<span class="uc-pill">UC-37</span>
+<span class="uc-pill">UC-41</span>
+<span class="uc-pill">UC-42</span>
+<span class="uc-pill">UC-51</span>
+    </div>
+    <h2>投稿用画像アルバム管理・AI 校正と画像付き投稿の即時公開</h2>
+    <blockquote class="story-quote">執筆担当として、キャンペーン画像をプロジェクトのアルバムへ登録し、下書きに添付・AI 校正で整えたうえで公式 X アカウントへ即時投稿したい。なぜなら、チーム共有の画像素材を再利用しながら、表現を整えて確実に画像付き投稿を公開したいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> ボブ（@bob_writer / 参加者）</span>
+      <span><strong>前提:</strong> 投稿先 @tewaketter_pr 連携済みプロジェクトにボブが参加者として所属している</span>
+      <span><strong>記録ステップ:</strong> 11 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-03-01">
+  <span class="flow-step-id">US-03-01</span>
+  <span class="flow-screen">画像アルバム画面（初期）</span>
+  <span class="flow-path">/projects/1/album_images</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-02">
+  <span class="flow-step-id">US-03-02</span>
+  <span class="flow-screen">画像アルバム画面（画像追加・サムネイル生成完了）</span>
+  <span class="flow-path">/projects/1/album_images?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-03">
+  <span class="flow-step-id">US-03-03</span>
+  <span class="flow-screen">アルバム画像編集画面</span>
+  <span class="flow-path">/projects/1/album_images/1/edit</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-04">
+  <span class="flow-step-id">US-03-04</span>
+  <span class="flow-screen">画像アルバム画面（名前更新後）</span>
+  <span class="flow-path">/projects/1/album_images</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-05">
+  <span class="flow-step-id">US-03-05</span>
+  <span class="flow-screen">プロジェクト詳細（投稿作成フォーム入力中）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-06">
+  <span class="flow-step-id">US-03-06</span>
+  <span class="flow-screen">プロジェクト詳細（下書き作成後）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-07">
+  <span class="flow-step-id">US-03-07</span>
+  <span class="flow-screen">投稿詳細画面（下書き・添付画像あり）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-08">
+  <span class="flow-step-id">US-03-08</span>
+  <span class="flow-screen">投稿詳細画面（AI 校正提案の表示）</span>
+  <span class="flow-path">/projects/1/posts/1?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-09">
+  <span class="flow-step-id">US-03-09</span>
+  <span class="flow-screen">投稿詳細画面（AI 校正反映後）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-10">
+  <span class="flow-step-id">US-03-10</span>
+  <span class="flow-screen">投稿詳細画面（画像付き即時投稿完了）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-03-11">
+  <span class="flow-step-id">US-03-11</span>
+  <span class="flow-screen">プロジェクト詳細（投稿済み反映）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-03-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-01</span>
+      <h3 class="step-screen-name">画像アルバム画面（初期）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">プロジェクト詳細の「画像アルバムを開く」から画像アルバム画面を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/album_images</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>名前入力欄・画像ファイル選択欄（PNG/JPEG/WEBP/GIF、5MB以下）が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/album_images</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_01_album_index_empty.png" data-lightbox-caption="US-03-01 画像アルバム画面（初期） (/projects/1/album_images)">
+        <img class="shot-img" src="screenshots/us03_01_album_index_empty.png" alt="US-03-01 画像アルバム画面（初期） (/projects/1/album_images)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-02</span>
+      <h3 class="step-screen-name">画像アルバム画面（画像追加・サムネイル生成完了）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">キャンペーン用 PNG 画像をアップロードし、バックグラウンドジョブでサムネイルを生成する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/album_images → /projects/1/album_images?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>サムネイル画像と画像名が表示される</li>
+<li>「編集」「削除」操作が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/album_images?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_02_album_uploaded.png" data-lightbox-caption="US-03-02 画像アルバム画面（画像追加・サムネイル生成完了） (/projects/1/album_images?locale=ja)">
+        <img class="shot-img" src="screenshots/us03_02_album_uploaded.png" alt="US-03-02 画像アルバム画面（画像追加・サムネイル生成完了） (/projects/1/album_images?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-03</span>
+      <h3 class="step-screen-name">アルバム画像編集画面</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">登録済み画像の「編集」をクリックして編集画面を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/album_images?locale=ja → /projects/1/album_images/1/edit</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>現在のサムネイルと名前・画像の更新フォームが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/album_images/1/edit</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_03_album_edit.png" data-lightbox-caption="US-03-03 アルバム画像編集画面 (/projects/1/album_images/1/edit)">
+        <img class="shot-img" src="screenshots/us03_03_album_edit.png" alt="US-03-03 アルバム画像編集画面 (/projects/1/album_images/1/edit)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-04</span>
+      <h3 class="step-screen-name">画像アルバム画面（名前更新後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">画像名を「春キャンペーン公式バナー」へ変更して「保存」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/album_images/1/edit → /projects/1/album_images</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>更新完了フラッシュと変更後の名前が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/album_images</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_04_album_updated.png" data-lightbox-caption="US-03-04 画像アルバム画面（名前更新後） (/projects/1/album_images)">
+        <img class="shot-img" src="screenshots/us03_04_album_updated.png" alt="US-03-04 画像アルバム画面（名前更新後） (/projects/1/album_images)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-05</span>
+      <h3 class="step-screen-name">プロジェクト詳細（投稿作成フォーム入力中）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「＋ 投稿を作成」を展開し、管理用タイトル・本文・検索用タグを入力し、アルバム画像のチェックボックスを選択する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/album_images → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>アルバム画像のサムネイルがチェックボックス付きで表示され選択できる</li>
+<li>保存方法は「下書きとして保存」が選択されている</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_05_composer_filled.png" data-lightbox-caption="US-03-05 プロジェクト詳細（投稿作成フォーム入力中） (/projects/1)">
+        <img class="shot-img" src="screenshots/us03_05_composer_filled.png" alt="US-03-05 プロジェクト詳細（投稿作成フォーム入力中） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-06" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-06</span>
+      <h3 class="step-screen-name">プロジェクト詳細（下書き作成後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「投稿を作成」を押下して下書きを保存する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>作成完了フラッシュが表示される</li>
+<li>投稿一覧テーブルに下書き・タグ・作成者が追加される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_06_post_draft_created.png" data-lightbox-caption="US-03-06 プロジェクト詳細（下書き作成後） (/projects/1)">
+        <img class="shot-img" src="screenshots/us03_06_post_draft_created.png" alt="US-03-06 プロジェクト詳細（下書き作成後） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-07" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-07</span>
+      <h3 class="step-screen-name">投稿詳細画面（下書き・添付画像あり）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">一覧の「詳細」リンクをクリックして投稿詳細画面へ遷移する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1 → /projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ステータス「下書き」・本文・添付画像・検索用タグ・編集履歴（第1版）が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_07_post_detail_draft.png" data-lightbox-caption="US-03-07 投稿詳細画面（下書き・添付画像あり） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us03_07_post_detail_draft.png" alt="US-03-07 投稿詳細画面（下書き・添付画像あり） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-08" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-08</span>
+      <h3 class="step-screen-name">投稿詳細画面（AI 校正提案の表示）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">AI 校正（モック）を依頼し、校正ジョブ完了後の提案を確認する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1 → /projects/1/posts/1?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>余分な連続スペースを整えた校正案と修正理由が表示される</li>
+<li>「提案を反映」ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_08_post_proofread_ready.png" data-lightbox-caption="US-03-08 投稿詳細画面（AI 校正提案の表示） (/projects/1/posts/1?locale=ja)">
+        <img class="shot-img" src="screenshots/us03_08_post_proofread_ready.png" alt="US-03-08 投稿詳細画面（AI 校正提案の表示） (/projects/1/posts/1?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-09" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-09</span>
+      <h3 class="step-screen-name">投稿詳細画面（AI 校正反映後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「提案を反映」を押下して校正案を本文に適用する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1?locale=ja → /projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>本文が校正案に更新される</li>
+<li>編集履歴に第 2 版 (v2) が記録される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_09_post_proofread_applied.png" data-lightbox-caption="US-03-09 投稿詳細画面（AI 校正反映後） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us03_09_post_proofread_applied.png" alt="US-03-09 投稿詳細画面（AI 校正反映後） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-10" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-10</span>
+      <h3 class="step-screen-name">投稿詳細画面（画像付き即時投稿完了）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「今すぐ X に投稿」を押し確認ダイアログを承諾して、モック X API 経由で即時投稿する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ステータスが「投稿済み」に変わり公開日時と X 投稿リンクが表示される</li>
+<li>投稿済みのため編集・投稿操作セクションが非表示になる</li>
+<li>モック X API で画像アップロード 1 件・media_ids 付き投稿 1 件が記録される</li></ul>
+      <div class="note-box">X API 呼び出しはテスト用の XApi::MockClient で実行されています。</div>
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_10_post_published.png" data-lightbox-caption="US-03-10 投稿詳細画面（画像付き即時投稿完了） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us03_10_post_published.png" alt="US-03-10 投稿詳細画面（画像付き即時投稿完了） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-03-11" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-03-11</span>
+      <h3 class="step-screen-name">プロジェクト詳細（投稿済み反映）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">プロジェクト詳細へ戻り、一覧テーブル上のステータスを確認する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1 → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>一覧のステータスが published に更新され公開日時と「Xで見る」リンクが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us03_11_project_after_publish.png" data-lightbox-caption="US-03-11 プロジェクト詳細（投稿済み反映） (/projects/1)">
+        <img class="shot-img" src="screenshots/us03_11_project_after_publish.png" alt="US-03-11 プロジェクト詳細（投稿済み反映） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="US-04" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-04</span>
+      <span class="uc-pill">UC-31</span>
+<span class="uc-pill">UC-52</span>
+<span class="uc-pill">UC-53</span>
+    </div>
+    <h2>日時プリセットを使った予約投稿の設定・変更・取消</h2>
+    <blockquote class="story-quote">執筆担当として、予約日時プリセットボタンを使って素早く予約投稿を作成し、状況に応じて予約日時の変更や予約取消を行いたい。なぜなら、日時入力の手間を減らしつつ、配信スケジュールを柔軟に調整したいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> ボブ（@bob_writer / 参加者）</span>
+      <span><strong>前提:</strong> 投稿先 @tewaketter_pr 連携済みプロジェクトにボブが所属している</span>
+      <span><strong>記録ステップ:</strong> 5 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-04-01">
+  <span class="flow-step-id">US-04-01</span>
+  <span class="flow-screen">プロジェクト詳細（プリセットで予約日時設定）</span>
+  <span class="flow-path">/projects/1?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-04-02">
+  <span class="flow-step-id">US-04-02</span>
+  <span class="flow-screen">プロジェクト詳細（予約投稿作成後）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-04-03">
+  <span class="flow-step-id">US-04-03</span>
+  <span class="flow-screen">投稿詳細画面（予約中）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-04-04">
+  <span class="flow-step-id">US-04-04</span>
+  <span class="flow-screen">投稿詳細画面（予約日時変更後）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-04-05">
+  <span class="flow-step-id">US-04-05</span>
+  <span class="flow-screen">投稿詳細画面（予約取消・下書き復帰）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-04-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-04-01</span>
+      <h3 class="step-screen-name">プロジェクト詳細（プリセットで予約日時設定）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「時間を指定して投稿」を選び、「明日10時」プリセットボタンで日時を自動入力する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>画面遷移なしで予約日時入力欄に翌日 10:00（JST）が設定される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us04_01_schedule_preset_selected.png" data-lightbox-caption="US-04-01 プロジェクト詳細（プリセットで予約日時設定） (/projects/1?locale=ja)">
+        <img class="shot-img" src="screenshots/us04_01_schedule_preset_selected.png" alt="US-04-01 プロジェクト詳細（プリセットで予約日時設定） (/projects/1?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-04-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-04-02</span>
+      <h3 class="step-screen-name">プロジェクト詳細（予約投稿作成後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「投稿を作成」を押下して予約投稿を登録する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?locale=ja → /projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>投稿一覧に scheduled ステータスと予定日時が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us04_02_scheduled_in_list.png" data-lightbox-caption="US-04-02 プロジェクト詳細（予約投稿作成後） (/projects/1)">
+        <img class="shot-img" src="screenshots/us04_02_scheduled_in_list.png" alt="US-04-02 プロジェクト詳細（予約投稿作成後） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-04-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-04-03</span>
+      <h3 class="step-screen-name">投稿詳細画面（予約中）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">一覧から予約投稿の「詳細」を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1 → /projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>予約中バナー・予約日時（10:00 JST）・「予約を取り消す」ボタンが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us04_03_post_detail_scheduled.png" data-lightbox-caption="US-04-03 投稿詳細画面（予約中） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us04_03_post_detail_scheduled.png" alt="US-04-03 投稿詳細画面（予約中） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-04-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-04-04</span>
+      <h3 class="step-screen-name">投稿詳細画面（予約日時変更後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">予約変更フォームで「明日20時」プリセットを押し、「予約日時を変更」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>予約日時が翌日 20:00（JST）へ更新される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us04_04_post_rescheduled.png" data-lightbox-caption="US-04-04 投稿詳細画面（予約日時変更後） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us04_04_post_rescheduled.png" alt="US-04-04 投稿詳細画面（予約日時変更後） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-04-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-04-05</span>
+      <h3 class="step-screen-name">投稿詳細画面（予約取消・下書き復帰）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「予約を取り消す」を押下して予約を解除する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>予約取消完了フラッシュが表示される</li>
+<li>ステータスが「下書き（未予約）」に戻る</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us04_05_post_schedule_canceled.png" data-lightbox-caption="US-04-05 投稿詳細画面（予約取消・下書き復帰） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us04_05_post_schedule_canceled.png" alt="US-04-05 投稿詳細画面（予約取消・下書き復帰） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="US-05" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-05</span>
+      <span class="uc-pill">UC-31</span>
+<span class="uc-pill">UC-33</span>
+<span class="uc-pill">UC-52</span>
+<span class="uc-pill">UC-54</span>
+<span class="uc-pill">UC-71</span>
+    </div>
+    <h2>レビュー付き予約の NG 時間切れと修正・再予約・自動公開</h2>
+    <blockquote class="story-quote">チームメンバーとして、重要な告知は「時間がきたとき、レビューOKなら投稿」で予約し、NG があるまま時刻を迎えたら自動投稿せず時間切れ履歴を残し、内容を修正して再レビュー後に自動公開したい。なぜなら、確認漏れによる誤情報の自動投稿を防ぎつつ、修正後は確実に予定通り公開したいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> ボブ（@bob_writer / 参加者）・アリス（@alice_admin / 管理者）</span>
+      <span><strong>前提:</strong> 投稿先 @tewaketter_pr 連携済みプロジェクトにアリスとボブが所属している</span>
+      <span><strong>記録ステップ:</strong> 6 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-05-01">
+  <span class="flow-step-id">US-05-01</span>
+  <span class="flow-screen">プロジェクト詳細（レビュー付き予約作成後）</span>
+  <span class="flow-path">/projects/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-05-02">
+  <span class="flow-step-id">US-05-02</span>
+  <span class="flow-screen">投稿詳細画面（管理者による NG レビュー登録）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-05-03">
+  <span class="flow-step-id">US-05-03</span>
+  <span class="flow-screen">投稿詳細画面（NG のため時間切れ・履歴記録）</span>
+  <span class="flow-path">/projects/1/posts/1?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-05-04">
+  <span class="flow-step-id">US-05-04</span>
+  <span class="flow-screen">投稿詳細画面（内容修正・再予約・レビュー解除）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-05-05">
+  <span class="flow-step-id">US-05-05</span>
+  <span class="flow-screen">投稿詳細画面（修正後の OK レビュー登録）</span>
+  <span class="flow-path">/projects/1/posts/1</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-05-06">
+  <span class="flow-step-id">US-05-06</span>
+  <span class="flow-screen">投稿詳細画面（レビューOK後の自動公開完了）</span>
+  <span class="flow-path">/projects/1/posts/1?locale=ja</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-05-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-01</span>
+      <h3 class="step-screen-name">プロジェクト詳細（レビュー付き予約作成後）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">保存方法に「時間がきたとき、レビューOKなら投稿」を選び予約投稿を作成する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>レビュー付き予約投稿が scheduled ステータスで一覧に追加される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_01_review_scheduled_created.png" data-lightbox-caption="US-05-01 プロジェクト詳細（レビュー付き予約作成後） (/projects/1)">
+        <img class="shot-img" src="screenshots/us05_01_review_scheduled_created.png" alt="US-05-01 プロジェクト詳細（レビュー付き予約作成後） (/projects/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-05-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-02</span>
+      <h3 class="step-screen-name">投稿詳細画面（管理者による NG レビュー登録）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">アリスでログインし、投稿詳細のレビュー結果セクションで「NG」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1 → /projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>レビュー保存フラッシュと「Alice：NG」が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_02_review_ng_recorded.png" data-lightbox-caption="US-05-02 投稿詳細画面（管理者による NG レビュー登録） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us05_02_review_ng_recorded.png" alt="US-05-02 投稿詳細画面（管理者による NG レビュー登録） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-05-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-03</span>
+      <h3 class="step-screen-name">投稿詳細画面（NG のため時間切れ・履歴記録）</h3>
+    </div>
+    <span class="actor-badge actor-admin">システム / アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">予約時刻到来で PublishPostJob が実行され、NG レビューが存在するため投稿を中止し時間切れになる。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1 → /projects/1/posts/1?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>X API へは投稿されずステータスが「時間切れ」になる</li>
+<li>「レビュー時間切れ履歴」に予約日時と時間切れ日時が記録される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_03_review_expired.png" data-lightbox-caption="US-05-03 投稿詳細画面（NG のため時間切れ・履歴記録） (/projects/1/posts/1?locale=ja)">
+        <img class="shot-img" src="screenshots/us05_03_review_expired.png" alt="US-05-03 投稿詳細画面（NG のため時間切れ・履歴記録） (/projects/1/posts/1?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-05-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-04</span>
+      <h3 class="step-screen-name">投稿詳細画面（内容修正・再予約・レビュー解除）</h3>
+    </div>
+    <span class="actor-badge actor-participant">ボブ（参加者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">ボブが本文を修正し「時間がきたとき、レビューOKなら投稿」＋「3日後」で再保存する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1?locale=ja → /projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ステータスが「予約中」へ復帰する</li>
+<li>内容編集により以前の NG レビューが解除され「レビューはまだありません。」になる</li>
+<li>編集履歴に第 2 版 (v2) が追記され、過去の時間切れ履歴も残る</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_04_expired_edited_and_rescheduled.png" data-lightbox-caption="US-05-04 投稿詳細画面（内容修正・再予約・レビュー解除） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us05_04_expired_edited_and_rescheduled.png" alt="US-05-04 投稿詳細画面（内容修正・再予約・レビュー解除） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-05-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-05</span>
+      <h3 class="step-screen-name">投稿詳細画面（修正後の OK レビュー登録）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">アリスが修正後の本文を確認し、「OK」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>レビュー結果に「Alice：OK」が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_05_review_ok_recorded.png" data-lightbox-caption="US-05-05 投稿詳細画面（修正後の OK レビュー登録） (/projects/1/posts/1)">
+        <img class="shot-img" src="screenshots/us05_05_review_ok_recorded.png" alt="US-05-05 投稿詳細画面（修正後の OK レビュー登録） (/projects/1/posts/1)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-05-06" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-05-06</span>
+      <h3 class="step-screen-name">投稿詳細画面（レビューOK後の自動公開完了）</h3>
+    </div>
+    <span class="actor-badge actor-admin">システム / アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">再予約時刻到来で PublishPostJob が実行され、NG がないためモック X API へ自動投稿される。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1/posts/1 → /projects/1/posts/1?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ステータスが「投稿済み」になり公開日時・X リンクが表示される</li>
+<li>過去のレビュー時間切れ履歴と編集履歴（v1/v2）も閲覧できる</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1/posts/1?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us05_06_review_auto_published.png" data-lightbox-caption="US-05-06 投稿詳細画面（レビューOK後の自動公開完了） (/projects/1/posts/1?locale=ja)">
+        <img class="shot-img" src="screenshots/us05_06_review_auto_published.png" alt="US-05-06 投稿詳細画面（レビューOK後の自動公開完了） (/projects/1/posts/1?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="US-06" class="story-section">
+  <div class="story-header">
+    <div class="story-top">
+      <span class="story-badge">US-06</span>
+      <span class="uc-pill">UC-02</span>
+<span class="uc-pill">UC-32</span>
+    </div>
+    <h2>検索用タグ・ステータス絞り込みと日英表示切替・ログアウト</h2>
+    <blockquote class="story-quote">メンバーとして、複数登録された投稿を検索用タグやステータスで絞り込み、必要に応じて英語 UI へ切り替え、作業完了後にログアウトしたい。なぜなら、目的の投稿を素早く探し出し、チームの言語環境に合わせて安全に利用を終えたいからだ。</blockquote>
+    <div class="story-meta">
+      <span><strong>主アクター:</strong> アリス（@alice_admin / 管理者）</span>
+      <span><strong>前提:</strong> 複数タグ・複数ステータスの投稿が登録されたプロジェクトにアリスがログインしている</span>
+      <span><strong>記録ステップ:</strong> 5 件</span>
+    </div>
+  </div>
+
+  <div class="flow-box">
+    <p class="flow-title">画面遷移フロー（クリックで該当ステップへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#US-06-01">
+  <span class="flow-step-id">US-06-01</span>
+  <span class="flow-screen">プロジェクト詳細（全投稿表示）</span>
+  <span class="flow-path">/projects/1?locale=ja</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-06-02">
+  <span class="flow-step-id">US-06-02</span>
+  <span class="flow-screen">プロジェクト詳細（タグ「告知」絞り込み）</span>
+  <span class="flow-path">/projects/1?tag=%E5%91%8A%E7%9F%A5</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-06-03">
+  <span class="flow-step-id">US-06-03</span>
+  <span class="flow-screen">プロジェクト詳細（タグ＋ステータス絞り込み）</span>
+  <span class="flow-path">/projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-06-04">
+  <span class="flow-step-id">US-06-04</span>
+  <span class="flow-screen">プロジェクト詳細（フィルター解除 → 英語 UI）</span>
+  <span class="flow-path">/projects/1?locale=en</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#US-06-05">
+  <span class="flow-step-id">US-06-05</span>
+  <span class="flow-screen">ログイン画面（ログアウト完了）</span>
+  <span class="flow-path">/login</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    
+<article id="US-06-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-06-01</span>
+      <h3 class="step-screen-name">プロジェクト詳細（全投稿表示）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">複数のタグ・ステータスを持つ投稿一覧を開く。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?locale=ja</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>3件すべての投稿（published / draft / scheduled）が表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1?locale=ja</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us06_01_list_all.png" data-lightbox-caption="US-06-01 プロジェクト詳細（全投稿表示） (/projects/1?locale=ja)">
+        <img class="shot-img" src="screenshots/us06_01_list_all.png" alt="US-06-01 プロジェクト詳細（全投稿表示） (/projects/1?locale=ja)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-06-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-06-02</span>
+      <h3 class="step-screen-name">プロジェクト詳細（タグ「告知」絞り込み）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">フィルターバーで検索用タグ「告知」をクリックする。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?locale=ja → /projects/1?tag=%E5%91%8A%E7%9F%A5</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>「告知」タグを持つ2件のみが表示され、「Tips」のみの投稿は除外される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1?tag=%E5%91%8A%E7%9F%A5</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us06_02_filtered_by_tag.png" data-lightbox-caption="US-06-02 プロジェクト詳細（タグ「告知」絞り込み） (/projects/1?tag=%E5%91%8A%E7%9F%A5)">
+        <img class="shot-img" src="screenshots/us06_02_filtered_by_tag.png" alt="US-06-02 プロジェクト詳細（タグ「告知」絞り込み） (/projects/1?tag=%E5%91%8A%E7%9F%A5)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-06-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-06-03</span>
+      <h3 class="step-screen-name">プロジェクト詳細（タグ＋ステータス絞り込み）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">続けてステータスフィルター「published」をクリックする。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?tag=%E5%91%8A%E7%9F%A5 → /projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>「告知」かつ公開済みの1件のみに絞り込まれる</li>
+<li>「✕ フィルターを解除」リンクが表示される</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us06_03_filtered_by_tag_and_status.png" data-lightbox-caption="US-06-03 プロジェクト詳細（タグ＋ステータス絞り込み） (/projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5)">
+        <img class="shot-img" src="screenshots/us06_03_filtered_by_tag_and_status.png" alt="US-06-03 プロジェクト詳細（タグ＋ステータス絞り込み） (/projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-06-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-06-04</span>
+      <h3 class="step-screen-name">プロジェクト詳細（フィルター解除 → 英語 UI）</h3>
+    </div>
+    <span class="actor-badge actor-admin">アリス（管理者）</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">フィルターを解除して全投稿を再表示したのち、ヘッダーの「English」をクリックする。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?status=published&amp;tag=%E5%91%8A%E7%9F%A5 → /projects/1?locale=en</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>全投稿が再表示される</li>
+<li>画面全体の UI 文言が英語表示に切り替わる</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/projects/1?locale=en</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us06_04_locale_english.png" data-lightbox-caption="US-06-04 プロジェクト詳細（フィルター解除 → 英語 UI） (/projects/1?locale=en)">
+        <img class="shot-img" src="screenshots/us06_04_locale_english.png" alt="US-06-04 プロジェクト詳細（フィルター解除 → 英語 UI） (/projects/1?locale=en)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+<div class="step-connector" aria-hidden="true">↓ 画面遷移</div>
+<article id="US-06-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">US-06-05</span>
+      <h3 class="step-screen-name">ログイン画面（ログアウト完了）</h3>
+    </div>
+    <span class="actor-badge actor-guest">ゲスト</span>
+  </div>
+  <div class="step-body">
+    <div class="step-details">
+      <p class="detail-label">操作内容</p>
+      <p class="action-text">「日本語」へ戻し、ヘッダーの「ログアウト」を押下する。</p>
+      <p class="detail-label">URL 遷移</p>
+      <div class="transition-path">/projects/1?locale=en → /login</div>
+      <p class="detail-label">確認ポイント</p><ul class="checks-list"><li>ログアウト完了フラッシュが表示される</li>
+<li>ログイン画面（/login）へ遷移する</li></ul>
+      
+    </div>
+    <div class="browser-frame">
+      <div class="browser-bar">
+        <span class="dots"><span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span></span>
+        <span class="address-bar">/login</span>
+      </div>
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/us06_05_logged_out.png" data-lightbox-caption="US-06-05 ログイン画面（ログアウト完了） (/login)">
+        <img class="shot-img" src="screenshots/us06_05_logged_out.png" alt="US-06-05 ログイン画面（ログアウト完了） (/login)" loading="lazy">
+      </button>
+      <div class="shot-hint">クリックでフルサイズ表示（左右キーで前後移動）</div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="スクリーンショット拡大表示">
+    <div class="lightbox-bar">
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+      <div class="lightbox-actions">
+        <button type="button" class="lb-btn" id="lb-prev">← 前へ</button>
+        <button type="button" class="lb-btn" id="lb-next">次へ →</button>
+        <button type="button" class="lb-btn" id="lb-close">閉じる (Esc)</button>
+      </div>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const triggers = Array.from(document.querySelectorAll('[data-lightbox-src]'));
+      const lightbox = document.getElementById('lightbox');
+      const img = document.getElementById('lightbox-img');
+      const caption = document.getElementById('lightbox-caption');
+      let currentIndex = -1;
+
+      function openAt(index) {
+        if (index < 0 || index >= triggers.length) return;
+        currentIndex = index;
+        const el = triggers[currentIndex];
+        img.src = el.dataset.lightboxSrc;
+        img.alt = el.dataset.lightboxCaption;
+        caption.textContent = el.dataset.lightboxCaption;
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function close() {
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      triggers.forEach((el, index) => {
+        el.addEventListener('click', () => openAt(index));
+      });
+      document.getElementById('lb-prev').addEventListener('click', () => openAt((currentIndex - 1 + triggers.length) % triggers.length));
+      document.getElementById('lb-next').addEventListener('click', () => openAt((currentIndex + 1) % triggers.length));
+      document.getElementById('lb-close').addEventListener('click', close);
+      lightbox.addEventListener('click', (event) => { if (event.target === lightbox) close(); });
+      document.addEventListener('keydown', (event) => {
+        if (!lightbox.classList.contains('open')) return;
+        if (event.key === 'Escape') close();
+        if (event.key === 'ArrowLeft') openAt((currentIndex - 1 + triggers.length) % triggers.length);
+        if (event.key === 'ArrowRight') openAt((currentIndex + 1) % triggers.length);
+      });
+    })();
+  </script>
+</body>
+</html>

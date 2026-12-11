@@ -6,7 +6,7 @@
 
 ## まず確認すること
 
-1. X ログイン、プロジェクトへの投稿先アカウント連携、および X API（`POST /2/tweets`）による即時投稿・予約投稿を実装済みです。
+1. X ログイン、プロジェクトへの投稿先アカウント連携、および X API（`POST /2/tweets`、画像添付時は `POST /2/media/upload`）による即時投稿・予約投稿を実装済みです。
 2. 従量課金の利用条件と料金を確認してからクレジットを購入します。利用形態や規模によっては Enterprise が必要です。
 3. OAuth 2.0 の Client ID と Client Secret を取得し、Client Secret は安全な場所に保管します。
 4. 投稿先アカウントの認可と予約投稿への明示的な同意を得てから、自動投稿を運用します。
@@ -17,7 +17,7 @@
 
 現在の X ログインは OAuth 2.0 と PKCE を使い、ユーザー ID、ユーザー名、表示名、アイコンを取得します。ログイン用トークンは保存しません。開発・テスト環境には本人確認を行わないモックログインもあります。
 
-投稿先アカウント連携では、プロジェクトの管理者が OAuth 2.0（`tweet.read tweet.write users.read offline.access`）で認可した 1 つの X アカウントをプロジェクトへ紐付け、アクセストークンとリフレッシュトークンを暗号化して保存します。メンバー全員がそのアカウントから即時投稿・予約投稿（`POST /2/tweets`）を実行できます。テスト環境（`RAILS_ENV=test`）では X API クライアントにモック（`XApi::MockClient`）が自動採用されます。AI 校正はモックです。詳細は[開発環境の説明](../README.md)を参照してください。
+投稿先アカウント連携では、プロジェクトの管理者が OAuth 2.0（`tweet.read tweet.write users.read offline.access media.write`）で認可した 1 つの X アカウントをプロジェクトへ紐付け、アクセストークンとリフレッシュトークンを暗号化して保存します。メンバー全員がそのアカウントから即時投稿・予約投稿（`POST /2/tweets`、画像付き投稿はアルバムから最大 4 枚を選択して `POST /2/media/upload` 経由で添付）を実行できます。テスト環境（`RAILS_ENV=test`）では X API クライアントにモック（`XApi::MockClient`）が自動採用されます。AI 校正はモックです。詳細は[開発環境の説明](../README.md)を参照してください。
 
 ## 開発者登録
 
@@ -87,7 +87,7 @@ x:
 bin/dev
 ```
 
-OAuth 2.0 の権限は、コンソールの OAuth 1.0a 用の **Read and write** ではなく、アプリが認可リクエストで指定するスコープで管理します。ログインでは本人確認のため `tweet.read users.read` を要求し、投稿用の権限やリフレッシュトークンは要求しません。プロジェクトの投稿先アカウント連携では、同じコールバック URL を使いつつ `tweet.read tweet.write users.read offline.access` を要求します。権限の対応は [X API の認証方式一覧](https://docs.x.com/fundamentals/authentication/guides/v2-authentication-mapping)と [OAuth 2.0 のスコープ](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)を参照してください。
+OAuth 2.0 の権限は、コンソールの OAuth 1.0a 用の **Read and write** ではなく、アプリが認可リクエストで指定するスコープで管理します。ログインでは本人確認のため `tweet.read users.read` を要求し、投稿用の権限やリフレッシュトークンは要求しません。プロジェクトの投稿先アカウント連携では、同じコールバック URL を使いつつ `tweet.read tweet.write users.read offline.access media.write` を要求します。権限の対応は [X API の認証方式一覧](https://docs.x.com/fundamentals/authentication/guides/v2-authentication-mapping)と [OAuth 2.0 のスコープ](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)を参照してください。
 
 Active Record Encryption の鍵（`active_record_encryption`）が credentials や環境変数に未設定の場合は、`secret_key_base` から自動派生した鍵を使用します。本番で鍵を分離管理したい場合は `bin/rails db:encryption:init` で生成した鍵を credentials または環境変数に設定してください。
 
@@ -125,3 +125,21 @@ Active Record Encryption の鍵（`active_record_encryption`）が credentials �
 | コールバック URL | X の認可後に利用者を戻す tewaketter の URL |
 | アクセストークン | 認可された利用者に代わって API を呼ぶための値 |
 | リフレッシュトークン | 期限切れなどのときに新しいアクセストークンを取得するための値 |
+
+## 画像アップロードと認可
+
+投稿連携では `tweet.read tweet.write users.read offline.access media.write` を要求します。`media.write` 追加前に連携したアカウントのトークンには新しい権限が付かないため、画像を投稿する前に X アカウントを再連携し、権限を許可してください。ログイン専用の権限は変更していません。
+
+呼び出し側は、対象アカウントの OAuth 2.0 ユーザーアクセストークンと画像のバイト列を使います。
+
+```ruby
+client = XApi.client
+media_id = client.upload_image(access_token: access_token, media: image_bytes)
+result = client.create_post(access_token: access_token, text: text, media_ids: [media_id])
+```
+
+`upload_image` は画像 1 件を送信し、文字列のメディア ID を返します。複数画像は各々アップロードし、同じアカウントのトークンを使って、投稿時に ID を最大 4 件、表示順に指定します。ID には有効期限があるため、アップロード後すぐに投稿してください。`media_ids` の省略または空配列はテキストのみの投稿です。アプリでは、プロジェクトの投稿用画像アルバムに JPG、PNG、WEBP、GIF（1 枚あたり 5 MB 以下）を登録し、投稿作成・編集画面から最大 4 枚を選択します。動画やアニメーション GIF 向けのアップロードには対応していません。クライアントを直接使う場合は内容やサイズを検証せず、X API のエラーを返します。
+
+認証エラーは `XApi::UnauthorizedError`、権限拒否は `XApi::ForbiddenError`、リクエスト不正は `XApi::InvalidRequestError`、レート制限は `XApi::RateLimitError`、通信障害や不正な応答は `XApi::ServerError` です。アップロード応答の画像処理が未完了または失敗の場合も `XApi::ServerError` とし、状態の再確認は行いません。
+
+仕様: [画像アップロード](https://docs.x.com/x-api/media/upload-media)、[投稿作成](https://docs.x.com/x-api/posts/create-post)、[OAuth 2.0 スコープ](https://docs.x.com/fundamentals/authentication/oauth-2-0/authorization-code)。

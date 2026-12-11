@@ -13,12 +13,13 @@ class Proofreading < ApplicationRecord
   def apply!
     with_lock do
       raise ActiveRecord::RecordInvalid, self unless succeeded? && suggested_body.present?
-      if stale?
-        errors.add(:base, :stale)
-        raise ActiveRecord::RecordInvalid, self
-      end
+      post.with_review_lock do
+        post.reload
+        if stale?
+          errors.add(:base, :stale)
+          raise ActiveRecord::RecordInvalid, self
+        end
 
-      Post.transaction do
         post.update!(body: suggested_body)
         update!(applied_at: Time.current)
       end

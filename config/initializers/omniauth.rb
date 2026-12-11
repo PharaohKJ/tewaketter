@@ -2,7 +2,7 @@ client_id = ENV["X_CLIENT_ID"].presence || Rails.application.credentials.dig(:x,
 client_secret = ENV["X_CLIENT_SECRET"].presence || Rails.application.credentials.dig(:x, :client_secret).presence
 callback_url = ENV["X_OAUTH_CALLBACK_URL"].presence || ("http://127.0.0.1:3000/auth/twitter2/callback" if Rails.env.development?)
 login_scope = "tweet.read users.read"
-posting_scope = "tweet.read tweet.write users.read offline.access"
+posting_scope = "tweet.read tweet.write users.read offline.access media.write"
 
 if callback_url
   uri = URI.parse(callback_url)

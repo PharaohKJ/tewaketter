@@ -1,0 +1,10 @@
+<% content_for :title, t("album_images.title") %>
+<%= turbo_stream_from @project, :album %>
+<div class="space-y-6">
+  <%= link_to t("album_images.back_to_project"), project_path(@project), class: "text-blue-700 hover:underline" %>
+  <h1 class="text-xl font-bold"><%= t("album_images.title") %></h1>
+  <%= render "form" %>
+  <div id="album_image_management_list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <%= render partial: "album_images/item", collection: @album_images, as: :album_image %>
+  </div>
+</div>

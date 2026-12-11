@@ -1,0 +1,17 @@
+<% selected_mode = params.dig(:post, :creation_mode).presence || (post.scheduled? ? (post.requires_review? ? "review_scheduled" : "scheduled") : "draft") %>
+<fieldset class="space-y-2">
+  <legend class="text-sm font-medium text-gray-700"><%= t("posts.delivery.label") %></legend>
+  <% %w[draft scheduled review_scheduled].each do |value| %>
+    <label class="flex items-center gap-2 text-sm text-gray-700">
+      <%= radio_button_tag "post[creation_mode]", value, selected_mode == value, id: "#{prefix}_post_creation_mode_#{value}" %>
+      <%= t("posts.delivery.#{value}") %>
+    </label>
+  <% end %>
+  <p class="text-xs text-gray-500"><%= t("posts.reviews.rule") %></p>
+</fieldset>
+<div data-controller="schedule-preset">
+  <%= form.label :scheduled_at, t("posts.delivery.scheduled_at"), for: "#{prefix}_post_scheduled_at", class: "block text-sm font-medium text-gray-700" %>
+  <%= form.datetime_local_field :scheduled_at, id: "#{prefix}_post_scheduled_at", class: "mt-1 block rounded border bg-white p-2", data: { schedule_preset_target: "input" } %>
+  <%= render "posts/schedule_presets" %>
+  <p class="mt-1 text-xs text-gray-500"><%= t("posts.delivery.hint") %></p>
+</div>

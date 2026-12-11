@@ -33,6 +33,18 @@ class PublishPostJobTest < ActiveJob::TestCase
     assert_equal "Scheduled message", XApi::MockClient.instance.published_posts.first[:text]
   end
 
+  test "uploads saved images when a scheduled post is published" do
+    image = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/aWQAAAAASUVORK5CYII=")
+    @post.images.attach(io: StringIO.new(image), filename: "image.png", content_type: "image/png")
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.schedule!(at: run_at, by: @author)
+
+    travel_to(run_at) { PublishPostJob.perform_now(@post, scheduled_at: run_at) }
+    assert @post.reload.published?
+    assert_equal image, XApi::MockClient.instance.uploaded_images.first[:media]
+    assert_equal [ XApi::MockClient.instance.uploaded_images.first[:id] ], XApi::MockClient.instance.published_posts.first[:media_ids]
+  end
+
   test "marks scheduled post as failed when project has no connected X account" do
     @project.update!(social_account: nil)
     run_at = 1.hour.from_now.change(usec: 0)
@@ -83,5 +95,81 @@ class PublishPostJobTest < ActiveJob::TestCase
       PublishPostJob.perform_now(@post, scheduled_at: second_time)
     end
     assert_equal "draft", @post.reload.status
+  end
+
+  test "review-required scheduled post with an ng expires once without publishing" do
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.update!(requires_review: true)
+    @post.post_reviews.create!(user: @author, decision: :ng)
+    @post.schedule!(at: run_at, by: @author)
+
+    travel_to run_at do
+      2.times { PublishPostJob.perform_now(@post, scheduled_at: run_at) }
+    end
+
+    assert @post.reload.expired?
+    assert_empty XApi::MockClient.instance.published_posts
+    assert_equal 1, @post.post_review_expirations.count
+    expiration = @post.post_review_expirations.first
+    assert_equal run_at, expiration.scheduled_at
+    assert_equal run_at, expiration.expired_at
+    assert_equal 1, @post.post_reviews.count
+  end
+
+  test "review-required scheduled post without ng publishes" do
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.update!(requires_review: true)
+    @post.schedule!(at: run_at, by: @author)
+
+    travel_to(run_at) { PublishPostJob.perform_now(@post, scheduled_at: run_at) }
+
+    assert @post.reload.published?
+    assert_empty @post.post_review_expirations
+    assert_equal 1, XApi::MockClient.instance.published_posts.size
+  end
+
+  test "ordinary scheduled post publishes even with an ng" do
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.post_reviews.create!(user: @author, decision: :ng)
+    @post.schedule!(at: run_at, by: @author)
+
+    travel_to(run_at) { PublishPostJob.perform_now(@post, scheduled_at: run_at) }
+
+    assert @post.reload.published?
+    assert_empty @post.post_review_expirations
+  end
+
+  test "an ng among approvals expires each rescheduled attempt and retains reviews" do
+    reviewer = User.create!(x_uid: "x-reviewer", username: "reviewer", name: "Reviewer")
+    @post.update!(requires_review: true)
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    @post.post_reviews.create!(user: reviewer, decision: :ng)
+
+    first_time = 1.hour.from_now.change(usec: 0)
+    @post.schedule!(at: first_time, by: @author)
+    travel_to(first_time) { PublishPostJob.perform_now(@post, scheduled_at: first_time) }
+    assert @post.reload.expired?
+
+    second_time = 2.hours.from_now.change(usec: 0)
+    @post.schedule!(at: second_time, by: @author)
+    travel_to(second_time) { PublishPostJob.perform_now(@post, scheduled_at: second_time) }
+
+    assert @post.reload.expired?
+    assert_equal [ first_time, second_time ], @post.post_review_expirations.order(:scheduled_at).pluck(:scheduled_at)
+    assert_equal 2, @post.post_reviews.count
+    assert_empty XApi::MockClient.instance.published_posts
+  end
+
+  test "review-required scheduled post with only approvals publishes" do
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.update!(requires_review: true)
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    @post.schedule!(at: run_at, by: @author)
+
+    travel_to(run_at) { PublishPostJob.perform_now(@post, scheduled_at: run_at) }
+
+    assert @post.reload.published?
+    assert_equal 1, @post.post_reviews.count
+    assert_empty @post.post_review_expirations
   end
 end
