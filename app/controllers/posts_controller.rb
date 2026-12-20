@@ -13,12 +13,14 @@ class PostsController < ApplicationController
       @memberships = @project.memberships.includes(:user).order(:created_at)
       @tags = @project.tags.order(:name)
       @invitation = @project.invitations.new
+      @message_style_presets = DraftMessageAssistant.style_presets
       render "projects/show", status: :unprocessable_entity
     end
   end
 
   def show
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
   end
 
   def update
@@ -31,10 +33,12 @@ class PostsController < ApplicationController
       redirect_to project_post_path(@project, @post), notice: t("posts.update.success")
     else
       @proofreadings = @post.proofreadings.order(created_at: :desc)
+      @message_style_presets = DraftMessageAssistant.style_presets
       render :show, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordInvalid
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
     @post.errors.add(:base, t("posts.errors.not_editable")) if @post.errors.empty?
     render :show, status: :unprocessable_entity
   end
@@ -69,6 +73,7 @@ class PostsController < ApplicationController
     redirect_to project_post_path(@project, @post), notice: t("posts.schedule.success")
   rescue ActiveRecord::RecordInvalid => error
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
     flash.now[:alert] = error.record.errors.full_messages.to_sentence
     render :show, status: :unprocessable_entity
   end

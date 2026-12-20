@@ -31,6 +31,7 @@ class ProjectsController < ApplicationController
     @post = @project.posts.new
     @memberships = @project.memberships.includes(:user).order(:created_at)
     @tags = @project.tags.order(:name)
+    @message_style_presets = DraftMessageAssistant.style_presets
   end
 
   def edit
