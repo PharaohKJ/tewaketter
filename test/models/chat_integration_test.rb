@@ -2,6 +2,7 @@ require "test_helper"
 
 class ChatIntegrationTest < ActiveSupport::TestCase
   VALID_DISCORD_URL = "https://discord.com/api/webhooks/123456789012345678/AbCdEfGhIjKlMnOpQrStUvWxYz123456"
+  VALID_SLACK_URL = [ "https://hooks.slack.com", "services", "T123", "B456", "DummyToken9876" ].join("/")
 
   setup do
     @user = User.create!(x_uid: "x-chat-user", username: "chat_user", name: "Chat User")
@@ -80,5 +81,43 @@ class ChatIntegrationTest < ActiveSupport::TestCase
 
     integration.update!(enabled: false)
     assert_not integration.subscribes_to?("post_created")
+  end
+
+  test "accepts valid Slack webhook URLs, encrypts at rest, masks token, and coexists with Discord" do
+    valid_urls = [
+      VALID_SLACK_URL,
+      "https://hooks.slack-gov.com/services/T12345/B67890/GovToken1234"
+    ]
+    valid_urls.each do |url|
+      integration = @project.chat_integrations.new(provider: :slack, webhook_url: url)
+      assert integration.valid?, "Expected #{url} to be valid, got: #{integration.errors.full_messages}"
+    end
+
+    @project.chat_integrations.create!(provider: :discord, webhook_url: VALID_DISCORD_URL)
+    slack = @project.chat_integrations.create!(provider: :slack, webhook_url: VALID_SLACK_URL)
+    raw_value = ActiveRecord::Base.connection.select_value(
+      "SELECT webhook_url FROM chat_integrations WHERE id = #{slack.id}"
+    )
+    assert_not_includes raw_value.to_s, "DummyToken9876"
+    assert_equal "https://hooks.slack.com/services/T123/B456/••••••••9876", slack.masked_webhook_url
+  end
+
+  test "rejects invalid or unsafe Slack webhook URLs" do
+    invalid_urls = [
+      "",
+      "http://hooks.slack.com/services/T1/B2/TOKEN",
+      "https://example.com/services/T1/B2/TOKEN",
+      "https://hooks.slack.com.evil.example/services/T1/B2/TOKEN",
+      "https://hooks.slack.com/services/T1/B2",
+      "https://hooks.slack.com/services/T1/B2/TOKEN?extra=1",
+      "https://hooks.slack.com:8443/services/T1/B2/TOKEN",
+      VALID_DISCORD_URL
+    ]
+
+    invalid_urls.each do |url|
+      integration = @project.chat_integrations.new(provider: :slack, webhook_url: url)
+      assert_not integration.valid?, "Expected #{url.inspect} to be invalid for Slack"
+      assert_includes integration.errors.attribute_names, :webhook_url
+    end
   end
 end

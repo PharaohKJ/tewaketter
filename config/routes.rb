@@ -11,6 +11,9 @@ Rails.application.routes.draw do
     resource :discord_setting, only: %i[show update destroy], controller: "project_discord_settings" do
       post :test
     end
+    resource :slack_setting, only: %i[show update destroy], controller: "project_slack_settings" do
+      post :test
+    end
     resource :draft_assistant, only: [], controller: "draft_assistants" do
       post :generate
       post :proofread

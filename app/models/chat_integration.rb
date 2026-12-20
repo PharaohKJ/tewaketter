@@ -8,6 +8,9 @@ class ChatIntegration < ApplicationRecord
   DISCORD_PATH_PATTERN = /\A\/api\/webhooks\/\d+\/[A-Za-z0-9._-]+\z/
   DISCORD_QUERY_PATTERN = /\Athread_id=\d+\z/
 
+  SLACK_HOSTS = %w[hooks.slack.com hooks.slack-gov.com].freeze
+  SLACK_PATH_PATTERN = /\A\/services\/[A-Za-z0-9]+\/[A-Za-z0-9]+\/[A-Za-z0-9]+\z/
+
   EVENT_COLUMNS = {
     "post_created" => :notify_on_post_created,
     "post_scheduled" => :notify_on_post_scheduled,
@@ -19,7 +22,7 @@ class ChatIntegration < ApplicationRecord
 
   belongs_to :project
 
-  enum :provider, { discord: 0 }, validate: true
+  enum :provider, { discord: 0, slack: 1 }, validate: true
 
   encrypts :webhook_url
 
@@ -44,6 +47,10 @@ class ChatIntegration < ApplicationRecord
       DISCORD_HOSTS.include?(uri.host&.downcase) &&
         DISCORD_PATH_PATTERN.match?(uri.path.to_s) &&
         (uri.query.blank? || DISCORD_QUERY_PATTERN.match?(uri.query.to_s))
+    when "slack"
+      SLACK_HOSTS.include?(uri.host&.downcase) &&
+        SLACK_PATH_PATTERN.match?(uri.path.to_s) &&
+        uri.query.blank?
     else
       false
     end
@@ -69,6 +76,10 @@ class ChatIntegration < ApplicationRecord
       token = segments[4]
       masked_token = token.length > 4 ? "••••••••#{token[-4..]}" : "••••••••"
       "#{uri.scheme}://#{uri.host}/api/webhooks/#{segments[3]}/#{masked_token}"
+    elsif slack? && segments.size >= 5
+      token = segments[4]
+      masked_token = token.length > 4 ? "••••••••#{token[-4..]}" : "••••••••"
+      "#{uri.scheme}://#{uri.host}/services/#{segments[2]}/#{segments[3]}/#{masked_token}"
     else
       "#{uri.scheme}://#{uri.host}/••••••••"
     end

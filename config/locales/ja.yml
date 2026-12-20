@@ -99,6 +99,7 @@ ja:
           attributes:
             webhook_url:
               invalid_discord_webhook: "は有効な Discord の Incoming Webhook URL（https://discord.com/api/webhooks/...）を入力してください"
+              invalid_slack_webhook: "は有効な Slack の Incoming Webhook URL（https://hooks.slack.com/services/...）を入力してください"
 
   layouts:
     application:
@@ -166,6 +167,7 @@ ja:
       edit_project: "プロジェクト設定を編集"
       invite_member: "メンバーを招待"
       discord_setting: "Discord連携設定"
+      slack_setting: "Slack連携設定"
       members_count: "メンバー (%{count}):"
       role_admin: "管理者"
       role_participant: "参加者"
@@ -654,3 +656,38 @@ ja:
       destroy:
         confirm: "Discord 連携設定を削除して連携を解除しますか？"
         success: "Discord 連携を解除しました。"
+    slack:
+      show:
+        title: "Slack連携設定 · %{project_name} · tewaketter"
+        heading: "Slack 連携設定"
+        description: "%{name} の投稿・レビュー状況をプロジェクト専用の Slack チャンネルへ自動通知するための設定画面です。"
+        unconfigured_hint: "まだ Slack Webhook URL が登録されていません。下のガイドを参照して Incoming Webhook URL を発行し、登録してください。"
+      guide:
+        heading: "連携に必要なもの・設定手順"
+        intro: "Slack の Incoming Webhooks を利用するため、常駐 Bot サーバーや複雑なイベント購読設定は不要です。プロジェクトごとに管理者が Webhook URL を設定できます。"
+        requirements_heading: "事前に必要なもの"
+        req_workspace_channel: "通知を受け取りたい Slack ワークスペースと通知先チャンネル（パブリック／プライベートいずれも可）"
+        req_permission: "Slack ワークスペースへのアプリ作成・インストール権限（制限があるワークスペースではワークスペース管理者の承認が必要）"
+        req_webhook_url: "Slack App の Incoming Webhooks で発行した Webhook URL（https://hooks.slack.com/services/... 形式）"
+        steps_heading: "Webhook URL の取得・設定手順"
+        step_1: "Slack API 管理画面（https://api.slack.com/apps）を開き、「Create New App」→「From scratch」を選択します。"
+        step_2: "アプリ名（例: tewaketter）と通知先の Slack ワークスペースを選択し、「Create App」をクリックします。"
+        step_3: "左メニューの「Features」→「Incoming Webhooks」を開き、「Activate Incoming Webhooks」を On に切り替えます。"
+        step_4: "ページ下部の「Add New Webhook to Workspace」（ワークスペースに追加）をクリックします。"
+        step_5: "通知を受け取りたいチャンネルを選択して「許可する（Allow）」をクリックします。"
+        step_6: "生成された Webhook URL（https://hooks.slack.com/services/...）をコピーし、下のフォームに貼り付けて「設定を保存」を押し、「テスト通知を送信」で届くことを確認してください。"
+        security_revoke: "Webhook URL が漏洩した場合は、Slack API 管理画面の「Incoming Webhooks」から該当の Webhook を削除（Remove）し、新しく作成し直してください。"
+      form:
+        heading: "Slack Webhook 設定"
+        webhook_url_label: "Slack Webhook URL"
+        webhook_url_placeholder: "https://hooks.slack.com/services/T.../B.../..."
+        webhook_url_hint: "Slack API 管理画面の Incoming Webhooks で発行した https://hooks.slack.com/services/... の URL を入力してください。"
+      update:
+        success: "Slack 連携設定を保存しました。"
+      test:
+        not_configured: "先に Slack Webhook URL を設定・保存してください。"
+        success: "Slack へテスト通知を送信しました。"
+        failure: "Slack へのテスト通知の送信に失敗しました（%{detail}）。"
+      destroy:
+        confirm: "Slack 連携設定を削除して連携を解除しますか？"
+        success: "Slack 連携を解除しました。"

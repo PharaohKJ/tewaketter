@@ -20,6 +20,7 @@ class Project < ApplicationRecord
   has_many :tags, dependent: :destroy
   has_many :chat_integrations, dependent: :destroy
   has_one :discord_integration, -> { where(provider: :discord) }, class_name: "ChatIntegration", inverse_of: :project
+  has_one :slack_integration, -> { where(provider: :slack) }, class_name: "ChatIntegration", inverse_of: :project
 
   attr_accessor :remove_image
 

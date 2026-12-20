@@ -32,6 +32,8 @@ module ChatNotifications
       case provider.to_s
       when "discord"
         DiscordClient.new
+      when "slack"
+        SlackClient.new
       else
         raise Error, "Unsupported chat notification provider: #{provider}"
       end
