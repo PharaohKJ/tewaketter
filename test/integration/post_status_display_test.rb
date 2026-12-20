@@ -50,4 +50,81 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
       assert_select "##{dom_id(post_record)} [data-post-status='#{status}']", text: label
     end
   end
+
+  test "post detail displays shared status badge and label for every status in ja and en" do
+    posts = {
+      draft: @project.posts.create!(author: @user, title: "Draft Detail", body: "Body", status: :draft),
+      scheduled: @project.posts.create!(author: @user, title: "Scheduled Detail", body: "Body", status: :scheduled, scheduled_at: 2.hours.from_now),
+      posting: @project.posts.create!(author: @user, title: "Posting Detail", body: "Body", status: :posting),
+      published: @project.posts.create!(author: @user, title: "Published Detail", body: "Body", status: :published, posted_at: 1.hour.ago),
+      failed: @project.posts.create!(author: @user, title: "Failed Detail", body: "Body", status: :failed, error_message: "API error"),
+      expired: @project.posts.create!(author: @user, title: "Expired Detail", body: "Body", status: :expired)
+    }
+
+    {
+      ja: { draft: "下書き", scheduled: "予約中", posting: "投稿中", published: "投稿済み", failed: "投稿失敗", expired: "時間切れ" },
+      en: { draft: "Draft", scheduled: "Scheduled", posting: "Publishing", published: "Published", failed: "Failed", expired: "Expired" }
+    }.each do |locale, labels|
+      labels.each do |status, label|
+        post_record = posts.fetch(status)
+        get project_post_path(@project, post_record, locale: locale)
+        assert_response :success
+        assert_select "span[data-post-status='#{status}']", text: label
+        expected_status_text = locale == :ja ? /状態: #{Regexp.escape(label)}/ : /Status: #{Regexp.escape(label)}/
+        assert_select "p", text: expected_status_text
+        if status == :expired
+          assert_select "[data-schedule-status] span", text: label
+        end
+      end
+    end
+  end
+
+  test "post detail reflects status transitions after schedule, cancel, edit, expire, and publish" do
+    account = SocialAccount.create!(
+      external_uid: "status-acc-1",
+      username: "status_pr",
+      access_token: "tok",
+      connected_by: @user
+    )
+    @project.update!(social_account: account)
+
+    post_record = @project.posts.create!(author: @user, title: "Transition Post", body: "Initial body")
+
+    get project_post_path(@project, post_record, locale: :ja)
+    assert_select "span[data-post-status='draft']", text: "下書き"
+
+    scheduled_at = 2.hours.from_now.change(sec: 0)
+    patch schedule_project_post_path(@project, post_record, locale: :ja), params: { post: { scheduled_at: scheduled_at.strftime("%Y-%m-%dT%H:%M") } }
+    follow_redirect!
+    assert_select "span[data-post-status='scheduled']", text: "予約中"
+
+    delete schedule_project_post_path(@project, post_record, locale: :ja)
+    follow_redirect!
+    assert_select "span[data-post-status='draft']", text: "下書き"
+
+    post_record.reload.update!(status: :failed, error_code: "invalid", error_message: "Bad text")
+    get project_post_path(@project, post_record, locale: :ja)
+    assert_select "span[data-post-status='failed']", text: "投稿失敗"
+
+    patch project_post_path(@project, post_record, locale: :ja), params: { post: { title: "Transition Post", body: "Fixed body" } }
+    follow_redirect!
+    assert_select "span[data-post-status='draft']", text: "下書き"
+
+    review_time = 1.hour.from_now.change(sec: 0)
+    post_record.reload.update!(status: :scheduled, scheduled_at: review_time, requires_review: true)
+    post_record.post_reviews.create!(user: @user, decision: :ng)
+    travel_to(review_time + 1.minute) do
+      PublishPostJob.perform_now(post_record, scheduled_at: review_time)
+    end
+    get project_post_path(@project, post_record, locale: :ja)
+    assert_select "span[data-post-status='expired']", text: "時間切れ"
+
+    patch project_post_path(@project, post_record, locale: :ja), params: { post: { title: "Transition Post", body: "Ready to publish", creation_mode: "draft" } }
+    follow_redirect!
+    assert_select "span[data-post-status='draft']", text: "下書き"
+
+    post publish_project_post_path(@project, post_record, locale: :ja)
+    follow_redirect!
+    assert_select "span[data-post-status='published']", text: "投稿済み"
+  end
 end
