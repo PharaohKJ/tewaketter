@@ -7,6 +7,8 @@ class PostReview < ApplicationRecord
   validates :user_id, uniqueness: { scope: :post_id }
   validate :post_cannot_change, on: :update
 
+  broadcasts_refreshes_to ->(review) { [ review.post.project, :posts ] }
+
   before_save :lock_reviewable_post!
   before_destroy :lock_reviewable_post!
 

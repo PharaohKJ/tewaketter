@@ -8,12 +8,23 @@ class PostReviewsController < ApplicationController
       review = @post.post_reviews.find_or_initialize_by(user: current_user)
       review.update!(decision: params[:decision])
     end
-    redirect_to project_post_path(@project, @post), notice: t("posts.reviews.saved")
+    redirect_to redirect_destination, notice: t("posts.reviews.saved")
   rescue ActiveRecord::RecordInvalid, ArgumentError
-    redirect_to project_post_path(@project, @post), alert: t("posts.reviews.invalid")
+    redirect_to redirect_destination, alert: t("posts.reviews.invalid")
   end
 
   private
+
+  def redirect_destination
+    if params[:from] == "project"
+      filter_params = {}
+      filter_params[:tag] = params[:tag] if params[:tag].present?
+      filter_params[:status] = params[:status] if params[:status].present?
+      project_path(@project, filter_params)
+    else
+      project_post_path(@project, @post)
+    end
+  end
 
   def set_post
     @project = Project.find(params[:project_id])

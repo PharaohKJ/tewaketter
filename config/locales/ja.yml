@@ -225,6 +225,11 @@ ja:
       history_empty: "時間切れの履歴はありません。"
       scheduled_at: "予約日時"
       expired_at: "時間切れ"
+      list_first_ng: "NG: %{name}"
+      list_no_ng: "NGなし"
+      list_my_ok: "自分: OK"
+      list_my_ng: "自分: NG"
+      list_my_none: "自分: 未レビュー"
     images:
       too_many: "は4枚までです。"
       too_large: "は1枚あたり5MB以下にしてください。"

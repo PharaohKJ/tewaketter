@@ -35,6 +35,55 @@
         <% end %>
       </div>
     <% end %>
+
+    <% first_ng = post.first_ng_review %>
+    <% my_review = post.review_by(current_user) %>
+    <div data-post-review-panel class="rounded-md border border-gray-100 bg-gray-50 px-3 py-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <% if first_ng %>
+            <span data-first-ng-reviewer class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700">
+              <%= t("posts.reviews.list_first_ng", name: first_ng.user.name.presence || first_ng.user.username) %>
+            </span>
+          <% else %>
+            <span data-no-ng class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+              <%= t("posts.reviews.list_no_ng") %>
+            </span>
+          <% end %>
+
+          <% my_badge_class, my_label = if my_review&.ok?
+               [ "border-green-200 bg-green-50 text-green-800", t("posts.reviews.list_my_ok") ]
+             elsif my_review&.ng?
+               [ "border-red-200 bg-red-50 text-red-800", t("posts.reviews.list_my_ng") ]
+             else
+               [ "border-gray-200 bg-white text-gray-600", t("posts.reviews.list_my_none") ]
+             end %>
+          <span data-my-review="<%= my_review&.decision || 'none' %>" class="inline-flex items-center rounded-full border px-2 py-0.5 font-medium <%= my_badge_class %>">
+            <%= my_label %>
+          </span>
+        </div>
+
+        <% if post.reviewable? %>
+          <% review_params = { from: "project" } %>
+          <% review_params[:tag] = params[:tag] if params[:tag].present? %>
+          <% review_params[:status] = params[:status] if params[:status].present? %>
+          <div data-list-review-actions class="flex items-center gap-1.5">
+            <%= button_to "OK",
+                          project_post_review_path(post.project, post),
+                          method: :post,
+                          params: review_params.merge(decision: "ok"),
+                          aria: { pressed: my_review&.ok? || false },
+                          class: "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition #{my_review&.ok? ? 'bg-green-700 text-white shadow-sm' : 'border border-green-600 bg-white text-green-700 hover:bg-green-50'}" %>
+            <%= button_to "NG",
+                          project_post_review_path(post.project, post),
+                          method: :post,
+                          params: review_params.merge(decision: "ng"),
+                          aria: { pressed: my_review&.ng? || false },
+                          class: "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition #{my_review&.ng? ? 'bg-red-700 text-white shadow-sm' : 'border border-red-600 bg-white text-red-700 hover:bg-red-50'}" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
   </div>
 
   <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-600">

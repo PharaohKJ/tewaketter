@@ -9,7 +9,7 @@ class PostsController < ApplicationController
       enqueue_schedule if @post.scheduled?
       redirect_to project_path(@project), notice: t("posts.create.success")
     else
-      @posts = @project.posts.includes(:tags, :author).with_attached_images.order(created_at: :desc)
+      @posts = @project.posts.includes(:tags, :author, post_reviews: :user).with_attached_images.order(created_at: :desc)
       @memberships = @project.memberships.includes(:user).order(:created_at)
       @tags = @project.tags.order(:name)
       @invitation = @project.invitations.new

@@ -225,6 +225,11 @@ en:
       history_empty: "No review expirations."
       scheduled_at: "Scheduled"
       expired_at: "Expired"
+      list_first_ng: "NG: %{name}"
+      list_no_ng: "No NG"
+      list_my_ok: "My review: OK"
+      list_my_ng: "My review: NG"
+      list_my_none: "My review: None"
     images:
       too_many: "must contain at most four images."
       too_large: "must each be at most 5 MB."

@@ -79,6 +79,20 @@ class Post < ApplicationRecord
     with_review_lock { clear_reviews_after_edit }
   end
 
+  def reviewable?
+    !posting? && !published?
+  end
+
+  def first_ng_review
+    post_reviews.select(&:ng?).min_by { |review| [ review.updated_at, review.id ] }
+  end
+
+  def review_by(user)
+    return nil unless user
+
+    post_reviews.find { |review| review.user_id == user.id }
+  end
+
   def schedule!(at:, by:)
     update!(status: :scheduled, scheduled_at: at, publisher: by, error_code: nil, error_message: nil)
   end
