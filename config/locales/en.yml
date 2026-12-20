@@ -37,7 +37,11 @@ en:
       tag: "Search Tag"
       post_version: "Post Version"
       proofreading: "Proofreading"
+      chat_integration: "Chat Integration"
     attributes:
+      chat_integration:
+        webhook_url: "Webhook URL"
+        enabled: "Enabled"
       project:
         name: "Project Name"
         summary: "Summary"
@@ -91,6 +95,10 @@ en:
           attributes:
             base:
               stale: "The post changed after this proofreading was requested"
+        chat_integration:
+          attributes:
+            webhook_url:
+              invalid_discord_webhook: "must be a valid Discord Incoming Webhook URL (https://discord.com/api/webhooks/...)"
 
   layouts:
     application:
@@ -157,6 +165,7 @@ en:
       admin_menu: "⚙️ Settings & Manage"
       edit_project: "Edit Project Settings"
       invite_member: "Invite Member"
+      discord_setting: "Discord Integration"
       members_count: "Members (%{count}):"
       role_admin: "Admin"
       role_participant: "Participant"
@@ -539,3 +548,109 @@ en:
       timeout: "Message Generator API timed out. Please wait and try again."
       server_error: "An error occurred while communicating with Message Generator API. Please try again later."
       network_error: "Network request failed. Please reload the page or try again later."
+
+  chat_integrations:
+    common:
+      back_to_project: "← Back to Project"
+      status_heading: "Connection Status"
+      status_enabled: "Connected (Active)"
+      status_paused: "Connected (Paused)"
+      status_unconfigured: "Not Configured"
+      saved_webhook_label: "Saved Webhook URL"
+      last_tested_at_html: "Last test sent: %{time}"
+      last_notified_at_html: "Last notification: %{time}"
+      last_error_heading: "Last Delivery Error"
+      send_test: "Send Test Notification"
+      disconnect: "Disconnect"
+      save: "Save Settings"
+      enabled_label: "Enable chat notifications"
+      enabled_hint: "Turn off to pause notifications without deleting your Webhook URL."
+      webhook_url_update_hint: "Already configured. Leave blank to keep the existing URL, or enter a new URL to replace it."
+      events_heading: "Notification Events"
+      events_hint: "Choose which project events trigger notifications."
+      security_heading: "Security & Operational Notes"
+      security_encrypted: "Webhook URLs are encrypted and stored per project; they are not shared across projects."
+      security_secret: "Anyone with a Webhook URL can post to the target channel. Keep it private."
+    events:
+      post_created:
+        label: "Draft Created"
+        description: "Notify when a new post draft is created."
+      post_scheduled:
+        label: "Post Scheduled / Rescheduled"
+        description: "Notify when a post is scheduled or its schedule changes."
+      post_published:
+        label: "Published to X"
+        description: "Notify when a post is successfully published to X."
+      post_failed:
+        label: "Publish Failed"
+        description: "Notify when publishing to X fails with an error."
+      review_ng:
+        label: "NG Review Recorded"
+        description: "Notify when a team member marks a post as NG."
+      review_expired:
+        label: "Review Expired"
+        description: "Notify when a scheduled post expires due to an NG review."
+    notifications:
+      fields:
+        project: "Project"
+        post_title: "Title"
+        status: "Status"
+        scheduled_at: "Scheduled At"
+        x_url: "X Post URL"
+        actor: "Actor"
+        detail: "Details"
+      test:
+        title: "[%{project}] Chat Integration Test"
+        body: "This is a test notification from tewaketter. If you see this message, your webhook is working properly."
+      post_created:
+        title: "[%{project}] New draft created"
+        body: "A new draft has been created."
+      post_scheduled:
+        title: "[%{project}] Post scheduled"
+        body: "A post has been scheduled."
+      post_published:
+        title: "[%{project}] Published to X"
+        body: "A post was published to X."
+      post_failed:
+        title: "[%{project}] Failed to publish to X"
+        body: "Publishing to X failed. Please check the post and account connection."
+      review_ng:
+        title: "[%{project}] Post marked NG in review"
+        body: "A team member submitted an NG review."
+      review_expired:
+        title: "[%{project}] Scheduled post expired due to NG review"
+        body: "Auto-publishing was skipped because an NG review remained at the scheduled time."
+    discord:
+      show:
+        title: "Discord Integration · %{project_name} · tewaketter"
+        heading: "Discord Integration Settings"
+        description: "Configure a per-project Discord Incoming Webhook to receive notifications for %{name}."
+        unconfigured_hint: "No Discord Webhook URL is configured yet. Follow the guide below to create and save one."
+      guide:
+        heading: "Requirements & Setup Guide"
+        intro: "Uses Discord Incoming Webhooks—no custom bot hosting or developer app is required. Project administrators can configure a unique Webhook URL per project."
+        requirements_heading: "What You Need"
+        req_server_channel: "A Discord server and target text channel for notifications"
+        req_permission: "The \"Manage Webhooks\" permission on that channel (or Server Administrator role)"
+        req_webhook_url: "A Discord Incoming Webhook URL (https://discord.com/api/webhooks/...)"
+        steps_heading: "How to Get & Configure Your Webhook URL"
+        step_1: "Open the target text channel in Discord and click the gear icon (Edit Channel)."
+        step_2: "Go to Integrations → Webhooks in the left sidebar."
+        step_3: "Click New Webhook (or Create Webhook), set a name (e.g. tewaketter), and verify the channel."
+        step_4: "Click Copy Webhook URL (you may optionally append ?thread_id=THREAD_ID to post into a thread)."
+        step_5: "Paste the URL into the form below, click Save Settings, then click Send Test Notification to confirm delivery."
+        security_revoke: "If your Webhook URL is leaked, delete the webhook in Discord Channel Settings → Integrations → Webhooks and create a new one."
+      form:
+        heading: "Discord Webhook Configuration"
+        webhook_url_label: "Discord Webhook URL"
+        webhook_url_placeholder: "https://discord.com/api/webhooks/123456789012345678/xxxxxxxxxxxxxxxx"
+        webhook_url_hint: "Enter the https://discord.com/api/webhooks/... URL copied from Discord channel settings."
+      update:
+        success: "Discord integration settings saved."
+      test:
+        not_configured: "Please save a Discord Webhook URL first."
+        success: "Test notification sent to Discord."
+        failure: "Failed to send test notification to Discord (%{detail})."
+      destroy:
+        confirm: "Remove the Discord integration settings and disconnect?"
+        success: "Discord integration disconnected."

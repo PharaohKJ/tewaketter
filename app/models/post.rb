@@ -46,7 +46,8 @@ class Post < ApplicationRecord
   end
 
   def claim_due_for_publishing!(scheduled_at:)
-    self.class.transaction do
+    expired_now = false
+    claimed = self.class.transaction do
       next false unless lock_review_state!
 
       reload
@@ -55,11 +56,15 @@ class Post < ApplicationRecord
       if requires_review? && post_reviews.ng.exists?
         post_review_expirations.create!(scheduled_at: self.scheduled_at, expired_at: Time.current)
         update!(status: :expired)
+        expired_now = true
         false
       else
         claim_for_publishing!(from: %w[scheduled])
       end
     end
+
+    ChatNotifications::Notifier.notify(project: project, event: "review_expired", post: self) if expired_now
+    claimed
   end
 
   def with_review_lock

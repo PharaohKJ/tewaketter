@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_022316) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -47,6 +47,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022316) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["project_id"], name: "index_album_images_on_project_id"
+  end
+
+  create_table "chat_integrations", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.integer "provider", null: false
+    t.text "webhook_url", null: false
+    t.boolean "enabled", default: true, null: false
+    t.boolean "notify_on_post_created", default: true, null: false
+    t.boolean "notify_on_post_scheduled", default: true, null: false
+    t.boolean "notify_on_post_published", default: true, null: false
+    t.boolean "notify_on_post_failed", default: true, null: false
+    t.boolean "notify_on_review_ng", default: true, null: false
+    t.boolean "notify_on_review_expired", default: true, null: false
+    t.datetime "last_tested_at"
+    t.datetime "last_notified_at"
+    t.text "last_error_message"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "provider"], name: "index_chat_integrations_on_project_id_and_provider", unique: true
+    t.index ["project_id"], name: "index_chat_integrations_on_project_id"
   end
 
   create_table "invitations", force: :cascade do |t|
@@ -227,6 +247,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_022316) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "album_images", "projects"
+  add_foreign_key "chat_integrations", "projects"
   add_foreign_key "invitations", "projects"
   add_foreign_key "invitations", "users", column: "accepted_by_id"
   add_foreign_key "invitations", "users", column: "inviter_id"

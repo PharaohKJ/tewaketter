@@ -3,10 +3,15 @@ class PostReviewsController < ApplicationController
   before_action :ensure_member
 
   def create
+    saved_review = nil
     @post.with_review_lock do
       @post.reload
       review = @post.post_reviews.find_or_initialize_by(user: current_user)
       review.update!(decision: params[:decision])
+      saved_review = review
+    end
+    if saved_review&.ng?
+      ChatNotifications::Notifier.notify(project: @project, event: "review_ng", post: @post, actor: current_user)
     end
     redirect_to redirect_destination, notice: t("posts.reviews.saved")
   rescue ActiveRecord::RecordInvalid, ArgumentError

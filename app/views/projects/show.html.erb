@@ -13,9 +13,11 @@
             <span><%= t("projects.show.admin_menu") %></span>
             <span class="text-gray-400 text-xs">▼</span>
           </summary>
-          <div class="absolute right-0 z-10 mt-1.5 w-48 rounded border border-gray-200 bg-white p-1 shadow-lg text-sm">
+          <div class="absolute right-0 z-10 mt-1.5 w-52 rounded border border-gray-200 bg-white p-1 shadow-lg text-sm">
             <%= link_to t("projects.show.edit_project"), edit_project_path(@project), class: "block rounded px-3 py-1.5 text-gray-700 hover:bg-gray-100" %>
             <%= link_to t("projects.show.invite_member"), new_project_invitation_path(@project), class: "block rounded px-3 py-1.5 text-gray-700 hover:bg-gray-100" %>
+            <div class="my-1 border-t border-gray-100"></div>
+            <%= link_to t("projects.show.discord_setting"), project_discord_setting_path(@project), class: "block rounded px-3 py-1.5 text-gray-700 hover:bg-gray-100" %>
           </div>
         </details>
       <% end %>

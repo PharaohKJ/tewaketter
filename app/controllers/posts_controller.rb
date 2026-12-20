@@ -7,6 +7,12 @@ class PostsController < ApplicationController
     @post = @project.posts.new(author: current_user)
     if save_post
       enqueue_schedule if @post.scheduled?
+      ChatNotifications::Notifier.notify(
+        project: @project,
+        event: @post.scheduled? ? "post_scheduled" : "post_created",
+        post: @post,
+        actor: current_user
+      )
       redirect_to project_path(@project), notice: t("posts.create.success")
     else
       @posts = @project.posts.includes(:tags, :author, post_reviews: :user).with_attached_images.order(created_at: :desc)
@@ -29,7 +35,10 @@ class PostsController < ApplicationController
       save_post
     end
     if saved
-      enqueue_schedule if post_params[:creation_mode].present? && @post.scheduled?
+      if post_params[:creation_mode].present? && @post.scheduled?
+        enqueue_schedule
+        ChatNotifications::Notifier.notify(project: @project, event: "post_scheduled", post: @post, actor: current_user)
+      end
       redirect_to project_post_path(@project, @post), notice: t("posts.update.success")
     else
       @proofreadings = @post.proofreadings.order(created_at: :desc)
@@ -70,6 +79,7 @@ class PostsController < ApplicationController
       @post.schedule!(at: post_params[:scheduled_at], by: current_user)
     end
     PublishPostJob.set(wait_until: @post.scheduled_at).perform_later(@post, scheduled_at: @post.scheduled_at)
+    ChatNotifications::Notifier.notify(project: @project, event: "post_scheduled", post: @post, actor: current_user)
     redirect_to project_post_path(@project, @post), notice: t("posts.schedule.success")
   rescue ActiveRecord::RecordInvalid => error
     @proofreadings = @post.proofreadings.order(created_at: :desc)

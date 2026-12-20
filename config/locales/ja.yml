@@ -37,7 +37,11 @@ ja:
       tag: "検索用タグ"
       post_version: "編集履歴"
       proofreading: "校正"
+      chat_integration: "チャット連携設定"
     attributes:
+      chat_integration:
+        webhook_url: "Webhook URL"
+        enabled: "通知の有効化"
       project:
         name: "プロジェクト名"
         summary: "概要"
@@ -91,6 +95,10 @@ ja:
           attributes:
             base:
               stale: "校正依頼後に本文が変更されています"
+        chat_integration:
+          attributes:
+            webhook_url:
+              invalid_discord_webhook: "は有効な Discord の Incoming Webhook URL（https://discord.com/api/webhooks/...）を入力してください"
 
   layouts:
     application:
@@ -157,6 +165,7 @@ ja:
       admin_menu: "⚙️ 設定・管理"
       edit_project: "プロジェクト設定を編集"
       invite_member: "メンバーを招待"
+      discord_setting: "Discord連携設定"
       members_count: "メンバー (%{count}):"
       role_admin: "管理者"
       role_participant: "参加者"
@@ -539,3 +548,109 @@ ja:
       timeout: "API の応答がタイムアウトしました。少し待ってから再度お試しください。"
       server_error: "Message Generator API との通信でエラーが発生しました。しばらく待ってから再度お試しください。"
       network_error: "通信に失敗しました。ページを再読み込みするか、時間をおいて再度お試しください。"
+
+  chat_integrations:
+    common:
+      back_to_project: "← プロジェクトに戻る"
+      status_heading: "現在の連携状況"
+      status_enabled: "連携中（有効）"
+      status_paused: "連携中（一時停止）"
+      status_unconfigured: "未連携"
+      saved_webhook_label: "登録済み Webhook URL"
+      last_tested_at_html: "最終テスト送信: %{time}"
+      last_notified_at_html: "最終通知: %{time}"
+      last_error_heading: "直近の送信エラー"
+      send_test: "テスト通知を送信"
+      disconnect: "連携を解除"
+      save: "設定を保存"
+      enabled_label: "チャット通知を有効にする"
+      enabled_hint: "オフにすると Webhook URL を保持したまま通知だけを一時停止できます。"
+      webhook_url_update_hint: "既に設定済みです。URLを変更しない場合は空欄のまま保存できます。差し替える場合のみ新しいURLを入力してください。"
+      events_heading: "通知するイベント"
+      events_hint: "このプロジェクトで通知を受け取りたいイベントを選択してください。"
+      security_heading: "セキュリティ・運用上の注意"
+      security_encrypted: "Webhook URL はプロジェクトごとに暗号化して保存され、他のプロジェクトとは共有されません。"
+      security_secret: "Webhook URL を知っている人は誰でも対象チャンネルに投稿できるため、外部へ公開・共有しないでください。"
+    events:
+      post_created:
+        label: "新規下書き作成"
+        description: "新しい投稿の下書きが作成されたときに通知します。"
+      post_scheduled:
+        label: "予約投稿の設定・変更"
+        description: "投稿の予約日時が設定または変更されたときに通知します。"
+      post_published:
+        label: "X への投稿成功"
+        description: "即時投稿または予約投稿が X に公開されたときに通知します。"
+      post_failed:
+        label: "X への投稿失敗"
+        description: "X への投稿処理でエラーが発生したときに通知します。"
+      review_ng:
+        label: "レビュー NG"
+        description: "メンバーが投稿に NG レビューを付けたときに通知します。"
+      review_expired:
+        label: "レビュー時間切れ"
+        description: "NG レビューにより予約時刻の投稿が中止され時間切れになったときに通知します。"
+    notifications:
+      fields:
+        project: "プロジェクト"
+        post_title: "タイトル"
+        status: "ステータス"
+        scheduled_at: "予約日時"
+        x_url: "X 投稿URL"
+        actor: "操作ユーザー"
+        detail: "詳細"
+      test:
+        title: "[%{project}] チャット連携テスト通知"
+        body: "tewaketter からのテスト通知です。このメッセージが表示されていれば連携設定は正常に動作しています。"
+      post_created:
+        title: "[%{project}] 新しい下書きが作成されました"
+        body: "新しい下書きが登録されました。"
+      post_scheduled:
+        title: "[%{project}] 予約投稿が設定されました"
+        body: "予約投稿が登録されました。"
+      post_published:
+        title: "[%{project}] X に投稿されました"
+        body: "投稿の公開が完了しました。"
+      post_failed:
+        title: "[%{project}] X への投稿に失敗しました"
+        body: "投稿の公開に失敗しました。内容や連携状況を確認してください。"
+      review_ng:
+        title: "[%{project}] 投稿に NG レビューが付きました"
+        body: "メンバーにより NG レビューが登録されました。"
+      review_expired:
+        title: "[%{project}] レビュー NG のため予約投稿が時間切れになりました"
+        body: "NG レビューが残っていたため、予約時刻の自動投稿を中止しました。"
+    discord:
+      show:
+        title: "Discord連携設定 · %{project_name} · tewaketter"
+        heading: "Discord 連携設定"
+        description: "%{name} の投稿・レビュー状況をプロジェクト専用の Discord チャンネルへ自動通知するための設定画面です。"
+        unconfigured_hint: "まだ Discord Webhook URL が登録されていません。下のガイドを参照して Webhook URL を発行し、登録してください。"
+      guide:
+        heading: "連携に必要なもの・設定手順"
+        intro: "Discord の Incoming Webhook を利用するため、Bot の常駐や開発者アプリの作成は不要です。プロジェクトごとに管理者が Webhook URL を設定できます。"
+        requirements_heading: "事前に必要なもの"
+        req_server_channel: "通知を受け取りたい Discord サーバーとテキストチャンネル"
+        req_permission: "対象チャンネルでの「ウェブフックの管理（Manage Webhooks）」権限（サーバー管理者または該当ロール）"
+        req_webhook_url: "Discord で発行した Incoming Webhook URL（https://discord.com/api/webhooks/... 形式）"
+        steps_heading: "Webhook URL の取得・設定手順"
+        step_1: "Discord で通知先のテキストチャンネルを開き、チャンネル名右横の歯車アイコン（チャンネルの編集）をクリックします。"
+        step_2: "左メニューから「連携サービス」→「ウェブフック」を開きます。"
+        step_3: "「新しいウェブフック」（または「ウェブフックを作成」）をクリックし、名前（例: tewaketter）と通知先チャンネルを設定します。"
+        step_4: "「ウェブフックURLをコピー」をクリックして URL を取得します（スレッド宛てに送りたい場合は末尾に ?thread_id=スレッドID を付与できます）。"
+        step_5: "下のフォームの「Discord Webhook URL」欄に貼り付けて「設定を保存」を押し、「テスト通知を送信」でチャンネルに届くことを確認してください。"
+        security_revoke: "Webhook URL が漏洩した場合は、Discord のチャンネル設定「連携サービス → ウェブフック」から該当ウェブフックを削除し、新しく作り直してください。"
+      form:
+        heading: "Discord Webhook 設定"
+        webhook_url_label: "Discord Webhook URL"
+        webhook_url_placeholder: "https://discord.com/api/webhooks/123456789012345678/xxxxxxxxxxxxxxxx"
+        webhook_url_hint: "Discord のチャンネル設定からコピーした https://discord.com/api/webhooks/... の URL を入力してください。"
+      update:
+        success: "Discord 連携設定を保存しました。"
+      test:
+        not_configured: "先に Discord Webhook URL を設定・保存してください。"
+        success: "Discord へテスト通知を送信しました。"
+        failure: "Discord へのテスト通知の送信に失敗しました（%{detail}）。"
+      destroy:
+        confirm: "Discord 連携設定を削除して連携を解除しますか？"
+        success: "Discord 連携を解除しました。"

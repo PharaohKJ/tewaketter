@@ -3,7 +3,11 @@ class PublishPostJob < ApplicationJob
 
   retry_on XApi::RateLimitError, wait: :polynomially_longer, attempts: 3 do |job, error|
     post = job.arguments.first
-    post.mark_failed!(code: error.code, message: I18n.t("posts.publish.errors.rate_limited")) if post.is_a?(Post) && post.reload.posting?
+    if post.is_a?(Post) && post.reload.posting?
+      message = I18n.t("posts.publish.errors.rate_limited")
+      post.mark_failed!(code: error.code, message: message)
+      ChatNotifications::Notifier.notify(project: post.project, event: "post_failed", post: post, actor: post.publisher, detail: message)
+    end
   end
 
   def perform(post, scheduled_at: nil)
