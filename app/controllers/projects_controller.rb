@@ -21,7 +21,7 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    @posts = @project.posts.includes(:tags, :author).order(created_at: :desc)
+    @posts = @project.posts.includes(:tags, :author).with_attached_images.order(created_at: :desc)
     if params[:tag].present?
       @posts = @posts.joins(:tags).where(tags: { name: params[:tag] })
     end

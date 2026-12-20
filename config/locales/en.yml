@@ -162,7 +162,7 @@ en:
       role_participant: "Participant"
       you: " (You)"
       posts_heading: "Post List"
-      posts_subheading: "Manage scheduled posts, drafts, and publication status in a table"
+      posts_subheading: "Manage scheduled posts, drafts, and publication status with cards"
       create_draft_toggle: "Create Post"
       create_draft_heading: "Create Post"
       check_input_alert: "Please check your input:"
@@ -268,6 +268,8 @@ en:
       posted_at: "Published: %{time}"
       view_on_x: "View on X"
       details: "Details"
+      requires_review_badge: "Review gated"
+      images_count: "%{count} image(s)"
     show:
       title: "Post Details · tewaketter"
       body_heading: "Draft Body (SNS content)"

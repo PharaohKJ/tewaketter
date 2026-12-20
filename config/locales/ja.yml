@@ -162,7 +162,7 @@ ja:
       role_participant: "参加者"
       you: " (あなた)"
       posts_heading: "投稿一覧"
-      posts_subheading: "投稿予定・下書き・公開状況をテーブルで管理します"
+      posts_subheading: "投稿予定・下書き・公開状況をカードで管理します"
       create_draft_toggle: "投稿を作成"
       create_draft_heading: "投稿を作成"
       check_input_alert: "入力内容をご確認ください:"
@@ -268,6 +268,8 @@ ja:
       posted_at: "公開: %{time}"
       view_on_x: "Xで見る"
       details: "詳細"
+      requires_review_badge: "レビュー対象"
+      images_count: "画像 %{count}枚"
     show:
       title: "投稿詳細 · tewaketter"
       body_heading: "本文の下書き（SNS投稿内容）"

@@ -202,24 +202,10 @@
       </div>
     </div>
 
-    <!-- 投稿テーブル -->
+    <!-- 投稿カード一覧 -->
     <% if @posts.any? %>
-      <div class="overflow-x-auto rounded border border-gray-200 bg-white shadow-sm">
-        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
-          <thead class="bg-gray-50 text-xs font-semibold uppercase text-gray-500">
-            <tr>
-              <th scope="col" class="px-4 py-3"><%= t("projects.show.th_title_body") %></th>
-              <th scope="col" class="px-4 py-3"><%= t("projects.show.th_tags") %></th>
-              <th scope="col" class="px-4 py-3"><%= t("projects.show.th_status") %></th>
-              <th scope="col" class="px-4 py-3"><%= t("projects.show.th_schedule_publish") %></th>
-              <th scope="col" class="px-4 py-3"><%= t("projects.show.th_author") %></th>
-              <th scope="col" class="px-4 py-3 text-right"><%= t("projects.show.th_actions") %></th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-200">
-            <%= render partial: "posts/post", collection: @posts, as: :post %>
-          </tbody>
-        </table>
+      <div data-post-cards class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <%= render partial: "posts/post", collection: @posts, as: :post %>
       </div>
     <% else %>
       <div class="rounded border border-gray-200 bg-white p-8 text-center shadow-sm">
