@@ -196,8 +196,8 @@
       <div class="flex flex-wrap items-center gap-2 pt-1">
         <span class="font-bold text-gray-700"><%= t("projects.show.filter_status") %></span>
         <%= link_to t("projects.show.filter_all"), project_path(@project, tag: params[:tag]), class: "rounded px-2.5 py-1 #{params[:status].blank? ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" %>
-        <% Post.statuses.each_key do |st| %>
-          <%= link_to st, project_path(@project, status: st, tag: params[:tag]), class: "rounded px-2.5 py-1 #{params[:status] == st ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" %>
+        <% post_status_options.each do |label, st| %>
+          <%= link_to label, project_path(@project, status: st, tag: params[:tag]), class: "rounded px-2.5 py-1 #{params[:status] == st ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" %>
         <% end %>
       </div>
     </div>

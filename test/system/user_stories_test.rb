@@ -396,7 +396,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     )
 
     click_link "← #{project.name}"
-    assert_selector "#post_#{post.id}", text: "published"
+    assert_selector "#post_#{post.id}", text: "投稿済み"
     capture_step(
       slug: "project_after_publish",
       screen_name: "プロジェクト詳細（投稿済み反映）",
@@ -447,7 +447,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     assert_text "下書きを作成しました。"
     post = project.posts.order(:id).last
     assert post.scheduled?
-    assert_selector "#post_#{post.id}", text: "scheduled"
+    assert_selector "#post_#{post.id}", text: "予約中"
     capture_step(
       slug: "scheduled_in_list",
       screen_name: "プロジェクト詳細（予約投稿作成後）",
@@ -689,7 +689,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "「告知」タグを持つ2件のみが表示され、「Tips」のみの投稿は除外される" ]
     )
 
-    within("section") { click_link "published", match: :first }
+    within("section") { click_link "投稿済み", match: :first }
     assert_text published_notice.title
     assert_no_text draft_notice.title
     assert_link "✕ フィルターを解除"

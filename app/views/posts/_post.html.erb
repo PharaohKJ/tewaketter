@@ -20,17 +20,7 @@
     <% end %>
   </td>
   <td class="px-4 py-3 align-top whitespace-nowrap">
-    <% status_class = case post.status
-       when "draft" then "bg-gray-100 text-gray-700 border-gray-200"
-       when "scheduled" then "bg-yellow-50 text-yellow-800 border-yellow-200"
-       when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
-       when "published" then "bg-green-50 text-green-800 border-green-200"
-       when "failed" then "bg-red-50 text-red-800 border-red-200"
-       else "bg-gray-100 text-gray-700 border-gray-200"
-       end %>
-    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold <%= status_class %>">
-      <%= post.status %>
-    </span>
+    <%= post_status_badge(post.status) %>
   </td>
   <td class="px-4 py-3 align-top whitespace-nowrap text-xs text-gray-600">
     <% if post.scheduled_at %>

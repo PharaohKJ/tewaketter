@@ -377,7 +377,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
         assert_select "h3 a[href='#{project_post_path(@project, post_record)}']", text: "Feature Release"
         assert_select "p", text: /Launching today/
         assert_select "a", text: "release"
-        assert_select "span", text: /draft/
+        assert_select "span[data-post-status='draft']", text: "下書き"
         assert_select "a[href='#{project_post_path(@project, post_record)}']", text: "詳細"
       end
     end
