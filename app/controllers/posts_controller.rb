@@ -7,18 +7,26 @@ class PostsController < ApplicationController
     @post = @project.posts.new(author: current_user)
     if save_post
       enqueue_schedule if @post.scheduled?
+      ChatNotifications::Notifier.notify(
+        project: @project,
+        event: @post.scheduled? ? "post_scheduled" : "post_created",
+        post: @post,
+        actor: current_user
+      )
       redirect_to project_path(@project), notice: t("posts.create.success")
     else
-      @posts = @project.posts.includes(:tags, :author).order(created_at: :desc)
+      @posts = @project.posts.includes(:tags, :author, post_reviews: :user).with_attached_images.order(created_at: :desc)
       @memberships = @project.memberships.includes(:user).order(:created_at)
       @tags = @project.tags.order(:name)
       @invitation = @project.invitations.new
+      @message_style_presets = DraftMessageAssistant.style_presets
       render "projects/show", status: :unprocessable_entity
     end
   end
 
   def show
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
   end
 
   def update
@@ -27,14 +35,19 @@ class PostsController < ApplicationController
       save_post
     end
     if saved
-      enqueue_schedule if post_params[:creation_mode].present? && @post.scheduled?
+      if post_params[:creation_mode].present? && @post.scheduled?
+        enqueue_schedule
+        ChatNotifications::Notifier.notify(project: @project, event: "post_scheduled", post: @post, actor: current_user)
+      end
       redirect_to project_post_path(@project, @post), notice: t("posts.update.success")
     else
       @proofreadings = @post.proofreadings.order(created_at: :desc)
+      @message_style_presets = DraftMessageAssistant.style_presets
       render :show, status: :unprocessable_entity
     end
   rescue ActiveRecord::RecordInvalid
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
     @post.errors.add(:base, t("posts.errors.not_editable")) if @post.errors.empty?
     render :show, status: :unprocessable_entity
   end
@@ -66,9 +79,11 @@ class PostsController < ApplicationController
       @post.schedule!(at: post_params[:scheduled_at], by: current_user)
     end
     PublishPostJob.set(wait_until: @post.scheduled_at).perform_later(@post, scheduled_at: @post.scheduled_at)
+    ChatNotifications::Notifier.notify(project: @project, event: "post_scheduled", post: @post, actor: current_user)
     redirect_to project_post_path(@project, @post), notice: t("posts.schedule.success")
   rescue ActiveRecord::RecordInvalid => error
     @proofreadings = @post.proofreadings.order(created_at: :desc)
+    @message_style_presets = DraftMessageAssistant.style_presets
     flash.now[:alert] = error.record.errors.full_messages.to_sentence
     render :show, status: :unprocessable_entity
   end

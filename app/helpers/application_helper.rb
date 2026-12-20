@@ -11,19 +11,74 @@ module ApplicationHelper
     time.strftime("%Y-%m-%dT%H:%M")
   end
 
+  def message_assistant_form_data(project, default_tab: "generate")
+    {
+      controller: "image-selection message-assistant",
+      message_assistant_generate_url_value: generate_project_draft_assistant_path(project),
+      message_assistant_proofread_url_value: proofread_project_draft_assistant_path(project),
+      message_assistant_regenerate_url_value: regenerate_project_draft_assistant_path(project),
+      message_assistant_default_tab_value: default_tab,
+      message_assistant_configured_value: MessageApi.configured?,
+      message_assistant_i18n_value: {
+        generating: I18n.t("draft_assistant.status.generating"),
+        proofreading: I18n.t("draft_assistant.status.proofreading"),
+        regenerating: I18n.t("draft_assistant.status.regenerating"),
+        applied: I18n.t("draft_assistant.status.applied"),
+        notConfigured: I18n.t("draft_assistant.errors.not_configured"),
+        eventNameRequired: I18n.t("draft_assistant.errors.event_name_required"),
+        bulletPointsRequired: I18n.t("draft_assistant.errors.bullet_points_required"),
+        draftMessageRequired: I18n.t("draft_assistant.errors.draft_message_required"),
+        additionalInstructionRequired: I18n.t("draft_assistant.errors.additional_instruction_required"),
+        networkError: I18n.t("draft_assistant.errors.network_error"),
+        resultsHeading: I18n.t("draft_assistant.results.heading", total: "%{count}"),
+        proofreadHeading: I18n.t("draft_assistant.results.proofread_heading"),
+        optionLabel: I18n.t("draft_assistant.results.option_label", index: "%{index}"),
+        lengthBadge: I18n.t("draft_assistant.results.length_badge", length: "%{length}"),
+        applyAction: I18n.t("draft_assistant.actions.apply"),
+        warningsHeading: I18n.t("draft_assistant.results.warnings_heading"),
+        bulletsHeading: I18n.t("draft_assistant.results.bullets_heading"),
+        bulletReflected: I18n.t("draft_assistant.results.bullet_reflected"),
+        bulletNotReflected: I18n.t("draft_assistant.results.bullet_not_reflected"),
+        changesHeading: I18n.t("draft_assistant.results.changes_heading"),
+        noChanges: I18n.t("draft_assistant.results.no_changes"),
+        emptyText: I18n.t("draft_assistant.results.empty_text"),
+        regenerateToggle: I18n.t("draft_assistant.actions.regenerate_toggle"),
+        regenerateSubmit: I18n.t("draft_assistant.actions.regenerate_submit"),
+        regeneratePlaceholder: I18n.t("draft_assistant.fields.regenerate_instruction_placeholder")
+      }.to_json
+    }
+  end
+
+  DEFAULT_POST_STATUS_BADGE_CLASS = "bg-gray-100 text-gray-700 border-gray-200".freeze
+  POST_STATUS_BADGE_CLASSES = {
+    "draft" => "bg-gray-100 text-gray-700 border-gray-200",
+    "scheduled" => "bg-amber-50 text-amber-800 border-amber-300",
+    "posting" => "bg-blue-50 text-blue-800 border-blue-200 animate-pulse",
+    "published" => "bg-green-50 text-green-800 border-green-200",
+    "failed" => "bg-red-50 text-red-800 border-red-200",
+    "expired" => "bg-orange-50 text-orange-800 border-orange-300"
+  }.freeze
+
   def post_status_badge_class(status)
-    case status.to_s
-    when "draft" then "bg-gray-100 text-gray-700 border-gray-200"
-    when "scheduled" then "bg-amber-50 text-amber-800 border-amber-300"
-    when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
-    when "published" then "bg-green-50 text-green-800 border-green-200"
-    when "failed", "expired" then "bg-red-50 text-red-800 border-red-200"
-    else "bg-gray-100 text-gray-700 border-gray-200"
-    end
+    POST_STATUS_BADGE_CLASSES.fetch(status.to_s, DEFAULT_POST_STATUS_BADGE_CLASS)
   end
 
   def post_status_label(status)
     I18n.t("posts.statuses.#{status}", default: status.to_s)
+  end
+
+  def post_status_badge(status, extra_class: nil)
+    status_key = status.to_s
+    classes = [
+      "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+      post_status_badge_class(status_key),
+      extra_class
+    ].compact.join(" ")
+    content_tag(:span, post_status_label(status_key), class: classes, data: { post_status: status_key })
+  end
+
+  def post_status_options
+    Post.statuses.keys.map { |status| [ post_status_label(status), status ] }
   end
 
   def scheduled_delivery_relative_text(time, from_time = Time.current)

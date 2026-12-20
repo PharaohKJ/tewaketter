@@ -1,53 +1,103 @@
-<tr id="<%= dom_id(post) %>" class="hover:bg-gray-50 transition-colors">
-  <td class="px-4 py-3 align-top max-w-md">
-    <h3 class="font-bold text-gray-900">
-      <%= link_to post.title, project_post_path(post.project, post), class: "hover:text-blue-700 hover:underline" %>
-    </h3>
-    <p class="mt-1 text-xs text-gray-600 line-clamp-2 whitespace-pre-wrap"><%= post.body %></p>
-    <% if post.error_message.present? %>
-      <p class="mt-1 text-xs text-red-600"><%= post.error_message %></p>
-    <% end %>
-  </td>
-  <td class="px-4 py-3 align-top whitespace-nowrap">
+<article id="<%= dom_id(post) %>" data-post-card class="flex flex-col justify-between rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow">
+  <div class="space-y-3">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <%= post_status_badge(post.status) %>
+        <% if post.requires_review? %>
+          <span class="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-800">
+            <%= t("posts.post.requires_review_badge") %>
+          </span>
+        <% end %>
+      </div>
+      <div class="text-right text-xs text-gray-600">
+        <% if post.scheduled_at %>
+          <span class="font-medium text-yellow-900" title="<%= format_datetime_tag(post.scheduled_at, plain: true) %>"><%= t("posts.post.scheduled_at", time: format_relative_time(post.scheduled_at)) %></span>
+        <% elsif post.posted_at %>
+          <span class="font-medium text-green-900" title="<%= format_datetime_tag(post.posted_at, plain: true) %>"><%= t("posts.post.posted_at", time: format_relative_time(post.posted_at)) %></span>
+        <% end %>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="text-base font-bold text-gray-900 leading-snug">
+        <%= link_to post.title, project_post_path(post.project, post), class: "hover:text-blue-700 hover:underline" %>
+      </h3>
+      <p class="mt-1.5 text-sm text-gray-700 line-clamp-3 whitespace-pre-wrap"><%= post.body %></p>
+      <% if post.error_message.present? %>
+        <p class="mt-2 rounded border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs text-red-700"><%= post.error_message %></p>
+      <% end %>
+    </div>
+
     <% if post.tags.any? %>
-      <div class="flex flex-wrap gap-1">
+      <div class="flex flex-wrap gap-1.5">
         <% post.tags.each do |tag| %>
           <%= link_to tag.name, project_path(post.project, tag: tag.name, status: params[:status]), class: "rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-200" %>
         <% end %>
       </div>
-    <% else %>
-      <span class="text-xs text-gray-400">-</span>
     <% end %>
-  </td>
-  <td class="px-4 py-3 align-top whitespace-nowrap">
-    <% status_class = case post.status
-       when "draft" then "bg-gray-100 text-gray-700 border-gray-200"
-       when "scheduled" then "bg-yellow-50 text-yellow-800 border-yellow-200"
-       when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
-       when "published" then "bg-green-50 text-green-800 border-green-200"
-       when "failed" then "bg-red-50 text-red-800 border-red-200"
-       else "bg-gray-100 text-gray-700 border-gray-200"
-       end %>
-    <span class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold <%= status_class %>">
-      <%= post.status %>
-    </span>
-  </td>
-  <td class="px-4 py-3 align-top whitespace-nowrap text-xs text-gray-600">
-    <% if post.scheduled_at %>
-      <span class="font-medium text-yellow-900" title="<%= format_datetime_tag(post.scheduled_at, plain: true) %>"><%= t("posts.post.scheduled_at", time: format_relative_time(post.scheduled_at)) %></span>
-    <% elsif post.posted_at %>
-      <span class="font-medium text-green-900" title="<%= format_datetime_tag(post.posted_at, plain: true) %>"><%= t("posts.post.posted_at", time: format_relative_time(post.posted_at)) %></span>
-      <% if (post_url = post.safe_external_post_url) %>
-        <div><%= link_to t("posts.post.view_on_x"), post_url, target: "_blank", rel: "noopener noreferrer", class: "text-blue-700 hover:underline" %></div>
+
+    <% first_ng = post.first_ng_review %>
+    <% my_review = post.review_by(current_user) %>
+    <div data-post-review-panel class="rounded-md border border-gray-100 bg-gray-50 px-3 py-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <% if first_ng %>
+            <span data-first-ng-reviewer class="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700">
+              <%= t("posts.reviews.list_first_ng", name: first_ng.user.name.presence || first_ng.user.username) %>
+            </span>
+          <% else %>
+            <span data-no-ng class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
+              <%= t("posts.reviews.list_no_ng") %>
+            </span>
+          <% end %>
+
+          <% my_badge_class, my_label = if my_review&.ok?
+               [ "border-green-200 bg-green-50 text-green-800", t("posts.reviews.list_my_ok") ]
+             elsif my_review&.ng?
+               [ "border-red-200 bg-red-50 text-red-800", t("posts.reviews.list_my_ng") ]
+             else
+               [ "border-gray-200 bg-white text-gray-600", t("posts.reviews.list_my_none") ]
+             end %>
+          <span data-my-review="<%= my_review&.decision || 'none' %>" class="inline-flex items-center rounded-full border px-2 py-0.5 font-medium <%= my_badge_class %>">
+            <%= my_label %>
+          </span>
+        </div>
+
+        <% if post.reviewable? %>
+          <% review_params = { from: "project" } %>
+          <% review_params[:tag] = params[:tag] if params[:tag].present? %>
+          <% review_params[:status] = params[:status] if params[:status].present? %>
+          <div data-list-review-actions class="flex items-center gap-1.5">
+            <%= button_to "OK",
+                          project_post_review_path(post.project, post),
+                          method: :post,
+                          params: review_params.merge(decision: "ok"),
+                          aria: { pressed: my_review&.ok? || false },
+                          class: "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition #{my_review&.ok? ? 'bg-green-700 text-white shadow-sm' : 'border border-green-600 bg-white text-green-700 hover:bg-green-50'}" %>
+            <%= button_to "NG",
+                          project_post_review_path(post.project, post),
+                          method: :post,
+                          params: review_params.merge(decision: "ng"),
+                          aria: { pressed: my_review&.ng? || false },
+                          class: "cursor-pointer rounded px-2.5 py-1 text-xs font-semibold transition #{my_review&.ng? ? 'bg-red-700 text-white shadow-sm' : 'border border-red-600 bg-white text-red-700 hover:bg-red-50'}" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-600">
+    <div class="flex flex-wrap items-center gap-3">
+      <span>@<%= post.author.username %></span>
+      <% if post.images.attached? %>
+        <span class="rounded bg-gray-100 px-2 py-0.5 text-gray-700"><%= t("posts.post.images_count", count: post.images.size) %></span>
       <% end %>
-    <% else %>
-      <span class="text-gray-400">-</span>
-    <% end %>
-  </td>
-  <td class="px-4 py-3 align-top whitespace-nowrap text-xs text-gray-600">
-    @<%= post.author.username %>
-  </td>
-  <td class="px-4 py-3 align-top whitespace-nowrap text-right text-xs">
-    <%= link_to t("posts.post.details"), project_post_path(post.project, post), class: "font-semibold text-blue-700 hover:text-blue-900 hover:underline" %>
-  </td>
-</tr>
+    </div>
+    <div class="flex items-center gap-3">
+      <% if (post_url = post.safe_external_post_url) %>
+        <%= link_to t("posts.post.view_on_x"), post_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline" %>
+      <% end %>
+      <%= link_to t("posts.post.details"), project_post_path(post.project, post), class: "font-semibold text-blue-700 hover:text-blue-900 hover:underline" %>
+    </div>
+  </div>
+</article>

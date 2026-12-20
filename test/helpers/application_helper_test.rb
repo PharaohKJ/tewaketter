@@ -128,4 +128,50 @@ class ApplicationHelperTest < ActionView::TestCase
       end
     end
   end
+
+  test "post status definitions cover all Post statuses with centralized labels and distinct badges" do
+    assert_equal Post.statuses.keys, ApplicationHelper::POST_STATUS_BADGE_CLASSES.keys
+    assert_equal Post.statuses.keys.size, ApplicationHelper::POST_STATUS_BADGE_CLASSES.values.uniq.size
+
+    expected_ja = {
+      "draft" => "下書き",
+      "scheduled" => "予約中",
+      "posting" => "投稿中",
+      "published" => "投稿済み",
+      "failed" => "投稿失敗",
+      "expired" => "時間切れ"
+    }
+    expected_en = {
+      "draft" => "Draft",
+      "scheduled" => "Scheduled",
+      "posting" => "Publishing",
+      "published" => "Published",
+      "failed" => "Failed",
+      "expired" => "Expired"
+    }
+
+    I18n.with_locale(:ja) do
+      expected_ja.each do |status, label|
+        assert_equal label, post_status_label(status)
+        badge_html = post_status_badge(status)
+        assert_includes badge_html, %(data-post-status="#{status}")
+        assert_includes badge_html, post_status_badge_class(status)
+        assert_includes badge_html, ">#{label}</span>"
+      end
+      assert_equal expected_ja.map { |k, v| [ v, k ] }, post_status_options
+    end
+
+    I18n.with_locale(:en) do
+      expected_en.each do |status, label|
+        assert_equal label, post_status_label(status)
+        badge_html = post_status_badge(status)
+        assert_includes badge_html, %(data-post-status="#{status}")
+        assert_includes badge_html, ">#{label}</span>"
+      end
+      assert_equal expected_en.map { |k, v| [ v, k ] }, post_status_options
+    end
+
+    assert_equal ApplicationHelper::DEFAULT_POST_STATUS_BADGE_CLASS, post_status_badge_class("unknown")
+    assert_equal "unknown", post_status_label("unknown")
+  end
 end

@@ -8,6 +8,17 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   resources :projects, only: %i[index new create show edit update] do
     resource :social_account, only: :destroy, controller: "project_social_accounts"
+    resource :discord_setting, only: %i[show update destroy], controller: "project_discord_settings" do
+      post :test
+    end
+    resource :slack_setting, only: %i[show update destroy], controller: "project_slack_settings" do
+      post :test
+    end
+    resource :draft_assistant, only: [], controller: "draft_assistants" do
+      post :generate
+      post :proofread
+      post :regenerate
+    end
     resources :album_images, only: %i[index create edit update destroy]
     resources :posts, only: %i[create show update destroy] do
       resource :review, only: :create, controller: "post_reviews"

@@ -305,8 +305,8 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get project_path(@project)
     assert_response :success
-    assert_select "table", count: 1
-    assert_select "tbody tr", count: 3
+    assert_select "table", count: 0
+    assert_select "[data-post-cards] article[data-post-card]", count: 3
     assert_select "details summary", text: /投稿を作成/
     assert_select "a", text: "release"
     assert_select "a", text: "news"
@@ -314,22 +314,22 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get project_path(@project, tag: "release")
     assert_response :success
-    assert_select "tbody tr", count: 1
+    assert_select "[data-post-cards] article[data-post-card]", count: 1
     assert_select "h3", text: "Draft Announcement"
 
     get project_path(@project, status: "published")
     assert_response :success
-    assert_select "tbody tr", count: 1
+    assert_select "[data-post-cards] article[data-post-card]", count: 1
     assert_select "h3", text: "Published Note"
 
     get project_path(@project, tag: "news", status: "published")
     assert_response :success
-    assert_select "tbody tr", count: 1
+    assert_select "[data-post-cards] article[data-post-card]", count: 1
     assert_select "h3", text: "Published Note"
 
     get project_path(@project, tag: "release", status: "published")
     assert_response :success
-    assert_select "tbody tr", count: 0
+    assert_select "[data-post-cards] article[data-post-card]", count: 0
     assert_select "p", text: /該当する投稿はありません/
   end
 
@@ -365,19 +365,15 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       assert_select "input[name='post[tag_list]']"
     end
 
-    # Post table layout
-    assert_select "table" do
-      assert_select "thead th", text: /タイトル \/ 本文/
-      assert_select "thead th", text: /検索用タグ/
-      assert_select "thead th", text: /ステータス/
-      assert_select "thead th", text: /予定 \/ 公開日時/
-      assert_select "thead th", text: /作成者/
-      assert_select "thead th", text: /操作/
-      assert_select "tbody tr##{dom_id(post_record)}" do
+    # Post card layout
+    assert_select "table", count: 0
+    assert_select "[data-post-cards]" do
+      assert_select "article##{dom_id(post_record)}[data-post-card]" do
         assert_select "h3 a[href='#{project_post_path(@project, post_record)}']", text: "Feature Release"
         assert_select "p", text: /Launching today/
         assert_select "a", text: "release"
-        assert_select "span", text: /draft/
+        assert_select "span[data-post-status='draft']", text: "下書き"
+        assert_select "span", text: "@admin"
         assert_select "a[href='#{project_post_path(@project, post_record)}']", text: "詳細"
       end
     end
@@ -485,12 +481,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "a[href*='#{edit_project_path(@project)}']", text: "Edit Project Settings"
     assert_select "a[href*='#{new_project_invitation_path(@project)}']", text: "Invite Member"
     assert_select "details summary", text: /Create Post/
-    assert_select "thead th", text: /Title \/ Body/
-    assert_select "thead th", text: /Search Tags/
-    assert_select "thead th", text: /Status/
-    assert_select "thead th", text: /Scheduled \/ Published Date/
-    assert_select "thead th", text: /Author/
-    assert_select "thead th", text: /Actions/
+    assert_select "[data-post-cards] article[data-post-card]" do
+      assert_select "span[data-post-status='draft']", text: "Draft"
+      assert_select "a", text: "Details"
+    end
 
     # Switch back to Japanese
     get project_path(@project, locale: :ja)
@@ -528,10 +522,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       # Japanese locale (ja) - List screen shows relative time
       get project_path(@project, locale: :ja)
       assert_response :success
-      assert_select "tbody tr##{dom_id(scheduled_post)}" do
+      assert_select "article##{dom_id(scheduled_post)}" do
         assert_select "span[title='26/11/16(月) 16:00']", text: "予定: 4時間後"
       end
-      assert_select "tbody tr##{dom_id(published_post)}" do
+      assert_select "article##{dom_id(published_post)}" do
         assert_select "span[title='26/11/16(月) 10:00']", text: "公開: 2時間前"
       end
 
@@ -574,10 +568,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       # English locale (en)
       get project_path(@project, locale: :en)
       assert_response :success
-      assert_select "tbody tr##{dom_id(scheduled_post)}" do
+      assert_select "article##{dom_id(scheduled_post)}" do
         assert_select "span[title='26/11/16(月) 16:00']", text: "Scheduled: in 4 hours"
       end
-      assert_select "tbody tr##{dom_id(published_post)}" do
+      assert_select "article##{dom_id(published_post)}" do
         assert_select "span[title='26/11/16(月) 10:00']", text: "Published: 2 hours ago"
       end
 

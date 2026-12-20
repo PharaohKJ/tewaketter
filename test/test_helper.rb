@@ -16,11 +16,19 @@ module ActiveSupport
     setup do
       XApi::MockClient.instance.reset!
       XApi.client = nil
+      MessageApi::MockClient.instance.reset!
+      MessageApi.client = nil
+      ChatNotifications::MockClient.instance.reset!
+      ChatNotifications.client = nil
     end
 
     teardown do
       XApi::MockClient.instance.reset!
       XApi.client = nil
+      MessageApi::MockClient.instance.reset!
+      MessageApi.client = nil
+      ChatNotifications::MockClient.instance.reset!
+      ChatNotifications.client = nil
     end
   end
 end

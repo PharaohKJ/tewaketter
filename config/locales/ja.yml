@@ -37,7 +37,11 @@ ja:
       tag: "検索用タグ"
       post_version: "編集履歴"
       proofreading: "校正"
+      chat_integration: "チャット連携設定"
     attributes:
+      chat_integration:
+        webhook_url: "Webhook URL"
+        enabled: "通知の有効化"
       project:
         name: "プロジェクト名"
         summary: "概要"
@@ -91,6 +95,11 @@ ja:
           attributes:
             base:
               stale: "校正依頼後に本文が変更されています"
+        chat_integration:
+          attributes:
+            webhook_url:
+              invalid_discord_webhook: "は有効な Discord の Incoming Webhook URL（https://discord.com/api/webhooks/...）を入力してください"
+              invalid_slack_webhook: "は有効な Slack の Incoming Webhook URL（https://hooks.slack.com/services/...）を入力してください"
 
   layouts:
     application:
@@ -157,12 +166,14 @@ ja:
       admin_menu: "⚙️ 設定・管理"
       edit_project: "プロジェクト設定を編集"
       invite_member: "メンバーを招待"
+      discord_setting: "Discord連携設定"
+      slack_setting: "Slack連携設定"
       members_count: "メンバー (%{count}):"
       role_admin: "管理者"
       role_participant: "参加者"
       you: " (あなた)"
       posts_heading: "投稿一覧"
-      posts_subheading: "投稿予定・下書き・公開状況をテーブルで管理します"
+      posts_subheading: "投稿予定・下書き・公開状況をカードで管理します"
       create_draft_toggle: "投稿を作成"
       create_draft_heading: "投稿を作成"
       check_input_alert: "入力内容をご確認ください:"
@@ -225,6 +236,11 @@ ja:
       history_empty: "時間切れの履歴はありません。"
       scheduled_at: "予約日時"
       expired_at: "時間切れ"
+      list_first_ng: "NG: %{name}"
+      list_no_ng: "NGなし"
+      list_my_ok: "自分: OK"
+      list_my_ng: "自分: NG"
+      list_my_none: "自分: 未レビュー"
     images:
       too_many: "は4枚までです。"
       too_large: "は1枚あたり5MB以下にしてください。"
@@ -268,6 +284,8 @@ ja:
       posted_at: "公開: %{time}"
       view_on_x: "Xで見る"
       details: "詳細"
+      requires_review_badge: "レビュー対象"
+      images_count: "画像 %{count}枚"
     show:
       title: "投稿詳細 · tewaketter"
       body_heading: "本文の下書き（SNS投稿内容）"
@@ -284,9 +302,11 @@ ja:
       schedule_status_scheduled_badge: "予約中"
       schedule_status_unscheduled_badge: "未予約"
       schedule_status_failed_badge: "前回失敗"
+      schedule_status_expired_badge: "時間切れ"
       schedule_status_scheduled_summary_html: "予約日時: %{time}（JST）"
       schedule_status_unscheduled_message: "現在、予約投稿は設定されていません。下の「今すぐ投稿」または「予約投稿」から配信できます。"
       schedule_status_failed_message: "前回の投稿に失敗しました。内容や連携状況を確認し、再度「今すぐ投稿」または「予約投稿」を実行してください。"
+      schedule_status_expired_message: "NGレビューがあったため予約時刻に投稿されませんでした。内容を確認・修正して下書きへ戻すか、再度予約日時を設定してください。"
       schedule_relative_future: "%{relative}に配信予定"
       schedule_relative_imminent: "まもなく配信予定"
       schedule_relative_overdue: "予定時刻を過ぎています（%{relative}・配信待ち）"
@@ -401,3 +421,273 @@ ja:
 
   authentication:
     login_required: "続けるにはログインしてください。"
+
+  draft_assistant:
+    heading: "X用文章アシスタント（生成・校正）"
+    description: "Message Generator API を使って、X 向けの投稿文を告知情報や箇条書きから生成したり、入力中の下書きを校正したりできます。"
+    not_configured: "Message Generator API の接続先・トークンが未設定のため利用できません。"
+    tabs:
+      generate: "告知情報から生成"
+      from_bullets: "箇条書きから生成"
+      proofread: "下書きを校正"
+    fields:
+      event_name: "テーマ / イベント名"
+      event_name_placeholder: "例: 春の新機能リリースキャンペーン"
+      summary: "概要・伝えたい内容"
+      summary_placeholder: "告知したい内容やアピールポイントを入力してください"
+      url: "関連URL（任意）"
+      url_placeholder: "https://example.com"
+      event_details_toggle: "詳細情報（日時・場所・主催・対象者・任意）"
+      starts_at: "開始日時（JST）"
+      ends_at: "終了日時（JST）"
+      venue: "場所"
+      venue_placeholder: "例: オンライン / 本店"
+      organizer: "主催者"
+      organizer_placeholder: "例: 運営チーム"
+      audience: "対象者"
+      audience_placeholder: "例: 開発者、一般の方"
+      bullet_points: "伝えたい要点（1行に1項目・最大20件）"
+      bullet_points_placeholder: "3月20日から4月10日まで開催\n新機能を本日リリース\n初回登録は無料"
+      proofread_hint: "上の「本文の下書き」欄に入力中の文章を X 向けに校正します。必要に応じて校正水準や文体を選んで実行してください。"
+      proofread_level: "校正水準"
+      proofread_levels:
+        minimal: "最小限（誤字脱字・文法・表記ゆれのみ）"
+        standard: "標準（文体統一・文字数調整を含む）"
+        rewrite: "リライト（文の組み立てから書き直し）"
+      use_project_event_info: "プロジェクト情報（名前・概要・関連URL）との整合性もチェックする"
+      style_preset: "文体プリセット"
+      style_preset_default: "既定（APIのデフォルト）"
+      candidate_count: "生成する案の数"
+      candidate_count_option: "%{count}案"
+      style_instruction: "追加の文体指示（任意）"
+      style_instruction_placeholder: "例: 親しみやすく、最後に公式サイトへの誘導を入れて"
+      project_hashtags_hint: "プロジェクト設定のハッシュタグ: %{hashtags}"
+      advanced_style_toggle: "細かい文体パラメータを上書き（任意）"
+      tone: "トーン"
+      writing_style: "文体"
+      length: "長さ"
+      emoji_amount: "絵文字の量"
+      hashtag_count: "ハッシュタグ数"
+      output_language: "出力言語"
+      option_preset_default: "プリセットに従う"
+      tones:
+        friendly: "親しみやすい (friendly)"
+        formal: "かしこまった (formal)"
+        casual: "カジュアル (casual)"
+        enthusiastic: "熱量高め (enthusiastic)"
+      writing_styles:
+        polite: "です・ます調 (polite)"
+        plain: "だ・である調 (plain)"
+        conversational: "話し言葉 (conversational)"
+      lengths:
+        short: "短め (short)"
+        medium: "標準 (medium)"
+        long: "長め (long)"
+      emoji_amounts:
+        none: "なし (none)"
+        few: "少なめ (few)"
+        many: "多め (many)"
+      output_languages:
+        ja: "日本語 (ja)"
+        en: "英語 (en)"
+      regenerate_instruction_placeholder: "例: もう少しカジュアルにして、日付を先頭に入れて"
+    actions:
+      generate: "X用の文章を生成"
+      generate_from_bullets: "箇条書きから文章を生成"
+      proofread: "現在の下書きを校正"
+      apply: "本文に反映"
+      regenerate_toggle: "追加指示で作り直す"
+      regenerate_submit: "この案を作り直す"
+    status:
+      generating: "X用の文章を生成しています..."
+      proofreading: "下書きを校正しています..."
+      regenerating: "追加指示をもとに作り直しています..."
+      applied: "選択した文章を「本文の下書き」欄に反映しました。"
+    results:
+      heading: "生成結果（%{total}案）"
+      proofread_heading: "校正結果"
+      option_label: "案 %{index}"
+      length_badge: "X換算 %{length} / 280"
+      warnings_heading: "確認が必要な警告"
+      bullets_heading: "箇条書きの反映状況"
+      bullet_reflected: "反映済み"
+      bullet_not_reflected: "言い換え/未反映"
+      changes_heading: "校正の変更箇所"
+      no_changes: "修正箇所はありませんでした。"
+      empty_text: "（なし）"
+    errors:
+      not_configured: "Message Generator API が設定されていません。管理者にお問い合わせください。"
+      invalid_generation_mode: "生成モードの指定が正しくありません。"
+      event_name_required: "テーマ / イベント名を入力してください。"
+      ends_at_before_starts_at: "終了日時は開始日時以降を指定してください。"
+      invalid_datetime: "%{field}の日時形式が正しくありません。"
+      invalid_url: "関連URLは http:// または https:// で始まる有効なURLを入力してください。"
+      field_too_long: "%{field}は%{max}文字以内で入力してください。"
+      bullet_points_required: "箇条書きの要点を1件以上入力してください。"
+      too_many_bullet_points: "箇条書きは%{max}件以内で入力してください。"
+      bullet_point_too_long: "箇条書きの各項目は%{max}文字以内で入力してください。"
+      draft_message_required: "校正する文章を上の「本文の下書き」欄に入力してください。"
+      draft_message_too_long: "校正する文章は%{max}文字以内で入力してください。"
+      invalid_proofread_level: "校正水準の指定が正しくありません。"
+      job_id_required: "再生成元のジョブIDが見つかりません。もう一度生成を実行してください。"
+      additional_instruction_required: "作り直しの追加指示を入力してください。"
+      additional_instruction_too_long: "追加指示は%{max}文字以内で入力してください。"
+      style_instruction_too_long: "追加の文体指示は%{max}文字以内で入力してください。"
+      invalid_candidate_count: "案の数は1〜5の間で指定してください。"
+      invalid_style_option: "文体パラメータ（%{field}）の値が正しくありません。"
+      invalid_hashtag_count: "ハッシュタグ数は0以上の整数で指定してください。"
+      quota_exceeded_with_reset: "1日あたりの作成数の上限に達しました。%{reset_at} 以降にやり直してください。"
+      quota_exceeded: "1日あたりの作成数の上限に達しました。時間をおいてやり直してください。"
+      rate_limited: "リクエストが集中しています。少し待ってから再度お試しください。"
+      auth_failed: "Message Generator API の認証または権限の確認に失敗しました。設定を確認してください。"
+      length_limit_unmet: "Xの文字数またはハッシュタグ数の上限に収まる案を作成できませんでした。情報量や指示を調整してやり直してください。"
+      no_new_candidate: "既出の案と異なる新しい案を作成できませんでした。入力内容や指示を変えてやり直してください。"
+      unprocessable: "条件に合う文章を作成できませんでした（%{detail}）。"
+      invalid_request: "入力内容を確認してください（%{detail}）。"
+      request_too_large: "入力内容が長すぎます。概要や下書きを短くしてやり直してください。"
+      not_found: "対象の生成ジョブが見つかりませんでした。もう一度生成からやり直してください。"
+      conflict: "処理が競合しました（%{detail}）。もう一度お試しください。"
+      timeout: "API の応答がタイムアウトしました。少し待ってから再度お試しください。"
+      server_error: "Message Generator API との通信でエラーが発生しました。しばらく待ってから再度お試しください。"
+      network_error: "通信に失敗しました。ページを再読み込みするか、時間をおいて再度お試しください。"
+
+  chat_integrations:
+    common:
+      back_to_project: "← プロジェクトに戻る"
+      status_heading: "現在の連携状況"
+      status_enabled: "連携中（有効）"
+      status_paused: "連携中（一時停止）"
+      status_unconfigured: "未連携"
+      saved_webhook_label: "登録済み Webhook URL"
+      last_tested_at_html: "最終テスト送信: %{time}"
+      last_notified_at_html: "最終通知: %{time}"
+      last_error_heading: "直近の送信エラー"
+      send_test: "テスト通知を送信"
+      disconnect: "連携を解除"
+      save: "設定を保存"
+      enabled_label: "チャット通知を有効にする"
+      enabled_hint: "オフにすると Webhook URL を保持したまま通知だけを一時停止できます。"
+      webhook_url_update_hint: "既に設定済みです。URLを変更しない場合は空欄のまま保存できます。差し替える場合のみ新しいURLを入力してください。"
+      events_heading: "通知するイベント"
+      events_hint: "このプロジェクトで通知を受け取りたいイベントを選択してください。"
+      security_heading: "セキュリティ・運用上の注意"
+      security_encrypted: "Webhook URL はプロジェクトごとに暗号化して保存され、他のプロジェクトとは共有されません。"
+      security_secret: "Webhook URL を知っている人は誰でも対象チャンネルに投稿できるため、外部へ公開・共有しないでください。"
+    events:
+      post_created:
+        label: "新規下書き作成"
+        description: "新しい投稿の下書きが作成されたときに通知します。"
+      post_scheduled:
+        label: "予約投稿の設定・変更"
+        description: "投稿の予約日時が設定または変更されたときに通知します。"
+      post_published:
+        label: "X への投稿成功"
+        description: "即時投稿または予約投稿が X に公開されたときに通知します。"
+      post_failed:
+        label: "X への投稿失敗"
+        description: "X への投稿処理でエラーが発生したときに通知します。"
+      review_ng:
+        label: "レビュー NG"
+        description: "メンバーが投稿に NG レビューを付けたときに通知します。"
+      review_expired:
+        label: "レビュー時間切れ"
+        description: "NG レビューにより予約時刻の投稿が中止され時間切れになったときに通知します。"
+    notifications:
+      fields:
+        project: "プロジェクト"
+        post_title: "タイトル"
+        status: "ステータス"
+        scheduled_at: "予約日時"
+        x_url: "X 投稿URL"
+        actor: "操作ユーザー"
+        detail: "詳細"
+      test:
+        title: "[%{project}] チャット連携テスト通知"
+        body: "tewaketter からのテスト通知です。このメッセージが表示されていれば連携設定は正常に動作しています。"
+      post_created:
+        title: "[%{project}] 新しい下書きが作成されました"
+        body: "新しい下書きが登録されました。"
+      post_scheduled:
+        title: "[%{project}] 予約投稿が設定されました"
+        body: "予約投稿が登録されました。"
+      post_published:
+        title: "[%{project}] X に投稿されました"
+        body: "投稿の公開が完了しました。"
+      post_failed:
+        title: "[%{project}] X への投稿に失敗しました"
+        body: "投稿の公開に失敗しました。内容や連携状況を確認してください。"
+      review_ng:
+        title: "[%{project}] 投稿に NG レビューが付きました"
+        body: "メンバーにより NG レビューが登録されました。"
+      review_expired:
+        title: "[%{project}] レビュー NG のため予約投稿が時間切れになりました"
+        body: "NG レビューが残っていたため、予約時刻の自動投稿を中止しました。"
+    discord:
+      show:
+        title: "Discord連携設定 · %{project_name} · tewaketter"
+        heading: "Discord 連携設定"
+        description: "%{name} の投稿・レビュー状況をプロジェクト専用の Discord チャンネルへ自動通知するための設定画面です。"
+        unconfigured_hint: "まだ Discord Webhook URL が登録されていません。下のガイドを参照して Webhook URL を発行し、登録してください。"
+      guide:
+        heading: "連携に必要なもの・設定手順"
+        intro: "Discord の Incoming Webhook を利用するため、Bot の常駐や開発者アプリの作成は不要です。プロジェクトごとに管理者が Webhook URL を設定できます。"
+        requirements_heading: "事前に必要なもの"
+        req_server_channel: "通知を受け取りたい Discord サーバーとテキストチャンネル"
+        req_permission: "対象チャンネルでの「ウェブフックの管理（Manage Webhooks）」権限（サーバー管理者または該当ロール）"
+        req_webhook_url: "Discord で発行した Incoming Webhook URL（https://discord.com/api/webhooks/... 形式）"
+        steps_heading: "Webhook URL の取得・設定手順"
+        step_1: "Discord で通知先のテキストチャンネルを開き、チャンネル名右横の歯車アイコン（チャンネルの編集）をクリックします。"
+        step_2: "左メニューから「連携サービス」→「ウェブフック」を開きます。"
+        step_3: "「新しいウェブフック」（または「ウェブフックを作成」）をクリックし、名前（例: tewaketter）と通知先チャンネルを設定します。"
+        step_4: "「ウェブフックURLをコピー」をクリックして URL を取得します（スレッド宛てに送りたい場合は末尾に ?thread_id=スレッドID を付与できます）。"
+        step_5: "下のフォームの「Discord Webhook URL」欄に貼り付けて「設定を保存」を押し、「テスト通知を送信」でチャンネルに届くことを確認してください。"
+        security_revoke: "Webhook URL が漏洩した場合は、Discord のチャンネル設定「連携サービス → ウェブフック」から該当ウェブフックを削除し、新しく作り直してください。"
+      form:
+        heading: "Discord Webhook 設定"
+        webhook_url_label: "Discord Webhook URL"
+        webhook_url_placeholder: "https://discord.com/api/webhooks/123456789012345678/xxxxxxxxxxxxxxxx"
+        webhook_url_hint: "Discord のチャンネル設定からコピーした https://discord.com/api/webhooks/... の URL を入力してください。"
+      update:
+        success: "Discord 連携設定を保存しました。"
+      test:
+        not_configured: "先に Discord Webhook URL を設定・保存してください。"
+        success: "Discord へテスト通知を送信しました。"
+        failure: "Discord へのテスト通知の送信に失敗しました（%{detail}）。"
+      destroy:
+        confirm: "Discord 連携設定を削除して連携を解除しますか？"
+        success: "Discord 連携を解除しました。"
+    slack:
+      show:
+        title: "Slack連携設定 · %{project_name} · tewaketter"
+        heading: "Slack 連携設定"
+        description: "%{name} の投稿・レビュー状況をプロジェクト専用の Slack チャンネルへ自動通知するための設定画面です。"
+        unconfigured_hint: "まだ Slack Webhook URL が登録されていません。下のガイドを参照して Incoming Webhook URL を発行し、登録してください。"
+      guide:
+        heading: "連携に必要なもの・設定手順"
+        intro: "Slack の Incoming Webhooks を利用するため、常駐 Bot サーバーや複雑なイベント購読設定は不要です。プロジェクトごとに管理者が Webhook URL を設定できます。"
+        requirements_heading: "事前に必要なもの"
+        req_workspace_channel: "通知を受け取りたい Slack ワークスペースと通知先チャンネル（パブリック／プライベートいずれも可）"
+        req_permission: "Slack ワークスペースへのアプリ作成・インストール権限（制限があるワークスペースではワークスペース管理者の承認が必要）"
+        req_webhook_url: "Slack App の Incoming Webhooks で発行した Webhook URL（https://hooks.slack.com/services/... 形式）"
+        steps_heading: "Webhook URL の取得・設定手順"
+        step_1: "Slack API 管理画面（https://api.slack.com/apps）を開き、「Create New App」→「From scratch」を選択します。"
+        step_2: "アプリ名（例: tewaketter）と通知先の Slack ワークスペースを選択し、「Create App」をクリックします。"
+        step_3: "左メニューの「Features」→「Incoming Webhooks」を開き、「Activate Incoming Webhooks」を On に切り替えます。"
+        step_4: "ページ下部の「Add New Webhook to Workspace」（ワークスペースに追加）をクリックします。"
+        step_5: "通知を受け取りたいチャンネルを選択して「許可する（Allow）」をクリックします。"
+        step_6: "生成された Webhook URL（https://hooks.slack.com/services/...）をコピーし、下のフォームに貼り付けて「設定を保存」を押し、「テスト通知を送信」で届くことを確認してください。"
+        security_revoke: "Webhook URL が漏洩した場合は、Slack API 管理画面の「Incoming Webhooks」から該当の Webhook を削除（Remove）し、新しく作成し直してください。"
+      form:
+        heading: "Slack Webhook 設定"
+        webhook_url_label: "Slack Webhook URL"
+        webhook_url_placeholder: "https://hooks.slack.com/services/T.../B.../..."
+        webhook_url_hint: "Slack API 管理画面の Incoming Webhooks で発行した https://hooks.slack.com/services/... の URL を入力してください。"
+      update:
+        success: "Slack 連携設定を保存しました。"
+      test:
+        not_configured: "先に Slack Webhook URL を設定・保存してください。"
+        success: "Slack へテスト通知を送信しました。"
+        failure: "Slack へのテスト通知の送信に失敗しました（%{detail}）。"
+      destroy:
+        confirm: "Slack 連携設定を削除して連携を解除しますか？"
+        success: "Slack 連携を解除しました。"

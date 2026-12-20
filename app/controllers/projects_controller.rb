@@ -21,7 +21,7 @@ class ProjectsController < ApplicationController
   end
 
   def show
-    @posts = @project.posts.includes(:tags, :author).order(created_at: :desc)
+    @posts = @project.posts.includes(:tags, :author, post_reviews: :user).with_attached_images.order(created_at: :desc)
     if params[:tag].present?
       @posts = @posts.joins(:tags).where(tags: { name: params[:tag] })
     end
@@ -31,6 +31,7 @@ class ProjectsController < ApplicationController
     @post = @project.posts.new
     @memberships = @project.memberships.includes(:user).order(:created_at)
     @tags = @project.tags.order(:name)
+    @message_style_presets = DraftMessageAssistant.style_presets
   end
 
   def edit

@@ -8,7 +8,9 @@ class PostPublisher
   def call
     social_account = @post.project.social_account
     if social_account.nil?
-      @post.mark_failed!(code: "unlinked", message: I18n.t("posts.publish.errors.unlinked"))
+      message = I18n.t("posts.publish.errors.unlinked")
+      @post.mark_failed!(code: "unlinked", message: message)
+      notify_failure(message)
       return false
     end
 
@@ -18,21 +20,32 @@ class PostPublisher
       external_post_id: result.id,
       external_post_url: social_account.status_url(result.id)
     )
+    ChatNotifications::Notifier.notify(project: @post.project, event: "post_published", post: @post, actor: @post.publisher)
     true
   rescue XApi::RateLimitError => error
     raise if @raise_on_rate_limit
 
-    @post.mark_failed!(code: error.code, message: format_error_message(error))
+    message = format_error_message(error)
+    @post.mark_failed!(code: error.code, message: message)
+    notify_failure(message)
     false
   rescue XApi::Error => error
-    @post.mark_failed!(code: error.code, message: format_error_message(error))
+    message = format_error_message(error)
+    @post.mark_failed!(code: error.code, message: message)
+    notify_failure(message)
     false
   rescue ActiveStorage::FileNotFoundError
-    @post.mark_failed!(code: "invalid", message: I18n.t("posts.images.missing"))
+    message = I18n.t("posts.images.missing")
+    @post.mark_failed!(code: "invalid", message: message)
+    notify_failure(message)
     false
   end
 
   private
+
+  def notify_failure(detail)
+    ChatNotifications::Notifier.notify(project: @post.project, event: "post_failed", post: @post, actor: @post.publisher, detail: detail)
+  end
 
   def publish_with_token_refresh(social_account)
     access_token = social_account.fresh_access_token!(client: @client)
