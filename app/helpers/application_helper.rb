@@ -49,19 +49,36 @@ module ApplicationHelper
     }
   end
 
+  DEFAULT_POST_STATUS_BADGE_CLASS = "bg-gray-100 text-gray-700 border-gray-200".freeze
+  POST_STATUS_BADGE_CLASSES = {
+    "draft" => "bg-gray-100 text-gray-700 border-gray-200",
+    "scheduled" => "bg-amber-50 text-amber-800 border-amber-300",
+    "posting" => "bg-blue-50 text-blue-800 border-blue-200 animate-pulse",
+    "published" => "bg-green-50 text-green-800 border-green-200",
+    "failed" => "bg-red-50 text-red-800 border-red-200",
+    "expired" => "bg-orange-50 text-orange-800 border-orange-300"
+  }.freeze
+
   def post_status_badge_class(status)
-    case status.to_s
-    when "draft" then "bg-gray-100 text-gray-700 border-gray-200"
-    when "scheduled" then "bg-amber-50 text-amber-800 border-amber-300"
-    when "posting" then "bg-blue-50 text-blue-800 border-blue-200 animate-pulse"
-    when "published" then "bg-green-50 text-green-800 border-green-200"
-    when "failed", "expired" then "bg-red-50 text-red-800 border-red-200"
-    else "bg-gray-100 text-gray-700 border-gray-200"
-    end
+    POST_STATUS_BADGE_CLASSES.fetch(status.to_s, DEFAULT_POST_STATUS_BADGE_CLASS)
   end
 
   def post_status_label(status)
     I18n.t("posts.statuses.#{status}", default: status.to_s)
+  end
+
+  def post_status_badge(status, extra_class: nil)
+    status_key = status.to_s
+    classes = [
+      "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+      post_status_badge_class(status_key),
+      extra_class
+    ].compact.join(" ")
+    content_tag(:span, post_status_label(status_key), class: classes, data: { post_status: status_key })
+  end
+
+  def post_status_options
+    Post.statuses.keys.map { |status| [ post_status_label(status), status ] }
   end
 
   def scheduled_delivery_relative_text(time, from_time = Time.current)
