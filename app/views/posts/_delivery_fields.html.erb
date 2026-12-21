@@ -1,17 +1,117 @@
-<% selected_mode = params.dig(:post, :creation_mode).presence || (post.scheduled? ? (post.requires_review? ? "review_scheduled" : "scheduled") : "draft") %>
-<fieldset class="space-y-2">
-  <legend class="text-sm font-medium text-gray-700"><%= t("posts.delivery.label") %></legend>
-  <% %w[draft scheduled review_scheduled].each do |value| %>
-    <label class="flex items-center gap-2 text-sm text-gray-700">
-      <%= radio_button_tag "post[creation_mode]", value, selected_mode == value, id: "#{prefix}_post_creation_mode_#{value}" %>
-      <%= t("posts.delivery.#{value}") %>
-    </label>
-  <% end %>
-  <p class="text-xs text-gray-500"><%= t("posts.reviews.rule") %></p>
+<%
+  raw_mode = params.dig(:post, :creation_mode).presence
+  is_scheduled = raw_mode.present? ? %w[scheduled review_scheduled].include?(raw_mode) : post.scheduled?
+  review_checked =
+    if raw_mode == "review_scheduled"
+      true
+    elsif !params.dig(:post, :requires_review).nil?
+      ActiveModel::Type::Boolean.new.cast(params.dig(:post, :requires_review))
+    else
+      post.requires_review?
+    end
+  delivery_mode = is_scheduled ? "scheduled" : "draft"
+%>
+<fieldset
+  class="group/delivery space-y-3 rounded-lg border p-4 data-[delivery-mode=draft]:border-gray-200 data-[delivery-mode=draft]:bg-gray-50/70 data-[delivery-mode=scheduled]:border-blue-200 data-[delivery-mode=scheduled]:bg-blue-50/30"
+  data-controller="schedule-preset"
+  data-delivery-mode="<%= delivery_mode %>">
+  <legend class="sr-only"><%= t("posts.delivery.label") %></legend>
+  <%= hidden_field_tag "post[creation_mode]", delivery_mode, id: "#{prefix}_post_creation_mode", data: { schedule_preset_target: "modeInput" } %>
+
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span class="text-sm font-semibold text-gray-800"><%= t("posts.delivery.label") %></span>
+    <span
+      data-delivery-mode-badge="draft"
+      class="inline-flex items-center rounded-full border border-gray-300 bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700 group-data-[delivery-mode=scheduled]/delivery:hidden">
+      <%= t("posts.delivery.mode_draft_badge") %>
+    </span>
+    <span
+      data-delivery-mode-badge="scheduled"
+      class="inline-flex items-center rounded-full border border-blue-300 bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800 group-data-[delivery-mode=draft]/delivery:hidden">
+      <%= t("posts.delivery.mode_scheduled_badge") %>
+    </span>
+  </div>
+
+  <div
+    data-scheduled-at-section
+    class="rounded-lg border p-3.5 group-data-[delivery-mode=draft]/delivery:border-dashed group-data-[delivery-mode=draft]/delivery:border-gray-300 group-data-[delivery-mode=draft]/delivery:bg-gray-100/80 group-data-[delivery-mode=scheduled]/delivery:border-blue-300 group-data-[delivery-mode=scheduled]/delivery:bg-white group-data-[delivery-mode=scheduled]/delivery:shadow-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <%= form.label :scheduled_at, t("posts.delivery.scheduled_at"), for: "#{prefix}_post_scheduled_at", class: "block text-sm font-medium group-data-[delivery-mode=draft]/delivery:text-gray-400 group-data-[delivery-mode=scheduled]/delivery:text-gray-800" %>
+        <span
+          data-schedule-state-badge="disabled"
+          class="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600 group-data-[delivery-mode=scheduled]/delivery:hidden">
+          <%= t("posts.delivery.state_disabled") %>
+        </span>
+        <span
+          data-schedule-state-badge="enabled"
+          class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 group-data-[delivery-mode=draft]/delivery:hidden">
+          <%= t("posts.delivery.state_enabled") %>
+        </span>
+      </div>
+      <button
+        type="button"
+        class="cursor-pointer rounded border border-blue-300 bg-white px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50 group-data-[delivery-mode=scheduled]/delivery:hidden"
+        data-action="schedule-preset#enableSchedule"
+        data-enable-schedule-button>
+        <%= t("posts.delivery.enable_schedule") %>
+      </button>
+    </div>
+
+    <%= form.datetime_local_field :scheduled_at,
+                                  id: "#{prefix}_post_scheduled_at",
+                                  disabled: !is_scheduled,
+                                  class: "mt-2 block w-full max-w-xs rounded border p-2 text-sm group-data-[delivery-mode=draft]/delivery:cursor-not-allowed group-data-[delivery-mode=draft]/delivery:border-dashed group-data-[delivery-mode=draft]/delivery:border-gray-300 group-data-[delivery-mode=draft]/delivery:bg-gray-200/70 group-data-[delivery-mode=draft]/delivery:text-gray-400 group-data-[delivery-mode=draft]/delivery:opacity-70 group-data-[delivery-mode=scheduled]/delivery:border-blue-400 group-data-[delivery-mode=scheduled]/delivery:bg-white group-data-[delivery-mode=scheduled]/delivery:text-gray-900 group-data-[delivery-mode=scheduled]/delivery:focus:border-blue-500 group-data-[delivery-mode=scheduled]/delivery:focus:ring-1 group-data-[delivery-mode=scheduled]/delivery:focus:ring-blue-500",
+                                  data: {
+                                    schedule_preset_target: "input",
+                                    action: "input->schedule-preset#inputChanged change->schedule-preset#inputChanged"
+                                  } %>
+
+    <p class="mt-1.5 text-xs text-gray-500 group-data-[delivery-mode=scheduled]/delivery:hidden">
+      <%= t("posts.delivery.scheduled_at_disabled_hint") %>
+    </p>
+    <p class="mt-1.5 text-xs text-blue-700 group-data-[delivery-mode=draft]/delivery:hidden">
+      <%= t("posts.delivery.scheduled_at_enabled_hint") %>
+    </p>
+
+    <div class="mt-2">
+      <%= render "posts/schedule_presets", include_no_schedule: true, scheduled: is_scheduled %>
+    </div>
+  </div>
+
+  <div
+    data-review-option-section
+    class="rounded-lg border p-3.5 group-data-[delivery-mode=draft]/delivery:border-dashed group-data-[delivery-mode=draft]/delivery:border-gray-300 group-data-[delivery-mode=draft]/delivery:bg-gray-100/80 group-data-[delivery-mode=draft]/delivery:opacity-75 group-data-[delivery-mode=scheduled]/delivery:border-indigo-200 group-data-[delivery-mode=scheduled]/delivery:bg-white group-data-[delivery-mode=scheduled]/delivery:shadow-xs">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <%= hidden_field_tag "post[requires_review]", "0", id: nil, disabled: !is_scheduled, data: { schedule_preset_target: "reviewHidden" } %>
+      <label
+        for="<%= prefix %>_post_requires_review"
+        class="flex items-start gap-2.5 text-sm group-data-[delivery-mode=draft]/delivery:cursor-not-allowed group-data-[delivery-mode=draft]/delivery:text-gray-400 group-data-[delivery-mode=scheduled]/delivery:cursor-pointer group-data-[delivery-mode=scheduled]/delivery:font-medium group-data-[delivery-mode=scheduled]/delivery:text-gray-900">
+        <%= check_box_tag "post[requires_review]",
+                          "1",
+                          review_checked,
+                          id: "#{prefix}_post_requires_review",
+                          disabled: !is_scheduled,
+                          class: "mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50",
+                          data: { schedule_preset_target: "reviewCheckbox" } %>
+        <span><%= t("posts.delivery.review_scheduled") %></span>
+      </label>
+      <span
+        data-review-state-badge="disabled"
+        class="inline-flex items-center rounded-full bg-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600 group-data-[delivery-mode=scheduled]/delivery:hidden">
+        <%= t("posts.delivery.state_disabled") %>
+      </span>
+      <span
+        data-review-state-badge="enabled"
+        class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 group-data-[delivery-mode=draft]/delivery:hidden">
+        <%= t("posts.delivery.state_enabled") %>
+      </span>
+    </div>
+    <p class="mt-1.5 pl-6 text-xs text-gray-400 group-data-[delivery-mode=scheduled]/delivery:hidden">
+      <%= t("posts.delivery.review_disabled_hint") %>
+    </p>
+    <p class="mt-1.5 pl-6 text-xs text-gray-600 group-data-[delivery-mode=draft]/delivery:hidden">
+      <%= t("posts.reviews.rule") %>
+    </p>
+  </div>
 </fieldset>
-<div data-controller="schedule-preset">
-  <%= form.label :scheduled_at, t("posts.delivery.scheduled_at"), for: "#{prefix}_post_scheduled_at", class: "block text-sm font-medium text-gray-700" %>
-  <%= form.datetime_local_field :scheduled_at, id: "#{prefix}_post_scheduled_at", class: "mt-1 block rounded border bg-white p-2", data: { schedule_preset_target: "input" } %>
-  <%= render "posts/schedule_presets" %>
-  <p class="mt-1 text-xs text-gray-500"><%= t("posts.delivery.hint") %></p>
-</div>

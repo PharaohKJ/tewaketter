@@ -355,9 +355,11 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "[data-draft-composer] details summary", text: /投稿を作成/
     assert_select "[data-draft-composer]" do
       assert_select "input[type='submit'][value='投稿を作成']"
-      assert_select "input[name='post[creation_mode]'][value='draft']"
-      assert_select "input[name='post[creation_mode]'][value='scheduled']"
-      assert_select "input[name='post[creation_mode]'][value='review_scheduled']"
+      assert_select "input[type='hidden'][name='post[creation_mode]'][value='draft']"
+      assert_select "button[data-preset='no_schedule'][aria-pressed='true']", text: "予約せず保存"
+      assert_select "input[type='datetime-local'][name='post[scheduled_at]'][disabled]"
+      assert_select "input[type='checkbox'][name='post[requires_review]'][disabled]"
+      assert_select "label", text: /時間がきたとき、レビューOKなら投稿/
       assert_select "label", text: /検索用タグ/
       assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
       assert_select "input[name='post[title]']"

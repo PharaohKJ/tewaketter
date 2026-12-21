@@ -1,6 +1,24 @@
-<div class="mt-2 flex flex-wrap gap-2">
+<% include_no_schedule = local_assigns.fetch(:include_no_schedule, false) %>
+<% scheduled = local_assigns.fetch(:scheduled, true) %>
+<div class="mt-2 flex flex-wrap items-center gap-2">
+  <% if include_no_schedule %>
+    <button
+      type="button"
+      class="inline-flex cursor-pointer items-center gap-1.5 rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 aria-pressed:border-slate-700 aria-pressed:bg-slate-800 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-xs aria-pressed:hover:bg-slate-700"
+      data-action="schedule-preset#selectDraft"
+      data-schedule-preset-target="draftButton"
+      data-preset="no_schedule"
+      aria-pressed="<%= !scheduled %>"><%= t("posts.delivery.no_schedule") %></button>
+    <span aria-hidden="true" class="hidden h-5 w-px bg-gray-300 sm:inline-block"></span>
+  <% end %>
   <% %w[one_hour one_day three_days today_20 tomorrow_10 tomorrow_20].each do |preset| %>
-    <button type="button" class="cursor-pointer rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100" data-action="schedule-preset#apply" data-preset="<%= preset %>"><%= t("posts.schedule_presets.#{preset}") %></button>
+    <button
+      type="button"
+      class="cursor-pointer rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-xs aria-pressed:hover:bg-blue-700"
+      data-action="schedule-preset#apply"
+      data-schedule-preset-target="presetButton"
+      data-preset="<%= preset %>"
+      aria-pressed="false"><%= t("posts.schedule_presets.#{preset}") %></button>
   <% end %>
 </div>
 <p class="mt-1 text-xs text-gray-500"><%= t("posts.schedule_presets.hint") %></p>

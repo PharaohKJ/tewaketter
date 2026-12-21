@@ -259,9 +259,18 @@ en:
     delivery:
       label: "Save option"
       draft: "Save as draft"
+      no_schedule: "Save without scheduling"
       scheduled: "Publish at a specified time"
       review_scheduled: "Publish at the specified time if reviews are OK"
+      mode_draft_badge: "Draft only (not scheduled)"
+      mode_scheduled_badge: "Scheduled post"
+      state_enabled: "Active"
+      state_disabled: "Disabled"
+      enable_schedule: "Set custom time"
       scheduled_at: "Scheduled time (JST)"
+      scheduled_at_enabled_hint: "The post will be published automatically at the specified time (JST)."
+      scheduled_at_disabled_hint: "Scheduled time is disabled because \"Save without scheduling\" is selected. Choose a time button or click \"Set custom time\" to enable it."
+      review_disabled_hint: "Disabled because \"Save without scheduling\" is selected. Set a scheduled time to enable this option."
       hint: "Enter a time when scheduling a post."
       submit: "Create post"
     schedule_presets:
