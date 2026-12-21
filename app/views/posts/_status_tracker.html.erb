@@ -1,0 +1,38 @@
+<% container_classes = [
+     compact ? "rounded-md border border-gray-100 bg-gray-50/70 px-2 py-2.5" : "rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-3.5 sm:px-5",
+     extra_class
+   ].compact.join(" ") %>
+<% node_size_class = compact ? "h-7 w-7" : "h-10 w-10" %>
+<% icon_size_class = compact ? "h-3.5 w-3.5" : "h-5 w-5" %>
+<% connector_top_class = compact ? "top-3.5" : "top-5" %>
+<% label_size_class = compact ? "mt-1.5 text-[11px] leading-tight" : "mt-2 text-xs leading-tight" %>
+
+<nav aria-label="<%= t("posts.status_tracker.aria_label") %>"
+     data-post-status-tracker="<%= status %>"
+     data-tracker-compact="<%= compact %>"
+     class="<%= container_classes %>">
+  <ol class="grid grid-cols-4 items-start">
+    <% steps.each do |step| %>
+      <li data-tracker-step="<%= step[:status] %>"
+          data-tracker-state="<%= step[:state] %>"
+          title="<%= step[:tooltip] %>"
+          <% if step[:current] %>aria-current="step"<% end %>
+          class="relative flex min-w-0 flex-col items-center px-1 text-center">
+        <% if step[:connector_before_class] %>
+          <span aria-hidden="true" class="pointer-events-none absolute left-0 right-1/2 <%= connector_top_class %> h-0.5 -translate-y-1/2 <%= step[:connector_before_class] %>"></span>
+        <% end %>
+        <% if step[:connector_after_class] %>
+          <span aria-hidden="true" class="pointer-events-none absolute left-1/2 right-0 <%= connector_top_class %> h-0.5 -translate-y-1/2 <%= step[:connector_after_class] %>"></span>
+        <% end %>
+
+        <span class="relative z-10 flex <%= node_size_class %> shrink-0 items-center justify-center rounded-full transition-colors <%= step[:node_class] %>">
+          <%= post_status_icon(step[:status], animated: step[:animated], variant: :node, extra_class: "#{icon_size_class} shrink-0") %>
+        </span>
+
+        <span data-tracker-label class="<%= label_size_class %> <%= step[:label_class] %>">
+          <%= step[:label] %>
+        </span>
+      </li>
+    <% end %>
+  </ol>
+</nav>

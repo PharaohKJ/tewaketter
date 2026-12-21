@@ -30,8 +30,19 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     assert_response :success
     expected_ja.each do |status, label|
       post_record = posts.fetch(status)
-      assert_select "##{dom_id(post_record)} [data-post-status='#{status}']", text: label
-      assert_select "a[href='#{project_path(@project, status: status)}']", text: label
+      assert_select "##{dom_id(post_record)} [data-post-status='#{status}']", text: label do
+        assert_select "svg[aria-hidden='true'][data-status-icon]", count: 1
+      end
+      assert_select "##{dom_id(post_record)} [data-post-status-tracker='#{status}'][data-tracker-compact='true']" do
+        assert_select "li[data-tracker-step]", count: 4
+        assert_select "li[data-tracker-step='#{status}'][aria-current='step']", count: 1 do
+          assert_select "[data-tracker-label]", text: label
+          assert_select "svg[aria-hidden='true'][data-status-icon]", count: 1
+        end
+      end
+      assert_select "a[href='#{project_path(@project, status: status)}']", text: label do
+        assert_select "svg[aria-hidden='true'][data-status-icon]", count: 1
+      end
     end
 
     expected_en = {
@@ -48,6 +59,9 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     expected_en.each do |status, label|
       post_record = posts.fetch(status)
       assert_select "##{dom_id(post_record)} [data-post-status='#{status}']", text: label
+      assert_select "##{dom_id(post_record)} [data-post-status-tracker='#{status}'][data-tracker-compact='true']" do
+        assert_select "li[data-tracker-step='#{status}'][aria-current='step'] [data-tracker-label]", text: label
+      end
     end
   end
 
@@ -61,6 +75,15 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
       expired: @project.posts.create!(author: @user, title: "Expired Detail", body: "Body", status: :expired)
     }
 
+    expected_states = {
+      draft: %w[current upcoming upcoming upcoming],
+      scheduled: %w[completed current upcoming upcoming],
+      posting: %w[completed completed current upcoming],
+      published: %w[completed completed completed current],
+      failed: %w[completed completed error upcoming],
+      expired: %w[completed warning upcoming upcoming]
+    }
+
     {
       ja: { draft: "下書き", scheduled: "予約中", posting: "投稿中", published: "投稿済み", failed: "投稿失敗", expired: "時間切れ" },
       en: { draft: "Draft", scheduled: "Scheduled", posting: "Publishing", published: "Published", failed: "Failed", expired: "Expired" }
@@ -69,7 +92,18 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
         post_record = posts.fetch(status)
         get project_post_path(@project, post_record, locale: locale)
         assert_response :success
-        assert_select "span[data-post-status='#{status}']", text: label
+        assert_select "span[data-post-status='#{status}']", text: label do
+          assert_select "svg[aria-hidden='true'][data-status-icon]", count: 1
+        end
+        assert_select "[data-post-status-tracker='#{status}'][data-tracker-compact='false']" do
+          assert_select "li[data-tracker-step]", count: 4
+          assert_select "li[data-tracker-step='#{status}'][aria-current='step']", count: 1 do
+            assert_select "[data-tracker-label]", text: label
+            assert_select "svg[aria-hidden='true'][data-status-icon]", count: 1
+          end
+          rendered_states = css_select("li[data-tracker-step]").map { |node| node["data-tracker-state"] }
+          assert_equal expected_states.fetch(status), rendered_states
+        end
         expected_status_text = locale == :ja ? /状態: #{Regexp.escape(label)}/ : /Status: #{Regexp.escape(label)}/
         assert_select "p", text: expected_status_text
         if status == :expired
@@ -92,23 +126,28 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
 
     get project_post_path(@project, post_record, locale: :ja)
     assert_select "span[data-post-status='draft']", text: "下書き"
+    assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
 
     scheduled_at = 2.hours.from_now.change(sec: 0)
     patch schedule_project_post_path(@project, post_record, locale: :ja), params: { post: { scheduled_at: scheduled_at.strftime("%Y-%m-%dT%H:%M") } }
     follow_redirect!
     assert_select "span[data-post-status='scheduled']", text: "予約中"
+    assert_select "[data-post-status-tracker='scheduled'] li[data-tracker-step='scheduled'][aria-current='step']"
 
     delete schedule_project_post_path(@project, post_record, locale: :ja)
     follow_redirect!
     assert_select "span[data-post-status='draft']", text: "下書き"
+    assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
 
     post_record.reload.update!(status: :failed, error_code: "invalid", error_message: "Bad text")
     get project_post_path(@project, post_record, locale: :ja)
     assert_select "span[data-post-status='failed']", text: "投稿失敗"
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='failed'][data-tracker-state='error'][aria-current='step']"
 
     patch project_post_path(@project, post_record, locale: :ja), params: { post: { title: "Transition Post", body: "Fixed body" } }
     follow_redirect!
     assert_select "span[data-post-status='draft']", text: "下書き"
+    assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
 
     review_time = 1.hour.from_now.change(sec: 0)
     post_record.reload.update!(status: :scheduled, scheduled_at: review_time, requires_review: true)
@@ -118,13 +157,32 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     end
     get project_post_path(@project, post_record, locale: :ja)
     assert_select "span[data-post-status='expired']", text: "時間切れ"
+    assert_select "[data-post-status-tracker='expired'] li[data-tracker-step='expired'][data-tracker-state='warning'][aria-current='step']"
 
     patch project_post_path(@project, post_record, locale: :ja), params: { post: { title: "Transition Post", body: "Ready to publish", creation_mode: "draft" } }
     follow_redirect!
     assert_select "span[data-post-status='draft']", text: "下書き"
+    assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
 
     post publish_project_post_path(@project, post_record, locale: :ja)
     follow_redirect!
     assert_select "span[data-post-status='published']", text: "投稿済み"
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='published'][aria-current='step']"
+  end
+
+  test "post detail tracker keeps persisted status when edit validation fails" do
+    post_record = @project.posts.create!(author: @user, title: "Draft Post", body: "Body")
+
+    patch project_post_path(@project, post_record, locale: :ja), params: {
+      post: {
+        title: "Draft Post",
+        body: "Body",
+        creation_mode: "scheduled",
+        scheduled_at: 1.hour.ago.strftime("%Y-%m-%dT%H:%M")
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "span[data-post-status='draft']", text: "下書き"
+    assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
   end
 end

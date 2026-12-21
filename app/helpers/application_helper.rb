@@ -59,6 +59,42 @@ module ApplicationHelper
     "expired" => "bg-orange-50 text-orange-800 border-orange-300"
   }.freeze
 
+  POST_STATUS_ICON_NAMES = {
+    "draft" => "pencil",
+    "scheduled" => "clock",
+    "posting" => "paper_airplane",
+    "published" => "check_circle",
+    "failed" => "exclamation_triangle",
+    "expired" => "hourglass"
+  }.freeze
+
+  POST_STATUS_TRACKER_CONNECTOR_CLASSES = {
+    upcoming: "bg-gray-200",
+    emerald: "bg-emerald-500",
+    amber: "bg-amber-400",
+    orange: "bg-orange-400",
+    blue: "bg-blue-500",
+    red: "bg-red-400"
+  }.freeze
+
+  POST_STATUS_TRACKER_ACTIVE_NODE_CLASSES = {
+    "draft" => "border-2 border-slate-700 bg-slate-700 text-white ring-4 ring-slate-200",
+    "scheduled" => "border-2 border-amber-500 bg-amber-500 text-white ring-4 ring-amber-100",
+    "posting" => "border-2 border-blue-600 bg-blue-600 text-white ring-4 ring-blue-100",
+    "published" => "border-2 border-emerald-600 bg-emerald-600 text-white ring-4 ring-emerald-100",
+    "failed" => "border-2 border-red-600 bg-red-600 text-white ring-4 ring-red-100",
+    "expired" => "border-2 border-orange-500 bg-orange-500 text-white ring-4 ring-orange-100"
+  }.freeze
+
+  POST_STATUS_TRACKER_ACTIVE_LABEL_CLASSES = {
+    "draft" => "font-bold text-slate-900",
+    "scheduled" => "font-bold text-amber-900",
+    "posting" => "font-bold text-blue-800",
+    "published" => "font-bold text-emerald-800",
+    "failed" => "font-bold text-red-800",
+    "expired" => "font-bold text-orange-800"
+  }.freeze
+
   def post_status_badge_class(status)
     POST_STATUS_BADGE_CLASSES.fetch(status.to_s, DEFAULT_POST_STATUS_BADGE_CLASS)
   end
@@ -67,14 +103,115 @@ module ApplicationHelper
     I18n.t("posts.statuses.#{status}", default: status.to_s)
   end
 
+  def post_status_icon(status, animated: false, variant: :badge, extra_class: nil)
+    status_key = status.to_s
+    icon_name =
+      if status_key == "posting" && animated
+        "spinner"
+      elsif status_key == "published" && variant == :node
+        "check"
+      else
+        POST_STATUS_ICON_NAMES.fetch(status_key, "circle_dot")
+      end
+
+    classes = [ extra_class, (icon_name == "spinner" ? "motion-safe:animate-spin" : nil) ].compact.join(" ")
+    tag.svg(
+      post_status_icon_paths(icon_name),
+      xmlns: "http://www.w3.org/2000/svg",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      aria: { hidden: true },
+      data: { status_icon: icon_name },
+      class: classes.presence
+    )
+  end
+
   def post_status_badge(status, extra_class: nil)
     status_key = status.to_s
     classes = [
-      "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
       post_status_badge_class(status_key),
       extra_class
     ].compact.join(" ")
-    content_tag(:span, post_status_label(status_key), class: classes, data: { post_status: status_key })
+    icon = post_status_icon(status_key, animated: status_key == "posting", variant: :badge, extra_class: "h-3.5 w-3.5 shrink-0")
+    content_tag(:span, safe_join([ icon, post_status_label(status_key) ]), class: classes, data: { post_status: status_key })
+  end
+
+  def post_status_tracker_steps(status)
+    status_key = status.to_s
+    step_specs, connector_tones =
+      case status_key
+      when "draft"
+        [
+          [ [ "draft", :current ], [ "scheduled", :upcoming ], [ "posting", :upcoming ], [ "published", :upcoming ] ],
+          %i[upcoming upcoming upcoming]
+        ]
+      when "scheduled"
+        [
+          [ [ "draft", :completed ], [ "scheduled", :current ], [ "posting", :upcoming ], [ "published", :upcoming ] ],
+          %i[amber upcoming upcoming]
+        ]
+      when "expired"
+        [
+          [ [ "draft", :completed ], [ "expired", :warning ], [ "posting", :upcoming ], [ "published", :upcoming ] ],
+          %i[orange upcoming upcoming]
+        ]
+      when "posting"
+        [
+          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :current ], [ "published", :upcoming ] ],
+          %i[emerald blue upcoming]
+        ]
+      when "failed"
+        [
+          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "failed", :error ], [ "published", :upcoming ] ],
+          %i[emerald red upcoming]
+        ]
+      when "published"
+        [
+          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :completed ], [ "published", :current ] ],
+          %i[emerald emerald emerald]
+        ]
+      else
+        [
+          [ [ "draft", :upcoming ], [ "scheduled", :upcoming ], [ "posting", :upcoming ], [ "published", :upcoming ] ],
+          %i[upcoming upcoming upcoming]
+        ]
+      end
+
+    step_specs.each_with_index.map do |(step_status, state), index|
+      label = post_status_label(step_status)
+      state_label = I18n.t("posts.status_tracker.states.#{state}", default: state.to_s)
+      description = I18n.t("posts.status_tracker.tooltips.#{step_status}", default: label)
+      tooltip = I18n.locale == :ja ? "#{label}（#{state_label}）: #{description}" : "#{label} (#{state_label}): #{description}"
+
+      {
+        status: step_status,
+        state: state,
+        current: %i[current warning error].include?(state),
+        animated: step_status == "posting" && state == :current,
+        label: label,
+        state_label: state_label,
+        tooltip: tooltip,
+        node_class: post_status_tracker_node_class(step_status, state),
+        label_class: post_status_tracker_label_class(step_status, state),
+        connector_before_class: index.positive? ? POST_STATUS_TRACKER_CONNECTOR_CLASSES.fetch(connector_tones[index - 1]) : nil,
+        connector_after_class: index < step_specs.size - 1 ? POST_STATUS_TRACKER_CONNECTOR_CLASSES.fetch(connector_tones[index]) : nil
+      }
+    end
+  end
+
+  def post_status_tracker(status, compact: false, extra_class: nil)
+    status_key = status.to_s
+    render partial: "posts/status_tracker", locals: {
+      status: status_key,
+      steps: post_status_tracker_steps(status_key),
+      compact: compact,
+      extra_class: extra_class
+    }
   end
 
   def post_status_options
@@ -173,6 +310,80 @@ module ApplicationHelper
         years = [(diff / 31536000.0).round, 1].max
         future ? "#{years}年後" : "#{years}年前"
       end
+    end
+  end
+
+  private
+
+  def post_status_icon_paths(icon_name)
+    case icon_name
+    when "pencil"
+      safe_join([
+        tag.path(d: "M16.862 3.487a2.1 2.1 0 0 1 2.97 2.97L8.25 18.04 4 19.25l1.21-4.25L16.862 3.487Z"),
+        tag.path(d: "M14.75 5.6 18.4 9.25")
+      ])
+    when "clock"
+      safe_join([
+        tag.circle(cx: "12", cy: "12", r: "9"),
+        tag.path(d: "M12 7v5l3.5 2")
+      ])
+    when "paper_airplane"
+      safe_join([
+        tag.path(d: "M21 3 14 21l-3-7-7-3 17-8Z"),
+        tag.path(d: "M21 3 11 14")
+      ])
+    when "spinner"
+      safe_join([
+        tag.circle(cx: "12", cy: "12", r: "9", class: "opacity-25"),
+        tag.path(d: "M21 12a9 9 0 0 0-9-9")
+      ])
+    when "check_circle"
+      safe_join([
+        tag.circle(cx: "12", cy: "12", r: "9"),
+        tag.path(d: "m8.5 12.5 2.5 2.5 4.5-5")
+      ])
+    when "check"
+      tag.path(d: "m5 13 4 4L19 7")
+    when "exclamation_triangle"
+      safe_join([
+        tag.path(d: "M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"),
+        tag.path(d: "M12 9v4"),
+        tag.path(d: "M12 17h.01")
+      ])
+    when "hourglass"
+      safe_join([
+        tag.path(d: "M6 3h12"),
+        tag.path(d: "M6 21h12"),
+        tag.path(d: "M8 3v3.5a4 4 0 0 0 1.6 3.2L12 11.5l2.4-1.8A4 4 0 0 0 16 6.5V3"),
+        tag.path(d: "M8 21v-3.5a4 4 0 0 1 1.6-3.2L12 12.5l2.4 1.8A4 4 0 0 1 16 17.5V21")
+      ])
+    else
+      safe_join([
+        tag.circle(cx: "12", cy: "12", r: "9"),
+        tag.circle(cx: "12", cy: "12", r: "2", fill: "currentColor", stroke: "none")
+      ])
+    end
+  end
+
+  def post_status_tracker_node_class(step_status, state)
+    case state
+    when :completed
+      "border-2 border-emerald-500 bg-emerald-50 text-emerald-700"
+    when :current, :warning, :error
+      POST_STATUS_TRACKER_ACTIVE_NODE_CLASSES.fetch(step_status, "border-2 border-slate-700 bg-slate-700 text-white")
+    else
+      "border-2 border-gray-200 bg-white text-gray-300"
+    end
+  end
+
+  def post_status_tracker_label_class(step_status, state)
+    case state
+    when :completed
+      "font-medium text-emerald-800"
+    when :current, :warning, :error
+      POST_STATUS_TRACKER_ACTIVE_LABEL_CLASSES.fetch(step_status, "font-bold text-slate-900")
+    else
+      "font-normal text-gray-400"
     end
   end
 end

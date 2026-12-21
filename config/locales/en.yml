@@ -279,6 +279,21 @@ en:
       published: "Published"
       failed: "Failed"
       expired: "Expired"
+    status_tracker:
+      aria_label: "Post status progress"
+      states:
+        completed: "Completed"
+        current: "Current"
+        warning: "Stopped (action needed)"
+        error: "Failed (action needed)"
+        upcoming: "Upcoming"
+      tooltips:
+        draft: "Draft and edit the post content"
+        scheduled: "Waiting to auto-publish at the scheduled time"
+        posting: "Sending the post to X"
+        published: "Published on X"
+        failed: "Publishing to X failed. Check the content or connection"
+        expired: "Auto-publishing was skipped due to an NG review"
     post:
       scheduled_at: "Scheduled: %{time}"
       posted_at: "Published: %{time}"

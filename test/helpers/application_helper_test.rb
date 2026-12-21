@@ -157,6 +157,8 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_includes badge_html, %(data-post-status="#{status}")
         assert_includes badge_html, post_status_badge_class(status)
         assert_includes badge_html, ">#{label}</span>"
+        assert_includes badge_html, "<svg"
+        assert_includes badge_html, %(aria-hidden="true")
       end
       assert_equal expected_ja.map { |k, v| [ v, k ] }, post_status_options
     end
@@ -167,11 +169,121 @@ class ApplicationHelperTest < ActionView::TestCase
         badge_html = post_status_badge(status)
         assert_includes badge_html, %(data-post-status="#{status}")
         assert_includes badge_html, ">#{label}</span>"
+        assert_includes badge_html, "<svg"
       end
       assert_equal expected_en.map { |k, v| [ v, k ] }, post_status_options
     end
 
     assert_equal ApplicationHelper::DEFAULT_POST_STATUS_BADGE_CLASS, post_status_badge_class("unknown")
     assert_equal "unknown", post_status_label("unknown")
+  end
+
+  test "post_status_icon covers all Post statuses with distinct icons and animated spinner for active posting" do
+    assert_equal Post.statuses.keys, ApplicationHelper::POST_STATUS_ICON_NAMES.keys
+    assert_equal Post.statuses.keys.size, ApplicationHelper::POST_STATUS_ICON_NAMES.values.uniq.size
+
+    Post.statuses.each_key do |status|
+      icon_html = post_status_icon(status)
+      assert_includes icon_html, "<svg"
+      assert_includes icon_html, %(aria-hidden="true")
+      assert_includes icon_html, %(data-status-icon="#{ApplicationHelper::POST_STATUS_ICON_NAMES.fetch(status)}")
+    end
+
+    animated_posting_icon = post_status_icon("posting", animated: true)
+    assert_includes animated_posting_icon, %(data-status-icon="spinner")
+    assert_includes animated_posting_icon, "motion-safe:animate-spin"
+
+    node_published_icon = post_status_icon("published", variant: :node)
+    assert_includes node_published_icon, %(data-status-icon="check")
+
+    fallback_icon = post_status_icon("unknown")
+    assert_includes fallback_icon, %(data-status-icon="circle_dot")
+  end
+
+  test "post_status_tracker_steps maps every Post status to past, current, and future steps" do
+    expected_sequences = {
+      "draft" => [
+        [ "draft", :current ],
+        [ "scheduled", :upcoming ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "scheduled" => [
+        [ "draft", :completed ],
+        [ "scheduled", :current ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "expired" => [
+        [ "draft", :completed ],
+        [ "expired", :warning ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "posting" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "posting", :current ],
+        [ "published", :upcoming ]
+      ],
+      "failed" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "failed", :error ],
+        [ "published", :upcoming ]
+      ],
+      "published" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "posting", :completed ],
+        [ "published", :current ]
+      ]
+    }
+
+    I18n.with_locale(:ja) do
+      expected_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        assert steps.all? { |step| step[:label].present? && step[:tooltip].present? }
+      end
+
+      posting_step = post_status_tracker_steps("posting")[2]
+      assert posting_step[:animated]
+
+      unknown_steps = post_status_tracker_steps("unknown")
+      assert_equal %i[upcoming upcoming upcoming upcoming], unknown_steps.map { |step| step[:state] }
+      assert_equal 0, unknown_steps.count { |step| step[:current] }
+    end
+  end
+
+  test "post_status_tracker renders localized tracker markup in regular and compact modes" do
+    I18n.with_locale(:ja) do
+      html = post_status_tracker("scheduled")
+      assert_includes html, %(data-post-status-tracker="scheduled")
+      assert_includes html, %(data-tracker-compact="false")
+      assert_includes html, %(aria-current="step")
+      assert_includes html, "下書き"
+      assert_includes html, "予約中"
+      assert_includes html, "投稿中"
+      assert_includes html, "投稿済み"
+
+      compact_html = post_status_tracker("expired", compact: true)
+      assert_includes compact_html, %(data-post-status-tracker="expired")
+      assert_includes compact_html, %(data-tracker-compact="true")
+      assert_includes compact_html, %(data-tracker-step="expired")
+      assert_includes compact_html, %(data-tracker-state="warning")
+      assert_includes compact_html, "時間切れ"
+    end
+
+    I18n.with_locale(:en) do
+      html = post_status_tracker("failed")
+      assert_includes html, %(data-post-status-tracker="failed")
+      assert_includes html, %(data-tracker-step="failed")
+      assert_includes html, %(data-tracker-state="error")
+      assert_includes html, "Failed"
+      assert_includes html, "Published"
+    end
   end
 end

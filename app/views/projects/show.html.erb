@@ -200,7 +200,9 @@
         <span class="font-bold text-gray-700"><%= t("projects.show.filter_status") %></span>
         <%= link_to t("projects.show.filter_all"), project_path(@project, tag: params[:tag]), class: "rounded px-2.5 py-1 #{params[:status].blank? ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" %>
         <% post_status_options.each do |label, st| %>
-          <%= link_to label, project_path(@project, status: st, tag: params[:tag]), class: "rounded px-2.5 py-1 #{params[:status] == st ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" %>
+          <%= link_to project_path(@project, status: st, tag: params[:tag]), class: "inline-flex items-center gap-1 rounded px-2.5 py-1 #{params[:status] == st ? 'bg-blue-600 text-white font-semibold' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}" do %>
+            <%= post_status_icon(st, extra_class: "h-3.5 w-3.5 shrink-0") %><%= label %>
+          <% end %>
         <% end %>
       </div>
     </div>
