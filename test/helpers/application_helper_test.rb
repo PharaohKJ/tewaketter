@@ -324,4 +324,19 @@ class ApplicationHelperTest < ActionView::TestCase
       assert_includes html, "Published"
     end
   end
+
+  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming and skipped labels" do
+    upcoming_steps = post_status_tracker_steps("draft").select { |step| step[:state] == :upcoming }
+    assert_equal 3, upcoming_steps.size
+    upcoming_steps.each do |step|
+      assert_includes step[:label_class], "text-gray-600"
+      assert_not_includes step[:label_class], "text-gray-400"
+      assert_not_includes step[:node_class], "text-gray-300"
+    end
+
+    skipped_step = post_status_tracker_steps("published", scheduled: false)[1]
+    assert_equal :skipped, skipped_step[:state]
+    assert_includes skipped_step[:label_class], "text-gray-600"
+    assert_not_includes skipped_step[:label_class], "text-gray-400"
+  end
 end

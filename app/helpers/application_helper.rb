@@ -401,7 +401,7 @@ module ApplicationHelper
     when :current, :warning, :error
       POST_STATUS_TRACKER_ACTIVE_NODE_CLASSES.fetch(step_status, "border-2 border-slate-700 bg-slate-700 text-white")
     else
-      "border-2 border-gray-200 bg-white text-gray-300"
+      "border-2 border-gray-300 bg-white text-gray-500"
     end
   end
 
@@ -414,7 +414,7 @@ module ApplicationHelper
     when :current, :warning, :error
       POST_STATUS_TRACKER_ACTIVE_LABEL_CLASSES.fetch(step_status, "font-bold text-slate-900")
     else
-      "font-normal text-gray-400"
+      "font-normal text-gray-600"
     end
   end
 end

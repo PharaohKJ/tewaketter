@@ -103,6 +103,10 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
           end
           rendered_states = css_select("li[data-tracker-step]").map { |node| node["data-tracker-state"] }
           assert_equal expected_states.fetch(status), rendered_states
+          css_select("li[data-tracker-state='upcoming'] [data-tracker-label]").each do |label_node|
+            assert_includes label_node["class"], "text-gray-600"
+            assert_not_includes label_node["class"], "text-gray-400"
+          end
         end
         expected_status_text = locale == :ja ? /状態: #{Regexp.escape(label)}/ : /Status: #{Regexp.escape(label)}/
         assert_select "p", text: expected_status_text
