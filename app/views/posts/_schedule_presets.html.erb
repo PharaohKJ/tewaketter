@@ -16,9 +16,11 @@
       type="button"
       class="cursor-pointer rounded border border-gray-300 bg-white px-3 py-1 text-sm text-gray-700 hover:bg-gray-100 aria-pressed:border-blue-600 aria-pressed:bg-blue-600 aria-pressed:font-semibold aria-pressed:text-white aria-pressed:shadow-xs aria-pressed:hover:bg-blue-700"
       data-action="schedule-preset#apply"
-      data-schedule-preset-target="presetButton"
       data-preset="<%= preset %>"
-      aria-pressed="false"><%= t("posts.schedule_presets.#{preset}") %></button>
+      <% if include_no_schedule %>
+        data-schedule-preset-target="presetButton"
+        aria-pressed="false"
+      <% end %>><%= t("posts.schedule_presets.#{preset}") %></button>
   <% end %>
 </div>
 <p class="mt-1 text-xs text-gray-500"><%= t("posts.schedule_presets.hint") %></p>

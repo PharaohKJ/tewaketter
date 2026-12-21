@@ -87,10 +87,12 @@ class SchedulePresetsTest < ActionDispatch::SystemTestCase
     assert fields[1].find("input[type='checkbox'][name='post[requires_review]']", visible: :all).disabled?
     edit_initial = fields[1].find("input[type='datetime-local']", visible: :all).value
     fields[0].click_button "今日20時"
+    assert fields[0].has_no_selector?("button[data-preset][aria-pressed]")
     assert_equal "2026-12-31T20:00", fields[0].find("input[type='datetime-local']").value
     assert_equal edit_initial, fields[1].find("input[type='datetime-local']", visible: :all).value
     assert fields[1].find("input[type='datetime-local']", visible: :all).disabled?
     fields[1].click_button "明日10時"
+    assert fields[1].has_selector?("button[data-preset='tomorrow_10'][aria-pressed='true']")
     assert_not fields[1].find("input[type='datetime-local']").disabled?
     assert_not fields[1].find("input[type='checkbox'][name='post[requires_review]']").disabled?
     assert_equal "2027-01-01T10:00", fields[1].find("input[type='datetime-local']").value
