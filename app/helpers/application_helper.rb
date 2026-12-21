@@ -69,12 +69,13 @@ module ApplicationHelper
   }.freeze
 
   POST_STATUS_TRACKER_CONNECTOR_CLASSES = {
-    upcoming: "bg-gray-200",
-    emerald: "bg-emerald-500",
-    amber: "bg-amber-400",
-    orange: "bg-orange-400",
-    blue: "bg-blue-500",
-    red: "bg-red-400"
+    upcoming: "h-0.5 bg-gray-200",
+    skipped: "h-0 border-t-2 border-dashed border-gray-300",
+    emerald: "h-0.5 bg-emerald-500",
+    amber: "h-0.5 bg-amber-400",
+    orange: "h-0.5 bg-orange-400",
+    blue: "h-0.5 bg-blue-500",
+    red: "h-0.5 bg-red-400"
   }.freeze
 
   POST_STATUS_TRACKER_ACTIVE_NODE_CLASSES = {
@@ -141,7 +142,7 @@ module ApplicationHelper
     content_tag(:span, safe_join([ icon, post_status_label(status_key) ]), class: classes, data: { post_status: status_key })
   end
 
-  def post_status_tracker_steps(status)
+  def post_status_tracker_steps(status, scheduled: true)
     status_key = status.to_s
     step_specs, connector_tones =
       case status_key
@@ -161,20 +162,41 @@ module ApplicationHelper
           %i[orange upcoming upcoming]
         ]
       when "posting"
-        [
-          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :current ], [ "published", :upcoming ] ],
-          %i[emerald blue upcoming]
-        ]
+        if scheduled
+          [
+            [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :current ], [ "published", :upcoming ] ],
+            %i[emerald blue upcoming]
+          ]
+        else
+          [
+            [ [ "draft", :completed ], [ "scheduled", :skipped ], [ "posting", :current ], [ "published", :upcoming ] ],
+            %i[skipped skipped upcoming]
+          ]
+        end
       when "failed"
-        [
-          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "failed", :error ], [ "published", :upcoming ] ],
-          %i[emerald red upcoming]
-        ]
+        if scheduled
+          [
+            [ [ "draft", :completed ], [ "scheduled", :completed ], [ "failed", :error ], [ "published", :upcoming ] ],
+            %i[emerald red upcoming]
+          ]
+        else
+          [
+            [ [ "draft", :completed ], [ "scheduled", :skipped ], [ "failed", :error ], [ "published", :upcoming ] ],
+            %i[skipped skipped upcoming]
+          ]
+        end
       when "published"
-        [
-          [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :completed ], [ "published", :current ] ],
-          %i[emerald emerald emerald]
-        ]
+        if scheduled
+          [
+            [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :completed ], [ "published", :current ] ],
+            %i[emerald emerald emerald]
+          ]
+        else
+          [
+            [ [ "draft", :completed ], [ "scheduled", :skipped ], [ "posting", :completed ], [ "published", :current ] ],
+            %i[skipped skipped emerald]
+          ]
+        end
       else
         [
           [ [ "draft", :upcoming ], [ "scheduled", :upcoming ], [ "posting", :upcoming ], [ "published", :upcoming ] ],
@@ -185,7 +207,12 @@ module ApplicationHelper
     step_specs.each_with_index.map do |(step_status, state), index|
       label = post_status_label(step_status)
       state_label = I18n.t("posts.status_tracker.states.#{state}", default: state.to_s)
-      description = I18n.t("posts.status_tracker.tooltips.#{step_status}", default: label)
+      description =
+        if step_status == "scheduled" && state == :skipped
+          I18n.t("posts.status_tracker.tooltips.scheduled_skipped", default: label)
+        else
+          I18n.t("posts.status_tracker.tooltips.#{step_status}", default: label)
+        end
       tooltip = I18n.locale == :ja ? "#{label}（#{state_label}）: #{description}" : "#{label} (#{state_label}): #{description}"
 
       {
@@ -204,11 +231,11 @@ module ApplicationHelper
     end
   end
 
-  def post_status_tracker(status, compact: false, extra_class: nil)
+  def post_status_tracker(status, scheduled: true, compact: false, extra_class: nil)
     status_key = status.to_s
     render partial: "posts/status_tracker", locals: {
       status: status_key,
-      steps: post_status_tracker_steps(status_key),
+      steps: post_status_tracker_steps(status_key, scheduled: scheduled),
       compact: compact,
       extra_class: extra_class
     }
@@ -369,6 +396,8 @@ module ApplicationHelper
     case state
     when :completed
       "border-2 border-emerald-500 bg-emerald-50 text-emerald-700"
+    when :skipped
+      "border-2 border-dashed border-gray-300 bg-gray-100 text-gray-500"
     when :current, :warning, :error
       POST_STATUS_TRACKER_ACTIVE_NODE_CLASSES.fetch(step_status, "border-2 border-slate-700 bg-slate-700 text-white")
     else
@@ -380,6 +409,8 @@ module ApplicationHelper
     case state
     when :completed
       "font-medium text-emerald-800"
+    when :skipped
+      "font-normal text-gray-600"
     when :current, :warning, :error
       POST_STATUS_TRACKER_ACTIVE_LABEL_CLASSES.fetch(step_status, "font-bold text-slate-900")
     else

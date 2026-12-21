@@ -136,9 +136,9 @@ class PostsController < ApplicationController
     when nil, ""
       # Existing clients update content without changing the schedule.
     when "draft"
-      @post.assign_attributes(status: :draft, scheduled_at: nil, requires_review: false, publisher: nil)
+      @post.assign_attributes(status: :draft, scheduled_at: nil, requires_review: false, publisher: nil, publishing_path: nil)
     when "scheduled", "review_scheduled"
-      @post.assign_attributes(status: :scheduled, requires_review: mode == "review_scheduled", publisher: current_user)
+      @post.assign_attributes(status: :scheduled, requires_review: mode == "review_scheduled", publisher: current_user, publishing_path: :scheduled)
     else
       @post.errors.add(:base, t("posts.errors.invalid_mode"))
       return false

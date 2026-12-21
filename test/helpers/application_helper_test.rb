@@ -252,9 +252,47 @@ class ApplicationHelperTest < ActionView::TestCase
       posting_step = post_status_tracker_steps("posting")[2]
       assert posting_step[:animated]
 
+      immediate_sequences = {
+        "posting" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "posting", :current ],
+          [ "published", :upcoming ]
+        ],
+        "failed" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "failed", :error ],
+          [ "published", :upcoming ]
+        ],
+        "published" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "posting", :completed ],
+          [ "published", :current ]
+        ]
+      }
+
+      immediate_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, scheduled: false)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        skipped_step = steps[1]
+        assert_equal "スキップ", skipped_step[:state_label]
+        assert_includes skipped_step[:tooltip], "スキップ"
+      end
+
       unknown_steps = post_status_tracker_steps("unknown")
       assert_equal %i[upcoming upcoming upcoming upcoming], unknown_steps.map { |step| step[:state] }
       assert_equal 0, unknown_steps.count { |step| step[:current] }
+    end
+
+    I18n.with_locale(:en) do
+      steps = post_status_tracker_steps("published", scheduled: false)
+      assert_equal :skipped, steps[1][:state]
+      assert_equal "Skipped", steps[1][:state_label]
+      assert_includes steps[1][:tooltip], "Skipped"
     end
   end
 

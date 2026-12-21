@@ -19,10 +19,10 @@
           <% if step[:current] %>aria-current="step"<% end %>
           class="relative flex min-w-0 flex-col items-center px-1 text-center">
         <% if step[:connector_before_class] %>
-          <span aria-hidden="true" class="pointer-events-none absolute left-0 right-1/2 <%= connector_top_class %> h-0.5 -translate-y-1/2 <%= step[:connector_before_class] %>"></span>
+          <span aria-hidden="true" class="pointer-events-none absolute left-0 right-1/2 <%= connector_top_class %> -translate-y-1/2 <%= step[:connector_before_class] %>"></span>
         <% end %>
         <% if step[:connector_after_class] %>
-          <span aria-hidden="true" class="pointer-events-none absolute left-1/2 right-0 <%= connector_top_class %> h-0.5 -translate-y-1/2 <%= step[:connector_after_class] %>"></span>
+          <span aria-hidden="true" class="pointer-events-none absolute left-1/2 right-0 <%= connector_top_class %> -translate-y-1/2 <%= step[:connector_after_class] %>"></span>
         <% end %>
 
         <span class="relative z-10 flex <%= node_size_class %> shrink-0 items-center justify-center rounded-full transition-colors <%= step[:node_class] %>">

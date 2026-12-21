@@ -78,9 +78,9 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     expected_states = {
       draft: %w[current upcoming upcoming upcoming],
       scheduled: %w[completed current upcoming upcoming],
-      posting: %w[completed completed current upcoming],
-      published: %w[completed completed completed current],
-      failed: %w[completed completed error upcoming],
+      posting: %w[completed skipped current upcoming],
+      published: %w[completed skipped completed current],
+      failed: %w[completed skipped error upcoming],
       expired: %w[completed warning upcoming upcoming]
     }
 
@@ -167,7 +167,82 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     post publish_project_post_path(@project, post_record, locale: :ja)
     follow_redirect!
     assert_select "span[data-post-status='published']", text: "投稿済み"
-    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='published'][aria-current='step']"
+    assert_select "[data-post-status-tracker='published']" do
+      assert_select "li[data-tracker-step='draft'][data-tracker-state='completed']", count: 1
+      assert_select "li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+      assert_select "li[data-tracker-step='posting'][data-tracker-state='completed']", count: 1
+      assert_select "li[data-tracker-step='published'][data-tracker-state='current'][aria-current='step']", count: 1
+    end
+  end
+
+  test "tracker distinguishes immediate publications from scheduled publications across posting, failed, and published states" do
+    account = SocialAccount.create!(
+      external_uid: "status-path-acc",
+      username: "status_path_pr",
+      access_token: "tok",
+      connected_by: @user
+    )
+    @project.update!(social_account: account)
+
+    # 1. Immediate publish success: draft -> publish -> published (scheduled skipped)
+    immediate_published = @project.posts.create!(author: @user, title: "Immediate Published", body: "Body")
+    post publish_project_post_path(@project, immediate_published, locale: :ja)
+    follow_redirect!
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+
+    # 2. Immediate publish failure: draft -> publish (error) -> failed (scheduled skipped)
+    immediate_failed = @project.posts.create!(author: @user, title: "Immediate Failed", body: "Body")
+    XApi::MockClient.instance.enqueue_post_error(XApi::Error.new("Bad request", code: "invalid"))
+    post publish_project_post_path(@project, immediate_failed, locale: :ja)
+    follow_redirect!
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+
+    # 3. Immediate publish in progress (posting): claim_for_publishing! marks scheduled skipped
+    immediate_posting = @project.posts.create!(author: @user, title: "Immediate Posting", body: "Body")
+    assert immediate_posting.claim_for_publishing!
+    get project_post_path(@project, immediate_posting, locale: :ja)
+    assert_select "[data-post-status-tracker='posting'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+
+    # 4. Scheduled publish success: scheduled -> PublishPostJob -> published (scheduled completed)
+    run_at = 1.hour.from_now.change(usec: 0)
+    scheduled_published = @project.posts.create!(author: @user, title: "Scheduled Published", body: "Body")
+    scheduled_published.schedule!(at: run_at, by: @user)
+    travel_to(run_at) { PublishPostJob.perform_now(scheduled_published, scheduled_at: run_at) }
+    get project_post_path(@project, scheduled_published, locale: :ja)
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+
+    # 5. Scheduled publish failure: scheduled -> PublishPostJob (error) -> failed (scheduled completed)
+    scheduled_failed = @project.posts.create!(author: @user, title: "Scheduled Failed", body: "Body")
+    scheduled_failed.schedule!(at: run_at, by: @user)
+    XApi::MockClient.instance.enqueue_post_error(XApi::Error.new("Forbidden", code: "forbidden"))
+    travel_to(run_at) { PublishPostJob.perform_now(scheduled_failed, scheduled_at: run_at) }
+    get project_post_path(@project, scheduled_failed, locale: :ja)
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+
+    # 6. Scheduled publish in progress (posting): claim_due_for_publishing! marks scheduled completed
+    scheduled_posting = @project.posts.create!(author: @user, title: "Scheduled Posting", body: "Body")
+    scheduled_posting.schedule!(at: run_at, by: @user)
+    travel_to(run_at) { assert scheduled_posting.claim_due_for_publishing!(scheduled_at: run_at) }
+    get project_post_path(@project, scheduled_posting, locale: :ja)
+    assert_select "[data-post-status-tracker='posting'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+
+    # 7. Scheduled post published immediately ahead of schedule skips scheduling
+    early_immediate = @project.posts.create!(author: @user, title: "Early Immediate", body: "Body")
+    early_immediate.schedule!(at: 2.hours.from_now.change(usec: 0), by: @user)
+    post publish_project_post_path(@project, early_immediate, locale: :ja)
+    follow_redirect!
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+
+    # 8. Compact list cards reflect each post's publishing path accurately
+    get project_path(@project, locale: :ja)
+    assert_response :success
+    assert_select "##{dom_id(immediate_published)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+    assert_select "##{dom_id(immediate_failed)} [data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+    assert_select "##{dom_id(immediate_posting)} [data-post-status-tracker='posting'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+    assert_select "##{dom_id(scheduled_published)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+    assert_select "##{dom_id(scheduled_failed)} [data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+    assert_select "##{dom_id(scheduled_posting)} [data-post-status-tracker='posting'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+    assert_select "##{dom_id(early_immediate)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
   end
 
   test "post detail tracker keeps persisted status when edit validation fails" do
@@ -184,5 +259,16 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "span[data-post-status='draft']", text: "下書き"
     assert_select "[data-post-status-tracker='draft'] li[data-tracker-step='draft'][aria-current='step']"
+
+    scheduled_failed = @project.posts.create!(author: @user, title: "Failed Scheduled", body: "Body", status: :failed, publishing_path: :scheduled, error_message: "Error")
+    patch project_post_path(@project, scheduled_failed, locale: :ja), params: {
+      post: {
+        title: "",
+        body: "Body",
+        creation_mode: "draft"
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
   end
 end

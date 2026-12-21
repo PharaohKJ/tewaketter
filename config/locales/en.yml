@@ -283,6 +283,7 @@ en:
       aria_label: "Post status progress"
       states:
         completed: "Completed"
+        skipped: "Skipped"
         current: "Current"
         warning: "Stopped (action needed)"
         error: "Failed (action needed)"
@@ -290,6 +291,7 @@ en:
       tooltips:
         draft: "Draft and edit the post content"
         scheduled: "Waiting to auto-publish at the scheduled time"
+        scheduled_skipped: "Scheduling was skipped for immediate publishing"
         posting: "Sending the post to X"
         published: "Published on X"
         failed: "Publishing to X failed. Check the content or connection"

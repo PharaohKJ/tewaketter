@@ -145,4 +145,53 @@ class PostTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::StaleObjectError) { stale_post.update!(body: "Changed") }
     assert_equal "A draft", @post.reload.body
   end
+
+  test "publishing_path tracks immediate vs scheduled delivery across transitions" do
+    assert_nil @post.publishing_path
+    assert_not @post.scheduled_publishing_path?
+
+    assert @post.claim_for_publishing!
+    @post.reload
+    assert_equal "immediate", @post.publishing_path
+    assert_not @post.scheduled_publishing_path?
+
+    @post.mark_failed!(code: "invalid", message: "Bad")
+    assert_equal "immediate", @post.reload.publishing_path
+    assert_not @post.scheduled_publishing_path?
+
+    @post.update!(body: "Edited after failure")
+    assert_equal "draft", @post.reload.status
+    assert_nil @post.publishing_path
+
+    run_at = 1.hour.from_now.change(usec: 0)
+    @post.schedule!(at: run_at, by: @author)
+    assert_equal "scheduled", @post.publishing_path
+    assert @post.scheduled_publishing_path?
+
+    @post.cancel_schedule!
+    assert_nil @post.reload.publishing_path
+    assert_not @post.scheduled_publishing_path?
+
+    @post.schedule!(at: run_at, by: @author)
+    travel_to(run_at) { assert @post.claim_due_for_publishing!(scheduled_at: run_at) }
+    assert_equal "scheduled", @post.reload.publishing_path
+    assert @post.scheduled_publishing_path?
+
+    @post.mark_published!
+    assert_equal "scheduled", @post.reload.publishing_path
+    assert @post.scheduled_publishing_path?
+
+    # Manual immediate publish ahead of schedule overrides publishing_path to immediate and clears scheduled_at
+    early_post = @project.posts.create!(author: @author, title: "Early", body: "Body")
+    early_post.schedule!(at: 2.hours.from_now.change(usec: 0), by: @author)
+    assert early_post.claim_for_publishing!
+    early_post.reload
+    assert_equal "immediate", early_post.publishing_path
+    assert_nil early_post.scheduled_at
+    assert_not early_post.scheduled_publishing_path?
+
+    # Legacy posting record with scheduled_at but nil publishing_path falls back to scheduled
+    legacy_posting = @project.posts.create!(author: @author, title: "Legacy", body: "Body", status: :posting, scheduled_at: 1.minute.ago)
+    assert legacy_posting.scheduled_publishing_path?
+  end
 end
