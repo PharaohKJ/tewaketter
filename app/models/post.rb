@@ -110,17 +110,20 @@ class Post < ApplicationRecord
     update!(status: :draft, scheduled_at: nil, publisher: nil, publishing_path: nil)
   end
 
-  def scheduled_publishing_path?(persisted_only: false)
+  def resolved_publishing_path(persisted_only: false)
     path = persisted_only ? publishing_path_in_database : publishing_path
-    return path == "scheduled" if path.present?
+    return :scheduled if path == "scheduled"
+    return :immediate if path == "immediate"
 
     current_status = persisted_only ? (status_in_database || status) : status
     current_scheduled_at = persisted_only ? scheduled_at_in_database : scheduled_at
-    %w[scheduled expired].include?(current_status.to_s) || current_scheduled_at.present?
+    return :scheduled if %w[scheduled expired].include?(current_status.to_s) || current_scheduled_at.present?
+
+    :unknown
   end
 
   def mark_published!(at: Time.current, external_post_id: nil, external_post_url: nil)
-    update!(
+    attributes = {
       status: :published,
       posted_at: at,
       scheduled_at: nil,
@@ -128,11 +131,15 @@ class Post < ApplicationRecord
       external_post_url: external_post_url,
       error_code: nil,
       error_message: nil
-    )
+    }
+    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
+    update!(attributes)
   end
 
   def mark_failed!(code:, message:)
-    update!(status: :failed, error_code: code, error_message: message, scheduled_at: nil)
+    attributes = { status: :failed, error_code: code, error_message: message, scheduled_at: nil }
+    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
+    update!(attributes)
   end
 
   def safe_external_post_url

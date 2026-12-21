@@ -242,14 +242,14 @@ class ApplicationHelperTest < ActionView::TestCase
 
     I18n.with_locale(:ja) do
       expected_sequences.each do |status, expected_steps|
-        steps = post_status_tracker_steps(status)
+        steps = post_status_tracker_steps(status, publishing_path: :scheduled)
         assert_equal 4, steps.size
         assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
         assert_equal 1, steps.count { |step| step[:current] }
         assert steps.all? { |step| step[:label].present? && step[:tooltip].present? }
       end
 
-      posting_step = post_status_tracker_steps("posting")[2]
+      posting_step = post_status_tracker_steps("posting", publishing_path: :scheduled)[2]
       assert posting_step[:animated]
 
       immediate_sequences = {
@@ -274,7 +274,7 @@ class ApplicationHelperTest < ActionView::TestCase
       }
 
       immediate_sequences.each do |status, expected_steps|
-        steps = post_status_tracker_steps(status, scheduled: false)
+        steps = post_status_tracker_steps(status, publishing_path: :immediate)
         assert_equal 4, steps.size
         assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
         assert_equal 1, steps.count { |step| step[:current] }
@@ -283,16 +283,59 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_includes skipped_step[:tooltip], "スキップ"
       end
 
+      unknown_path_sequences = {
+        "posting" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "posting", :current ],
+          [ "published", :upcoming ]
+        ],
+        "failed" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "failed", :error ],
+          [ "published", :upcoming ]
+        ],
+        "published" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "posting", :completed ],
+          [ "published", :current ]
+        ]
+      }
+
+      unknown_path_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, publishing_path: :unknown)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        unknown_step = steps[1]
+        assert_equal "記録なし", unknown_step[:state_label]
+        assert_includes unknown_step[:tooltip], "記録はありません"
+        assert_not_includes unknown_step[:node_class], "border-dashed"
+        assert_not_includes unknown_step[:node_class], "emerald"
+        assert_not_includes unknown_step[:connector_before_class], "border-dashed"
+        assert_not_includes unknown_step[:connector_before_class], "emerald"
+      end
+
+      # Default publishing_path treats unspecified path neutrally as :unknown
+      assert_equal :unknown, post_status_tracker_steps("published")[1][:state]
+
       unknown_steps = post_status_tracker_steps("unknown")
       assert_equal %i[upcoming upcoming upcoming upcoming], unknown_steps.map { |step| step[:state] }
       assert_equal 0, unknown_steps.count { |step| step[:current] }
     end
 
     I18n.with_locale(:en) do
-      steps = post_status_tracker_steps("published", scheduled: false)
-      assert_equal :skipped, steps[1][:state]
-      assert_equal "Skipped", steps[1][:state_label]
-      assert_includes steps[1][:tooltip], "Skipped"
+      skipped_steps = post_status_tracker_steps("published", publishing_path: :immediate)
+      assert_equal :skipped, skipped_steps[1][:state]
+      assert_equal "Skipped", skipped_steps[1][:state_label]
+      assert_includes skipped_steps[1][:tooltip], "Skipped"
+
+      unknown_steps = post_status_tracker_steps("published", publishing_path: :unknown)
+      assert_equal :unknown, unknown_steps[1][:state]
+      assert_equal "Not recorded", unknown_steps[1][:state_label]
+      assert_includes unknown_steps[1][:tooltip], "not recorded"
     end
   end
 
@@ -325,7 +368,7 @@ class ApplicationHelperTest < ActionView::TestCase
     end
   end
 
-  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming and skipped labels" do
+  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming, skipped, and unknown labels" do
     upcoming_steps = post_status_tracker_steps("draft").select { |step| step[:state] == :upcoming }
     assert_equal 3, upcoming_steps.size
     upcoming_steps.each do |step|
@@ -334,10 +377,15 @@ class ApplicationHelperTest < ActionView::TestCase
       assert_not_includes step[:node_class], "text-gray-300"
     end
 
-    skipped_step = post_status_tracker_steps("published", scheduled: false)[1]
+    skipped_step = post_status_tracker_steps("published", publishing_path: :immediate)[1]
     assert_equal :skipped, skipped_step[:state]
     assert_includes skipped_step[:label_class], "text-gray-600"
     assert_not_includes skipped_step[:label_class], "text-gray-400"
+
+    unknown_step = post_status_tracker_steps("published", publishing_path: :unknown)[1]
+    assert_equal :unknown, unknown_step[:state]
+    assert_includes unknown_step[:label_class], "text-gray-600"
+    assert_not_includes unknown_step[:label_class], "text-gray-400"
   end
 
   test "post_status_tracker exposes keyboard-focusable step tooltips and accessible descriptions without title attributes" do

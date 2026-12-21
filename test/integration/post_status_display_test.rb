@@ -78,9 +78,9 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     expected_states = {
       draft: %w[current upcoming upcoming upcoming],
       scheduled: %w[completed current upcoming upcoming],
-      posting: %w[completed skipped current upcoming],
-      published: %w[completed skipped completed current],
-      failed: %w[completed skipped error upcoming],
+      posting: %w[completed unknown current upcoming],
+      published: %w[completed unknown completed current],
+      failed: %w[completed unknown error upcoming],
       expired: %w[completed warning upcoming upcoming]
     }
 
@@ -237,7 +237,18 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
 
-    # 8. Compact list cards reflect each post's publishing path accurately
+    # 8. Legacy terminal records (nil publishing_path and nil scheduled_at) render scheduling neutrally as unknown
+    legacy_published = @project.posts.create!(author: @user, title: "Legacy Published", body: "Body", status: :published, posted_at: 1.day.ago)
+    legacy_failed = @project.posts.create!(author: @user, title: "Legacy Failed", body: "Body", status: :failed, error_message: "Error")
+    get project_post_path(@project, legacy_published, locale: :ja)
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='unknown']", count: 1
+    assert_select "[data-post-status-tracker='published'] li[data-tracker-step='scheduled'] [role='tooltip']", text: /記録なし/
+
+    get project_post_path(@project, legacy_failed, locale: :en)
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='unknown']", count: 1
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'] [role='tooltip']", text: /Not recorded/
+
+    # 9. Compact list cards reflect each post's publishing path accurately (including legacy unknown records)
     get project_path(@project, locale: :ja)
     assert_response :success
     assert_select "##{dom_id(immediate_published)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
@@ -247,6 +258,8 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(scheduled_failed)} [data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
     assert_select "##{dom_id(scheduled_posting)} [data-post-status-tracker='posting'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
     assert_select "##{dom_id(early_immediate)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='skipped']", count: 1
+    assert_select "##{dom_id(legacy_published)} [data-post-status-tracker='published'] li[data-tracker-step='scheduled'][data-tracker-state='unknown']", count: 1
+    assert_select "##{dom_id(legacy_failed)} [data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='unknown']", count: 1
   end
 
   test "post detail tracker keeps persisted status when edit validation fails" do
@@ -274,6 +287,18 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     }
     assert_response :unprocessable_entity
     assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
+
+    legacy_failed = @project.posts.create!(author: @user, title: "Legacy Failed", body: "Body", status: :failed, error_message: "Error")
+    patch project_post_path(@project, legacy_failed, locale: :ja), params: {
+      post: {
+        title: "Legacy Failed",
+        body: "Body",
+        creation_mode: "scheduled",
+        scheduled_at: 1.hour.ago.strftime("%Y-%m-%dT%H:%M")
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='unknown']", count: 1
   end
 
   test "tracker step descriptions are keyboard-accessible with unique tooltip IDs across list cards and visible summary on detail" do

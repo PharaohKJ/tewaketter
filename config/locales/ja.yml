@@ -284,6 +284,7 @@ ja:
       states:
         completed: "完了"
         skipped: "スキップ"
+        unknown: "記録なし"
         current: "現在"
         warning: "停止（要対応）"
         error: "失敗（要対応）"
@@ -292,6 +293,7 @@ ja:
         draft: "下書きを作成・編集します"
         scheduled: "指定日時での自動投稿を待機しています"
         scheduled_skipped: "即時投稿のため予約待機はスキップされました"
+        scheduled_unknown: "この投稿で予約待機を経由したかの記録はありません"
         posting: "X へ投稿を送信しています"
         published: "X への公開が完了しました"
         failed: "X への投稿に失敗しました。内容や連携状況を確認してください"

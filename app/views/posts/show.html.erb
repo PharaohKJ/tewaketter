@@ -17,7 +17,7 @@
       <% end %>
     </div>
     <div class="mt-4">
-      <%= post_status_tracker(saved_status, scheduled: @post.scheduled_publishing_path?(persisted_only: true)) %>
+      <%= post_status_tracker(saved_status, publishing_path: @post.resolved_publishing_path(persisted_only: true)) %>
     </div>
     <div class="mt-4">
       <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>
