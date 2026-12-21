@@ -430,7 +430,6 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     fill_in "post_title", with: "週末イベントのリマインド"
     fill_in "post_body", with: "明日から週末イベント開催です！参加登録をお忘れなく #spring2026"
     fill_in "post_tag_list", with: "イベント, 予約"
-    choose "new_post_creation_mode_scheduled"
     within("[data-draft-composer] [data-controller='schedule-preset']") do
       click_button "明日10時"
       assert_match(/\d{4}-\d{2}-\d{2}T10:00/, find("input[type='datetime-local']").value)
@@ -518,9 +517,9 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     fill_in "post_title", with: "重要なお知らせ（価格改定）"
     fill_in "post_body", with: "来月1日より新プランを提供開始します（要数値確認）。"
     fill_in "post_tag_list", with: "重要, 告知"
-    choose "new_post_creation_mode_review_scheduled"
     within("[data-draft-composer] [data-controller='schedule-preset']") do
       click_button "1日後"
+      check "new_post_requires_review"
     end
     click_button "投稿を作成"
     assert_text "下書きを作成しました。"
@@ -570,9 +569,9 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     login_as("bob_writer", name: "Bob")
     visit project_post_path(project, post, locale: :ja)
     fill_in "post_body", with: "来月1日より新プラン（月額1,000円）を提供開始します。詳細は公式サイトへ！"
-    choose "edit_post_creation_mode_review_scheduled"
     within("form[action='#{project_post_path(project, post)}'] [data-controller='schedule-preset']") do
       click_button "3日後"
+      check "edit_post_requires_review"
     end
     click_button "保存"
     assert_text "下書きを更新しました。"

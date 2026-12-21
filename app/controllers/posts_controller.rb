@@ -115,12 +115,13 @@ class PostsController < ApplicationController
   end
 
   def post_params
-    params.fetch(:post, ActionController::Parameters.new).permit(:title, :body, :assignee_id, :scheduled_at, :tag_list, :creation_mode, :album_selection_present, images: [], remove_image_ids: [], album_image_ids: [])
+    params.fetch(:post, ActionController::Parameters.new).permit(:title, :body, :assignee_id, :scheduled_at, :tag_list, :creation_mode, :requires_review, :album_selection_present, images: [], remove_image_ids: [], album_image_ids: [])
   end
 
   def save_post
     attributes = post_params
     mode = attributes.delete(:creation_mode)
+    requires_review_param = attributes.delete(:requires_review)
     images = Array(attributes.delete(:images)).reject(&:blank?)
     remove_ids = Array(attributes.delete(:remove_image_ids)).reject(&:blank?).map(&:to_s).uniq
     album_selection_present = attributes.delete(:album_selection_present).present?
@@ -137,8 +138,11 @@ class PostsController < ApplicationController
       # Existing clients update content without changing the schedule.
     when "draft"
       @post.assign_attributes(status: :draft, scheduled_at: nil, requires_review: false, publisher: nil, publishing_path: nil)
-    when "scheduled", "review_scheduled"
-      @post.assign_attributes(status: :scheduled, requires_review: mode == "review_scheduled", publisher: current_user, publishing_path: :scheduled)
+    when "scheduled"
+      requires_review = ActiveModel::Type::Boolean.new.cast(requires_review_param) || false
+      @post.assign_attributes(status: :scheduled, requires_review: requires_review, publisher: current_user, publishing_path: :scheduled)
+    when "review_scheduled"
+      @post.assign_attributes(status: :scheduled, requires_review: true, publisher: current_user, publishing_path: :scheduled)
     else
       @post.errors.add(:base, t("posts.errors.invalid_mode"))
       return false

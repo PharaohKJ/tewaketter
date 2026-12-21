@@ -259,9 +259,18 @@ ja:
     delivery:
       label: "保存方法"
       draft: "下書きとして保存"
+      no_schedule: "予約せず保存"
       scheduled: "時間を指定して投稿"
       review_scheduled: "時間がきたとき、レビューOKなら投稿"
+      mode_draft_badge: "下書きのみ（予約なし）"
+      mode_scheduled_badge: "指定日時に予約投稿"
+      state_enabled: "有効"
+      state_disabled: "無効"
+      enable_schedule: "日時を手動入力"
       scheduled_at: "予約日時（JST）"
+      scheduled_at_enabled_hint: "指定した日時（JST）になると自動で投稿されます。"
+      scheduled_at_disabled_hint: "「予約せず保存」が選択されているため、予約日時は無効です。時間ボタンまたは「日時を手動入力」で有効にできます。"
+      review_disabled_hint: "「予約せず保存」が選択されているため無効です。予約日時を設定すると選択できます。"
       hint: "日時を指定して投稿する場合は予約日時を入力してください。"
       submit: "投稿を作成"
     schedule_presets:
