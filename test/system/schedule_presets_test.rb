@@ -8,10 +8,11 @@ class SchedulePresetsTest < ActionDispatch::SystemTestCase
     @project = Project.create!(name: "Presets", creator: @user)
     @post = @project.posts.create!(author: @user, title: "Title", body: "Body")
 
-    visit login_path
+    project_url = project_path(@project, locale: :ja)
+    visit login_path(return_to: project_url)
     fill_in "username", with: "presets"
     find("input[type=submit]").click
-    visit project_path(@project, locale: :ja)
+    assert_current_path project_url
     page.driver.browser.execute_cdp("Emulation.setTimezoneOverride", timezoneId: "America/Los_Angeles")
   end
 

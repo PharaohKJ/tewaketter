@@ -53,7 +53,7 @@
     </p>
     <% if (post_url = @post.safe_external_post_url) %>
       <p class="mt-2 text-sm">
-        <%= link_to t("posts.show.view_on_x"), post_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline" %>
+        <%= external_http_link_to t("posts.show.view_on_x"), post_url %>
       </p>
     <% end %>
     <% if @post.error_message.present? %>

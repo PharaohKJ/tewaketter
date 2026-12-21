@@ -2,6 +2,15 @@ module ApplicationHelper
   JAPANESE_WDAYS = %w[日 月 火 水 木 金 土].freeze
   DEFAULT_SCHEDULE_STEP_SECONDS = 5.minutes.to_i
 
+  def external_http_link_to(label, url)
+    uri = URI.parse(url.to_s)
+    return unless uri.is_a?(URI::HTTP) && uri.host.present?
+
+    link_to label, uri.to_s, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline"
+  rescue URI::InvalidURIError
+    nil
+  end
+
   def default_scheduled_at(reference_time = Time.current)
     Time.zone.at(((reference_time.to_i / DEFAULT_SCHEDULE_STEP_SECONDS) + 2) * DEFAULT_SCHEDULE_STEP_SECONDS)
   end
@@ -290,10 +299,10 @@ module ApplicationHelper
     time = time.in_time_zone
     wday_name = japanese_wday(time)
     wday_class = case time.wday
-                 when 0 then "text-red-600 font-medium"
-                 when 6 then "text-blue-600 font-medium"
-                 else "text-gray-700 font-medium"
-                 end
+    when 0 then "text-red-600 font-medium"
+    when 6 then "text-blue-600 font-medium"
+    else "text-gray-700 font-medium"
+    end
 
     date_part = time.strftime("%y/%m/%d")
     time_part = time.strftime("%H:%M")
@@ -324,19 +333,19 @@ module ApplicationHelper
       when 0...60
         future ? "in a moment" : "just now"
       when 60...3600
-        minutes = [(diff / 60.0).round, 1].max
+        minutes = [ (diff / 60.0).round, 1 ].max
         future ? "in #{minutes} min#{'s' if minutes != 1}" : "#{minutes} min#{'s' if minutes != 1} ago"
       when 3600...86400
-        hours = [(diff / 3600.0).round, 1].max
+        hours = [ (diff / 3600.0).round, 1 ].max
         future ? "in #{hours} hour#{'s' if hours != 1}" : "#{hours} hour#{'s' if hours != 1} ago"
       when 86400...2592000
-        days = [(diff / 86400.0).round, 1].max
+        days = [ (diff / 86400.0).round, 1 ].max
         future ? "in #{days} day#{'s' if days != 1}" : "#{days} day#{'s' if days != 1} ago"
       when 2592000...31536000
-        months = [(diff / 2592000.0).round, 1].max
+        months = [ (diff / 2592000.0).round, 1 ].max
         future ? "in #{months} mo#{'s' if months != 1}" : "#{months} mo#{'s' if months != 1} ago"
       else
-        years = [(diff / 31536000.0).round, 1].max
+        years = [ (diff / 31536000.0).round, 1 ].max
         future ? "in #{years} yr#{'s' if years != 1}" : "#{years} yr#{'s' if years != 1} ago"
       end
     else
@@ -344,19 +353,19 @@ module ApplicationHelper
       when 0...60
         future ? "まもなく" : "たった今"
       when 60...3600
-        minutes = [(diff / 60.0).round, 1].max
+        minutes = [ (diff / 60.0).round, 1 ].max
         future ? "#{minutes}分後" : "#{minutes}分前"
       when 3600...86400
-        hours = [(diff / 3600.0).round, 1].max
+        hours = [ (diff / 3600.0).round, 1 ].max
         future ? "#{hours}時間後" : "#{hours}時間前"
       when 86400...2592000
-        days = [(diff / 86400.0).round, 1].max
+        days = [ (diff / 86400.0).round, 1 ].max
         future ? "#{days}日後" : "#{days}日前"
       when 2592000...31536000
-        months = [(diff / 2592000.0).round, 1].max
+        months = [ (diff / 2592000.0).round, 1 ].max
         future ? "#{months}ヶ月後" : "#{months}ヶ月前"
       else
-        years = [(diff / 31536000.0).round, 1].max
+        years = [ (diff / 31536000.0).round, 1 ].max
         future ? "#{years}年後" : "#{years}年前"
       end
     end

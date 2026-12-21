@@ -32,6 +32,8 @@ X ログインには Client ID、Client Secret、コールバック URL（`X_OAU
 
 ## テスト
 
+画像のテストを実行するには、`libvips` と ImageMagick をインストールしてください。テスト用画像の生成と寸法の確認には ImageMagick を使います。
+
 ```sh
 bin/rails test
 bin/rails test:system
