@@ -275,4 +275,28 @@ class PostStatusDisplayTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "[data-post-status-tracker='failed'] li[data-tracker-step='scheduled'][data-tracker-state='completed']", count: 1
   end
+
+  test "tracker step descriptions are keyboard-accessible with unique tooltip IDs across list cards and visible summary on detail" do
+    expired_post = @project.posts.create!(author: @user, title: "Expired Card", body: "Body", status: :expired)
+    failed_post = @project.posts.create!(author: @user, title: "Failed Card", body: "Body", status: :failed, error_message: "API error")
+
+    get project_path(@project, locale: :ja)
+    assert_response :success
+    assert_select "li[data-tracker-step][title]", count: 0
+
+    described_by_ids = css_select("[data-post-status-tracker] li[data-tracker-step] button[type='button']").map { |btn| btn["aria-describedby"] }
+    assert_equal 8, described_by_ids.size
+    assert_equal 8, described_by_ids.compact.uniq.size
+    described_by_ids.each do |tooltip_id|
+      assert_select "##{tooltip_id}[role='tooltip']", count: 1
+    end
+
+    assert_select "##{dom_id(expired_post)} li[data-tracker-step='expired'] [role='tooltip']", text: /NGレビューがあったため予約時刻の投稿が中止されました/
+    assert_select "##{dom_id(failed_post)} li[data-tracker-step='failed'] [role='tooltip']", text: /X への投稿に失敗しました/
+
+    get project_post_path(@project, expired_post, locale: :ja)
+    assert_response :success
+    assert_select "li[data-tracker-step][title]", count: 0
+    assert_select "[data-post-status-tracker='expired'] [data-tracker-current-summary]", text: /NGレビューがあったため予約時刻の投稿が中止されました/
+  end
 end

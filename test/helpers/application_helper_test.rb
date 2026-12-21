@@ -339,4 +339,40 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_includes skipped_step[:label_class], "text-gray-600"
     assert_not_includes skipped_step[:label_class], "text-gray-400"
   end
+
+  test "post_status_tracker exposes keyboard-focusable step tooltips and accessible descriptions without title attributes" do
+    I18n.with_locale(:ja) do
+      html = post_status_tracker("expired")
+      doc = Nokogiri::HTML::DocumentFragment.parse(html)
+
+      steps = doc.css("li[data-tracker-step]")
+      assert_equal 4, steps.size
+
+      tooltip_ids = []
+      steps.each do |step_node|
+        assert_nil step_node["title"], "Step <li> should not rely on native title tooltip"
+        button = step_node.at_css("button[type='button']")
+        assert_not_nil button, "Each tracker step should provide a keyboard-focusable button"
+        described_by = button["aria-describedby"]
+        assert_predicate described_by, :present?
+        tooltip_ids << described_by
+
+        tooltip = step_node.at_css("span##{described_by}[role='tooltip']")
+        assert_not_nil tooltip
+        assert_predicate tooltip.text.strip, :present?
+      end
+      assert_equal 4, tooltip_ids.uniq.size
+
+      expired_tooltip = doc.at_css("li[data-tracker-step='expired'] [role='tooltip']")
+      assert_includes expired_tooltip.text, "NGレビューがあったため予約時刻の投稿が中止されました"
+
+      summary = doc.at_css("[data-tracker-current-summary]")
+      assert_not_nil summary
+      assert_includes summary.text, "NGレビューがあったため予約時刻の投稿が中止されました"
+
+      compact_doc = Nokogiri::HTML::DocumentFragment.parse(post_status_tracker("expired", compact: true))
+      assert_nil compact_doc.at_css("[data-tracker-current-summary]")
+      assert_equal 4, compact_doc.css("li[data-tracker-step] button[type='button'][aria-describedby]").size
+    end
+  end
 end

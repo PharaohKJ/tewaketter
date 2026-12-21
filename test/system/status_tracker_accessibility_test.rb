@@ -1,0 +1,81 @@
+require "test_helper"
+
+class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ]
+
+  setup do
+    @user = User.create!(x_uid: "mock:tracker_a11y", username: "tracker_a11y", name: "Tracker A11y")
+    @project = Project.create!(name: "Tracker A11y Project", creator: @user)
+    @expired_post = @project.posts.create!(author: @user, title: "Expired Post", body: "Expired body", status: :expired)
+    @immediate_published = @project.posts.create!(
+      author: @user,
+      title: "Immediate Published",
+      body: "Published body",
+      status: :published,
+      publishing_path: :immediate,
+      posted_at: 10.minutes.ago
+    )
+
+    visit login_path
+    fill_in "username", with: "tracker_a11y"
+    find("input[type=submit]").click
+  end
+
+  test "keyboard users can focus tracker steps to reveal tooltips, dismiss with Escape, and reopen on detail and list pages" do
+    visit project_post_path(@project, @expired_post, locale: :ja)
+
+    # Visible current step summary exposes stop reason on detail view
+    assert_selector "[data-post-status-tracker='expired'] [data-tracker-current-summary]",
+                    text: "NGレビューがあったため予約時刻の投稿が中止されました"
+
+    expired_button = find("li[data-tracker-step='expired'] button[type='button']")
+    expired_tooltip_id = expired_button["aria-describedby"]
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+
+    # Focusing step via keyboard reveals its tooltip
+    page.execute_script("arguments[0].focus()", expired_button.native)
+    assert_selector "##{expired_tooltip_id}[role='tooltip']",
+                    visible: true,
+                    text: "NGレビューがあったため予約時刻の投稿が中止されました"
+
+    # Pressing Escape dismisses the tooltip without losing focus
+    expired_button.send_keys(:escape)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+    assert page.evaluate_script("document.activeElement === arguments[0]", expired_button.native)
+
+    # Pressing Enter reopens the tooltip
+    expired_button.send_keys(:enter)
+    assert_selector "##{expired_tooltip_id}[role='tooltip']",
+                    visible: true,
+                    text: "NGレビューがあったため予約時刻の投稿が中止されました"
+
+    # Moving focus to the next step via Tab closes the previous tooltip and opens the next one
+    expired_button.send_keys(:tab)
+    posting_button = find("li[data-tracker-step='posting'] button[type='button']")
+    posting_tooltip_id = posting_button["aria-describedby"]
+    assert page.evaluate_script("document.activeElement === arguments[0]", posting_button.native)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+    assert_selector "##{posting_tooltip_id}[role='tooltip']",
+                    visible: true,
+                    text: "未到達"
+
+    # Compact tracker on project list also supports keyboard focus for skipped/expired steps
+    visit project_path(@project, locale: :ja)
+    skipped_button = find("##{dom_id(@immediate_published)} li[data-tracker-step='scheduled'] button[type='button']")
+    skipped_tooltip_id = skipped_button["aria-describedby"]
+    assert_no_selector "##{skipped_tooltip_id}", visible: true
+
+    page.execute_script("arguments[0].focus()", skipped_button.native)
+    assert_selector "##{skipped_tooltip_id}[role='tooltip']",
+                    visible: true,
+                    text: "即時投稿のため予約待機はスキップされました"
+  end
+
+  private
+
+  def after_teardown
+    # Quit before Capybara's reset, which uses a wildcard origin unsupported by recent Chrome.
+    page.driver.quit
+    super
+  end
+end
