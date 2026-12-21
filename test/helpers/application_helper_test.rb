@@ -157,6 +157,8 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_includes badge_html, %(data-post-status="#{status}")
         assert_includes badge_html, post_status_badge_class(status)
         assert_includes badge_html, ">#{label}</span>"
+        assert_includes badge_html, "<svg"
+        assert_includes badge_html, %(aria-hidden="true")
       end
       assert_equal expected_ja.map { |k, v| [ v, k ] }, post_status_options
     end
@@ -167,11 +169,258 @@ class ApplicationHelperTest < ActionView::TestCase
         badge_html = post_status_badge(status)
         assert_includes badge_html, %(data-post-status="#{status}")
         assert_includes badge_html, ">#{label}</span>"
+        assert_includes badge_html, "<svg"
       end
       assert_equal expected_en.map { |k, v| [ v, k ] }, post_status_options
     end
 
     assert_equal ApplicationHelper::DEFAULT_POST_STATUS_BADGE_CLASS, post_status_badge_class("unknown")
     assert_equal "unknown", post_status_label("unknown")
+  end
+
+  test "post_status_icon covers all Post statuses with distinct icons and animated spinner for active posting" do
+    assert_equal Post.statuses.keys, ApplicationHelper::POST_STATUS_ICON_NAMES.keys
+    assert_equal Post.statuses.keys.size, ApplicationHelper::POST_STATUS_ICON_NAMES.values.uniq.size
+
+    Post.statuses.each_key do |status|
+      icon_html = post_status_icon(status)
+      assert_includes icon_html, "<svg"
+      assert_includes icon_html, %(aria-hidden="true")
+      assert_includes icon_html, %(data-status-icon="#{ApplicationHelper::POST_STATUS_ICON_NAMES.fetch(status)}")
+    end
+
+    animated_posting_icon = post_status_icon("posting", animated: true)
+    assert_includes animated_posting_icon, %(data-status-icon="spinner")
+    assert_includes animated_posting_icon, "motion-safe:animate-spin"
+
+    node_published_icon = post_status_icon("published", variant: :node)
+    assert_includes node_published_icon, %(data-status-icon="check")
+
+    fallback_icon = post_status_icon("unknown")
+    assert_includes fallback_icon, %(data-status-icon="circle_dot")
+  end
+
+  test "post_status_tracker_steps maps every Post status to past, current, and future steps" do
+    expected_sequences = {
+      "draft" => [
+        [ "draft", :current ],
+        [ "scheduled", :upcoming ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "scheduled" => [
+        [ "draft", :completed ],
+        [ "scheduled", :current ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "expired" => [
+        [ "draft", :completed ],
+        [ "expired", :warning ],
+        [ "posting", :upcoming ],
+        [ "published", :upcoming ]
+      ],
+      "posting" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "posting", :current ],
+        [ "published", :upcoming ]
+      ],
+      "failed" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "failed", :error ],
+        [ "published", :upcoming ]
+      ],
+      "published" => [
+        [ "draft", :completed ],
+        [ "scheduled", :completed ],
+        [ "posting", :completed ],
+        [ "published", :current ]
+      ]
+    }
+
+    I18n.with_locale(:ja) do
+      expected_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, publishing_path: :scheduled)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        assert steps.all? { |step| step[:label].present? && step[:tooltip].present? }
+      end
+
+      posting_step = post_status_tracker_steps("posting", publishing_path: :scheduled)[2]
+      assert posting_step[:animated]
+
+      immediate_sequences = {
+        "posting" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "posting", :current ],
+          [ "published", :upcoming ]
+        ],
+        "failed" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "failed", :error ],
+          [ "published", :upcoming ]
+        ],
+        "published" => [
+          [ "draft", :completed ],
+          [ "scheduled", :skipped ],
+          [ "posting", :completed ],
+          [ "published", :current ]
+        ]
+      }
+
+      immediate_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, publishing_path: :immediate)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        skipped_step = steps[1]
+        assert_equal "スキップ", skipped_step[:state_label]
+        assert_includes skipped_step[:tooltip], "スキップ"
+      end
+
+      unknown_path_sequences = {
+        "posting" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "posting", :current ],
+          [ "published", :upcoming ]
+        ],
+        "failed" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "failed", :error ],
+          [ "published", :upcoming ]
+        ],
+        "published" => [
+          [ "draft", :completed ],
+          [ "scheduled", :unknown ],
+          [ "posting", :completed ],
+          [ "published", :current ]
+        ]
+      }
+
+      unknown_path_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, publishing_path: :unknown)
+        assert_equal 4, steps.size
+        assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
+        assert_equal 1, steps.count { |step| step[:current] }
+        unknown_step = steps[1]
+        assert_equal "記録なし", unknown_step[:state_label]
+        assert_includes unknown_step[:tooltip], "記録はありません"
+        assert_not_includes unknown_step[:node_class], "border-dashed"
+        assert_not_includes unknown_step[:node_class], "emerald"
+        assert_not_includes unknown_step[:connector_before_class], "border-dashed"
+        assert_not_includes unknown_step[:connector_before_class], "emerald"
+      end
+
+      # Default publishing_path treats unspecified path neutrally as :unknown
+      assert_equal :unknown, post_status_tracker_steps("published")[1][:state]
+
+      unknown_steps = post_status_tracker_steps("unknown")
+      assert_equal %i[upcoming upcoming upcoming upcoming], unknown_steps.map { |step| step[:state] }
+      assert_equal 0, unknown_steps.count { |step| step[:current] }
+    end
+
+    I18n.with_locale(:en) do
+      skipped_steps = post_status_tracker_steps("published", publishing_path: :immediate)
+      assert_equal :skipped, skipped_steps[1][:state]
+      assert_equal "Skipped", skipped_steps[1][:state_label]
+      assert_includes skipped_steps[1][:tooltip], "Skipped"
+
+      unknown_steps = post_status_tracker_steps("published", publishing_path: :unknown)
+      assert_equal :unknown, unknown_steps[1][:state]
+      assert_equal "Not recorded", unknown_steps[1][:state_label]
+      assert_includes unknown_steps[1][:tooltip], "not recorded"
+    end
+  end
+
+  test "post_status_tracker renders localized tracker markup in regular and compact modes" do
+    I18n.with_locale(:ja) do
+      html = post_status_tracker("scheduled")
+      assert_includes html, %(data-post-status-tracker="scheduled")
+      assert_includes html, %(data-tracker-compact="false")
+      assert_includes html, %(aria-current="step")
+      assert_includes html, "下書き"
+      assert_includes html, "予約中"
+      assert_includes html, "投稿中"
+      assert_includes html, "投稿済み"
+
+      compact_html = post_status_tracker("expired", compact: true)
+      assert_includes compact_html, %(data-post-status-tracker="expired")
+      assert_includes compact_html, %(data-tracker-compact="true")
+      assert_includes compact_html, %(data-tracker-step="expired")
+      assert_includes compact_html, %(data-tracker-state="warning")
+      assert_includes compact_html, "時間切れ"
+    end
+
+    I18n.with_locale(:en) do
+      html = post_status_tracker("failed")
+      assert_includes html, %(data-post-status-tracker="failed")
+      assert_includes html, %(data-tracker-step="failed")
+      assert_includes html, %(data-tracker-state="error")
+      assert_includes html, "Failed"
+      assert_includes html, "Published"
+    end
+  end
+
+  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming, skipped, and unknown labels" do
+    upcoming_steps = post_status_tracker_steps("draft").select { |step| step[:state] == :upcoming }
+    assert_equal 3, upcoming_steps.size
+    upcoming_steps.each do |step|
+      assert_includes step[:label_class], "text-gray-600"
+      assert_not_includes step[:label_class], "text-gray-400"
+      assert_not_includes step[:node_class], "text-gray-300"
+    end
+
+    skipped_step = post_status_tracker_steps("published", publishing_path: :immediate)[1]
+    assert_equal :skipped, skipped_step[:state]
+    assert_includes skipped_step[:label_class], "text-gray-600"
+    assert_not_includes skipped_step[:label_class], "text-gray-400"
+
+    unknown_step = post_status_tracker_steps("published", publishing_path: :unknown)[1]
+    assert_equal :unknown, unknown_step[:state]
+    assert_includes unknown_step[:label_class], "text-gray-600"
+    assert_not_includes unknown_step[:label_class], "text-gray-400"
+  end
+
+  test "post_status_tracker exposes keyboard-focusable step tooltips and accessible descriptions without title attributes" do
+    I18n.with_locale(:ja) do
+      html = post_status_tracker("expired")
+      doc = Nokogiri::HTML::DocumentFragment.parse(html)
+
+      steps = doc.css("li[data-tracker-step]")
+      assert_equal 4, steps.size
+
+      tooltip_ids = []
+      steps.each do |step_node|
+        assert_nil step_node["title"], "Step <li> should not rely on native title tooltip"
+        button = step_node.at_css("button[type='button']")
+        assert_not_nil button, "Each tracker step should provide a keyboard-focusable button"
+        described_by = button["aria-describedby"]
+        assert_predicate described_by, :present?
+        tooltip_ids << described_by
+
+        tooltip = step_node.at_css("span##{described_by}[role='tooltip']")
+        assert_not_nil tooltip
+        assert_predicate tooltip.text.strip, :present?
+      end
+      assert_equal 4, tooltip_ids.uniq.size
+
+      expired_tooltip = doc.at_css("li[data-tracker-step='expired'] [role='tooltip']")
+      assert_includes expired_tooltip.text, "NGレビューがあったため予約時刻の投稿が中止されました"
+
+      summary = doc.at_css("[data-tracker-current-summary]")
+      assert_not_nil summary
+      assert_includes summary.text, "NGレビューがあったため予約時刻の投稿が中止されました"
+
+      compact_doc = Nokogiri::HTML::DocumentFragment.parse(post_status_tracker("expired", compact: true))
+      assert_nil compact_doc.at_css("[data-tracker-current-summary]")
+      assert_equal 4, compact_doc.css("li[data-tracker-step] button[type='button'][aria-describedby]").size
+    end
   end
 end

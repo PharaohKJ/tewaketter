@@ -18,6 +18,8 @@
       </div>
     </div>
 
+    <%= post_status_tracker(post.status, publishing_path: post.resolved_publishing_path, compact: true) %>
+
     <div>
       <h3 class="text-base font-bold text-gray-900 leading-snug">
         <%= link_to post.title, project_post_path(post.project, post), class: "hover:text-blue-700 hover:underline" %>

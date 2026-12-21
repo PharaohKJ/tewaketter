@@ -17,6 +17,7 @@ class Post < ApplicationRecord
   has_many :post_review_expirations, dependent: :destroy, inverse_of: :post
 
   enum :status, { draft: 0, scheduled: 1, posting: 2, published: 3, failed: 4, expired: 5 }, default: :draft, validate: true
+  enum :publishing_path, { immediate: "immediate", scheduled: "scheduled" }, prefix: true, validate: { allow_nil: true }
 
   validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
   validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
@@ -41,8 +42,11 @@ class Post < ApplicationRecord
     @tag_list = value
   end
 
-  def claim_for_publishing!(from: PUBLISHABLE_STATUSES)
-    self.class.where(id:, status: from).update_all(status: :posting, updated_at: Time.current) == 1
+  def claim_for_publishing!(from: PUBLISHABLE_STATUSES, publishing_path: :immediate)
+    path_value = self.class.publishing_paths.fetch(publishing_path.to_s)
+    attributes = { status: :posting, publishing_path: path_value, updated_at: Time.current }
+    attributes[:scheduled_at] = nil if path_value == "immediate"
+    self.class.where(id:, status: from).update_all(attributes) == 1
   end
 
   def claim_due_for_publishing!(scheduled_at:)
@@ -55,11 +59,11 @@ class Post < ApplicationRecord
 
       if requires_review? && post_reviews.ng.exists?
         post_review_expirations.create!(scheduled_at: self.scheduled_at, expired_at: Time.current)
-        update!(status: :expired)
+        update!(status: :expired, publishing_path: :scheduled)
         expired_now = true
         false
       else
-        claim_for_publishing!(from: %w[scheduled])
+        claim_for_publishing!(from: %w[scheduled], publishing_path: :scheduled)
       end
     end
 
@@ -99,15 +103,27 @@ class Post < ApplicationRecord
   end
 
   def schedule!(at:, by:)
-    update!(status: :scheduled, scheduled_at: at, publisher: by, error_code: nil, error_message: nil)
+    update!(status: :scheduled, scheduled_at: at, publisher: by, publishing_path: :scheduled, error_code: nil, error_message: nil)
   end
 
   def cancel_schedule!
-    update!(status: :draft, scheduled_at: nil, publisher: nil)
+    update!(status: :draft, scheduled_at: nil, publisher: nil, publishing_path: nil)
+  end
+
+  def resolved_publishing_path(persisted_only: false)
+    path = persisted_only ? publishing_path_in_database : publishing_path
+    return :scheduled if path == "scheduled"
+    return :immediate if path == "immediate"
+
+    current_status = persisted_only ? (status_in_database || status) : status
+    current_scheduled_at = persisted_only ? scheduled_at_in_database : scheduled_at
+    return :scheduled if %w[scheduled expired].include?(current_status.to_s) || current_scheduled_at.present?
+
+    :unknown
   end
 
   def mark_published!(at: Time.current, external_post_id: nil, external_post_url: nil)
-    update!(
+    attributes = {
       status: :published,
       posted_at: at,
       scheduled_at: nil,
@@ -115,11 +131,15 @@ class Post < ApplicationRecord
       external_post_url: external_post_url,
       error_code: nil,
       error_message: nil
-    )
+    }
+    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
+    update!(attributes)
   end
 
   def mark_failed!(code:, message:)
-    update!(status: :failed, error_code: code, error_message: message, scheduled_at: nil)
+    attributes = { status: :failed, error_code: code, error_message: message, scheduled_at: nil }
+    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
+    update!(attributes)
   end
 
   def safe_external_post_url
@@ -163,6 +183,7 @@ class Post < ApplicationRecord
   def reset_failed_post_after_edit
     self.status = :draft
     self.scheduled_at = nil
+    self.publishing_path = nil
     self.error_code = nil
     self.error_message = nil
   end

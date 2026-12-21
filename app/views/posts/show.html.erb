@@ -17,6 +17,9 @@
       <% end %>
     </div>
     <div class="mt-4">
+      <%= post_status_tracker(saved_status, publishing_path: @post.resolved_publishing_path(persisted_only: true)) %>
+    </div>
+    <div class="mt-4">
       <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>
       <p class="mt-1 whitespace-pre-wrap"><%= @post.body %></p>
     </div>
@@ -80,8 +83,8 @@
         <div data-schedule-status class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4">
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <span class="inline-flex items-center rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                <%= t("posts.show.schedule_status_scheduled_badge") %>
+              <span class="inline-flex items-center gap-1 rounded-full bg-amber-200 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+                <%= post_status_icon("scheduled", extra_class: "h-3.5 w-3.5 shrink-0") %><%= t("posts.show.schedule_status_scheduled_badge") %>
               </span>
               <span class="text-base font-semibold text-amber-950">
                 <%= scheduled_delivery_relative_text(saved_scheduled_at) %>
@@ -97,18 +100,18 @@
         <div data-schedule-status class="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div class="flex flex-wrap items-center gap-2">
             <% if saved_status == "failed" %>
-              <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
-                <%= t("posts.show.schedule_status_failed_badge") %>
+              <span class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
+                <%= post_status_icon("failed", extra_class: "h-3.5 w-3.5 shrink-0") %><%= t("posts.show.schedule_status_failed_badge") %>
               </span>
               <span class="text-sm text-gray-700"><%= t("posts.show.schedule_status_failed_message") %></span>
             <% elsif saved_status == "expired" %>
-              <span class="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-800">
-                <%= t("posts.show.schedule_status_expired_badge") %>
+              <span class="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-800">
+                <%= post_status_icon("expired", extra_class: "h-3.5 w-3.5 shrink-0") %><%= t("posts.show.schedule_status_expired_badge") %>
               </span>
               <span class="text-sm text-gray-700"><%= t("posts.show.schedule_status_expired_message") %></span>
             <% else %>
-              <span class="inline-flex items-center rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
-                <%= t("posts.show.schedule_status_unscheduled_badge") %>
+              <span class="inline-flex items-center gap-1 rounded-full bg-gray-200 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
+                <%= post_status_icon("draft", extra_class: "h-3.5 w-3.5 shrink-0") %><%= t("posts.show.schedule_status_unscheduled_badge") %>
               </span>
               <span class="text-sm text-gray-700"><%= t("posts.show.schedule_status_unscheduled_message") %></span>
             <% end %>

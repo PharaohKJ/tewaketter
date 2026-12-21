@@ -1,0 +1,72 @@
+<% container_classes = [
+    compact ? "rounded-md border border-gray-100 bg-gray-50/70 px-2 py-2.5" : "rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-3.5 sm:px-5",
+    extra_class
+  ].compact.join(" ") %>
+<% node_size_class = compact ? "h-7 w-7" : "h-10 w-10" %>
+<% icon_size_class = compact ? "h-3.5 w-3.5" : "h-5 w-5" %>
+<% connector_top_class = compact ? "top-3.5" : "top-5" %>
+<% label_size_class = compact ? "mt-1.5 text-[11px] leading-tight" : "mt-2 text-xs leading-tight" %>
+<% tracker_uid = "post-status-tracker-#{SecureRandom.hex(4)}" %>
+<% current_step = steps.find { |step| step[:current] } %>
+
+<nav aria-label="<%= t("posts.status_tracker.aria_label") %>"
+     data-post-status-tracker="<%= status %>"
+     data-tracker-compact="<%= compact %>"
+     class="<%= container_classes %>">
+  <ol class="grid grid-cols-4 items-start">
+    <% steps.each_with_index do |step, index| %>
+      <% tooltip_id = "#{tracker_uid}-step-#{index}-#{step[:status]}" %>
+      <% tooltip_position_class =
+           if index.zero?
+             "left-0"
+           elsif index == steps.size - 1
+             "right-0"
+           else
+             "left-1/2 -translate-x-1/2"
+           end %>
+      <li data-tracker-step="<%= step[:status] %>"
+          data-tracker-state="<%= step[:state] %>"
+          data-controller="tracker-tooltip"
+          data-action="keydown.esc@window->tracker-tooltip#dismiss mouseenter->tracker-tooltip#show mouseleave->tracker-tooltip#handleMouseLeave focusout->tracker-tooltip#handleFocusOut"
+          <% if step[:current] %>aria-current="step"<% end %>
+          class="group relative flex min-w-0 flex-col items-center px-1 text-center">
+        <% if step[:connector_before_class] %>
+          <span aria-hidden="true" class="pointer-events-none absolute left-0 right-1/2 <%= connector_top_class %> -translate-y-1/2 <%= step[:connector_before_class] %>"></span>
+        <% end %>
+        <% if step[:connector_after_class] %>
+          <span aria-hidden="true" class="pointer-events-none absolute left-1/2 right-0 <%= connector_top_class %> -translate-y-1/2 <%= step[:connector_after_class] %>"></span>
+        <% end %>
+
+        <button type="button"
+                data-tracker-tooltip-target="trigger"
+                data-action="pointerdown->tracker-tooltip#preparePointerDown focus->tracker-tooltip#show click->tracker-tooltip#toggle"
+                aria-describedby="<%= tooltip_id %>"
+                class="relative z-10 flex max-w-full cursor-pointer flex-col items-center rounded-md text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
+          <span class="flex <%= node_size_class %> shrink-0 items-center justify-center rounded-full transition-colors <%= step[:node_class] %>">
+            <%= post_status_icon(step[:status], animated: step[:animated], variant: :node, extra_class: "#{icon_size_class} shrink-0") %>
+          </span>
+
+          <span data-tracker-label class="<%= label_size_class %> <%= step[:label_class] %>">
+            <%= step[:label] %>
+          </span>
+        </button>
+
+        <span id="<%= tooltip_id %>"
+              role="tooltip"
+              data-tracker-tooltip
+              data-tracker-tooltip-target="tooltip"
+              class="pointer-events-none invisible absolute top-full z-20 w-52 max-w-[calc(100vw-2rem)] pt-1.5 text-left opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:visible group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:visible group-focus-within:opacity-100 <%= tooltip_position_class %>">
+          <span class="block rounded-md bg-slate-900 px-2.5 py-1.5 text-xs font-normal leading-snug text-white shadow-lg">
+            <%= step[:tooltip] %>
+          </span>
+        </span>
+      </li>
+    <% end %>
+  </ol>
+
+  <% if !compact && current_step %>
+    <p data-tracker-current-summary class="mt-2.5 border-t border-gray-200/80 pt-2 text-center text-xs text-gray-700">
+      <%= current_step[:tooltip] %>
+    </p>
+  <% end %>
+</nav>
