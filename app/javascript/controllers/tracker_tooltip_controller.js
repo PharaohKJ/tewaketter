@@ -26,24 +26,37 @@ export default class extends Controller {
   }
 
   dismiss(event) {
-    if (this.isActive()) {
+    if (this.isActive() && !this.tooltipTarget.hidden) {
       this.tooltipTarget.hidden = true
       event.preventDefault()
     }
   }
 
-  reset() {
+  handleMouseLeave() {
     this.openedOnPointerFocus = false
-    this.tooltipTarget.hidden = false
+    if (!this.hasFocus()) {
+      this.tooltipTarget.hidden = false
+    }
   }
 
   handleFocusOut(event) {
     if (!this.element.contains(event.relatedTarget)) {
-      this.reset()
+      this.openedOnPointerFocus = false
+      if (!this.isHovered()) {
+        this.tooltipTarget.hidden = false
+      }
     }
   }
 
+  hasFocus() {
+    return this.element.contains(document.activeElement)
+  }
+
+  isHovered() {
+    return this.element.matches(":hover")
+  }
+
   isActive() {
-    return this.element.contains(document.activeElement) || this.element.matches(":hover")
+    return this.hasFocus() || this.isHovered()
   }
 }

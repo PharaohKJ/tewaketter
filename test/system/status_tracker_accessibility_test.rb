@@ -71,6 +71,60 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
                     text: "即時投稿のため予約待機はスキップされました"
   end
 
+  test "Escape-dismissed tooltip stays hidden on mouseleave while trigger remains focused and works cleanly across pointer/focus transitions" do
+    visit project_post_path(@project, @expired_post, locale: :ja)
+
+    heading = find("h1", text: "Expired Post")
+    expired_step = find("li[data-tracker-step='expired']")
+    expired_button = expired_step.find("button[type='button']")
+    expired_tooltip_id = expired_button["aria-describedby"]
+
+    # Click focuses the trigger while the pointer is over the step, revealing the tooltip
+    expired_button.click
+    assert page.evaluate_script("document.activeElement === arguments[0]", expired_button.native)
+    assert_selector "##{expired_tooltip_id}[role='tooltip']", visible: true
+
+    # Pressing Escape dismisses the tooltip while keeping focus on the button
+    expired_button.send_keys(:escape)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+    assert page.evaluate_script("document.activeElement === arguments[0]", expired_button.native)
+
+    # Moving the pointer away (mouseleave) must NOT reopen the tooltip while focus remains
+    heading.hover
+    assert page.evaluate_script("document.activeElement === arguments[0]", expired_button.native)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+
+    # Pressing Enter explicitly reopens the tooltip
+    expired_button.send_keys(:enter)
+    assert_selector "##{expired_tooltip_id}[role='tooltip']", visible: true
+
+    # Clicking the focused button closes the tooltip and moving pointer away keeps it hidden
+    expired_button.click
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+    heading.hover
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+
+    # After focus leaves via Tab and returns, focusing the button reveals the tooltip again
+    expired_button.send_keys(:tab)
+    posting_button = find("li[data-tracker-step='posting'] button[type='button']")
+    assert page.evaluate_script("document.activeElement === arguments[0]", posting_button.native)
+
+    page.execute_script("arguments[0].focus()", expired_button.native)
+    assert_selector "##{expired_tooltip_id}[role='tooltip']", visible: true
+
+    # Hovering while focused, dismissing with Escape, then leaving focus via Tab must not reopen while still hovered
+    expired_step.hover
+    expired_button.send_keys(:escape)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+    expired_button.send_keys(:tab)
+    assert_no_selector "##{expired_tooltip_id}", visible: true
+
+    # Leaving the step and hovering again restores normal hover reveal
+    heading.hover
+    expired_step.hover
+    assert_selector "##{expired_tooltip_id}[role='tooltip']", visible: true
+  end
+
   private
 
   def after_teardown

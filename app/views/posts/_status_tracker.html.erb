@@ -27,7 +27,7 @@
       <li data-tracker-step="<%= step[:status] %>"
           data-tracker-state="<%= step[:state] %>"
           data-controller="tracker-tooltip"
-          data-action="keydown.esc@window->tracker-tooltip#dismiss mouseenter->tracker-tooltip#show mouseleave->tracker-tooltip#reset focusout->tracker-tooltip#handleFocusOut"
+          data-action="keydown.esc@window->tracker-tooltip#dismiss mouseenter->tracker-tooltip#show mouseleave->tracker-tooltip#handleMouseLeave focusout->tracker-tooltip#handleFocusOut"
           <% if step[:current] %>aria-current="step"<% end %>
           class="group relative flex min-w-0 flex-col items-center px-1 text-center">
         <% if step[:connector_before_class] %>
