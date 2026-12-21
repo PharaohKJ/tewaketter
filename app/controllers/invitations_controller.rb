@@ -10,7 +10,9 @@ class InvitationsController < ApplicationController
   end
 
   def create
-    @invitation = @project.invitations.new(invitation_params.merge(inviter: current_user))
+    submitted = params.require(:invitation)
+    @invitation = @project.invitations.new(invitation_params(submitted).merge(inviter: current_user))
+    @invitation.role = submitted[:role] if submitted.key?(:role)
     if @invitation.save
       redirect_to new_project_invitation_path(@project), notice: t("invitations.create.success")
     else
@@ -59,8 +61,8 @@ class InvitationsController < ApplicationController
     redirect_to project_path(@project), alert: t("invitations.errors.admin_required")
   end
 
-  def invitation_params
-    attributes = params.require(:invitation).permit(:role, :invitee_username, :recipient_handle, :expires_at)
+  def invitation_params(submitted)
+    attributes = submitted.permit(:invitee_username, :recipient_handle, :expires_at)
     attributes[:invitee_username] = attributes.delete(:recipient_handle) if attributes.key?(:recipient_handle)
     attributes
   end

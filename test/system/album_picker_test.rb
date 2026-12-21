@@ -12,10 +12,11 @@ class AlbumPickerTest < ActionDispatch::SystemTestCase
     ActionCable.server.config.cable = { "adapter" => "async" }
     @user = User.create!(x_uid: "mock:album_browser", username: "album_browser", name: "Album")
     @project = Project.create!(name: "Album", creator: @user)
-    visit login_path
+    project_url = project_path(@project, locale: :ja)
+    visit login_path(return_to: project_url)
     fill_in "username", with: "album_browser"
     find("input[type=submit]").click
-    visit project_path(@project, locale: :ja)
+    assert_current_path project_url
     assert_selector "turbo-cable-stream-source[connected]", minimum: 2, visible: :all
     find("[data-draft-composer] summary").click
     fill_in "post_title", with: "作成中のタイトル"

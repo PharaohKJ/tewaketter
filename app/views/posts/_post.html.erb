@@ -97,7 +97,7 @@
     </div>
     <div class="flex items-center gap-3">
       <% if (post_url = post.safe_external_post_url) %>
-        <%= link_to t("posts.post.view_on_x"), post_url, target: "_blank", rel: "noopener noreferrer", class: "font-medium text-blue-700 hover:underline" %>
+        <%= external_http_link_to t("posts.post.view_on_x"), post_url %>
       <% end %>
       <%= link_to t("posts.post.details"), project_post_path(post.project, post), class: "font-semibold text-blue-700 hover:text-blue-900 hover:underline" %>
     </div>

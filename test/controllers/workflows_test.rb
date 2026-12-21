@@ -452,6 +452,16 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal "New Product Launch v2", new_project.reload.name
   end
 
+  test "a stored project URL without a host is not rendered as a link" do
+    @project.update_column(:related_url, "http:/missing-host")
+    post session_path, params: { username: "admin" }
+
+    get project_path(@project)
+
+    assert_response :success
+    assert_select "a[href='http:/missing-host']", count: 0
+  end
+
   test "i18n supports english locale switching and renders english resources" do
     @project.posts.create!(author: @admin, title: "English Post", body: "Draft content")
 

@@ -30,9 +30,10 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
       posted_at: 10.minutes.ago
     )
 
-    visit login_path
+    visit login_path(locale: :ja)
     fill_in "username", with: "tracker_a11y"
     find("input[type=submit]").click
+    assert_text "@tracker_a11y としてログインしました（モック）。"
   end
 
   test "keyboard users can focus tracker steps to reveal tooltips, dismiss with Escape, and reopen on detail and list pages" do
