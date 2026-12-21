@@ -1,7 +1,21 @@
 require "test_helper"
 
 class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1000 ]
+  DESKTOP_HOVER_BLINK_SETTINGS =
+    "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4"
+  WINDOW_SIZE_ARGUMENT = "--window-size=1400,1000"
+
+  # Use a dedicated driver name so Capybara does not reuse a cached :selenium session
+  # from earlier system tests without these Chrome flags.
+  driven_by :selenium,
+            using: :headless_chrome,
+            screen_size: [ 1400, 1000 ],
+            options: { name: :selenium_headless_chrome_desktop_hover } do |driver_options|
+    # Linux headless Chrome without a physical mouse reports (hover: none), which prevents
+    # Tailwind CSS v4's @media (hover: hover) group-hover rules from matching in CI.
+    driver_options.add_argument(DESKTOP_HOVER_BLINK_SETTINGS) unless driver_options.args.include?(DESKTOP_HOVER_BLINK_SETTINGS)
+    driver_options.add_argument(WINDOW_SIZE_ARGUMENT) unless driver_options.args.include?(WINDOW_SIZE_ARGUMENT)
+  end
 
   setup do
     @user = User.create!(x_uid: "mock:tracker_a11y", username: "tracker_a11y", name: "Tracker A11y")
@@ -73,6 +87,8 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
 
   test "Escape-dismissed tooltip stays hidden on mouseleave while trigger remains focused and works cleanly across pointer/focus transitions" do
     visit project_post_path(@project, @expired_post, locale: :ja)
+    assert page.evaluate_script("window.matchMedia('(hover: hover)').matches"),
+           "Expected headless Chrome to report a hover-capable pointer"
 
     heading = find("h1", text: "Expired Post")
     expired_step = find("li[data-tracker-step='expired']")
