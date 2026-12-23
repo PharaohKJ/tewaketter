@@ -5,14 +5,6 @@ export default class extends Controller {
     "body",
     "tabButton",
     "panel",
-    "eventName",
-    "summary",
-    "url",
-    "startsAt",
-    "endsAt",
-    "venue",
-    "organizer",
-    "audience",
     "bulletPoints",
     "bulletUseProjectInfo",
     "proofreadLevel",
@@ -83,24 +75,9 @@ export default class extends Controller {
   async generateFromEvent() {
     if (!this.canExecute()) return
 
-    const eventName = this.hasEventNameTarget ? this.eventNameTarget.value.trim() : ""
-    if (!eventName) {
-      this.showError(this.i18nValue.eventNameRequired)
-      if (this.hasEventNameTarget) this.eventNameTarget.focus()
-      return
-    }
-
     const payload = {
       assistant: {
         generation_mode: "generate",
-        event_name: eventName,
-        summary: this.hasSummaryTarget ? this.summaryTarget.value : "",
-        url: this.hasUrlTarget ? this.urlTarget.value : "",
-        starts_at: this.hasStartsAtTarget ? this.startsAtTarget.value : "",
-        ends_at: this.hasEndsAtTarget ? this.endsAtTarget.value : "",
-        venue: this.hasVenueTarget ? this.venueTarget.value : "",
-        organizer: this.hasOrganizerTarget ? this.organizerTarget.value : "",
-        audience: this.hasAudienceTarget ? this.audienceTarget.value : "",
         ...this.commonStylePayload(true)
       }
     }

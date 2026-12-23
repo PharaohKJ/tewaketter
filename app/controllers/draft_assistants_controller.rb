@@ -65,14 +65,6 @@ class DraftAssistantsController < ApplicationController
     bullet_rule = assistant_params[:bullet_points].is_a?(Array) ? { bullet_points: [] } : :bullet_points
     assistant_params.permit(
       :generation_mode,
-      :event_name,
-      :starts_at,
-      :ends_at,
-      :venue,
-      :summary,
-      :url,
-      :audience,
-      :organizer,
       :use_project_event_info,
       :candidate_count,
       :style_preset_id,

@@ -171,7 +171,7 @@ class DraftMessageAssistant
   end
 
   def generate_from_event(params)
-    event_info = build_event_info(params)
+    event_info = project_event_info
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
 
     result = @client.generate(
@@ -211,53 +211,42 @@ class DraftMessageAssistant
     serialize_result(result, bullet_points: bullets)
   end
 
-  def build_event_info(params)
-    event_name = params[:event_name].to_s.strip
+  def project_event_info
+    event_name = @project.name.to_s.strip
     raise ValidationError, I18n.t("draft_assistant.errors.event_name_required") if event_name.blank?
-    validate_max_length!(event_name, MAX_EVENT_NAME_LENGTH, :event_name)
 
-    starts_at = parse_datetime_iso8601(params[:starts_at], :starts_at)
-    ends_at = parse_datetime_iso8601(params[:ends_at], :ends_at)
-    if starts_at && ends_at && Time.iso8601(ends_at) < Time.iso8601(starts_at)
+    if @project.starts_at.present? && @project.ends_at.present? && @project.ends_at < @project.starts_at
       raise ValidationError, I18n.t("draft_assistant.errors.ends_at_before_starts_at")
     end
 
-    venue = params[:venue].to_s.strip.presence
-    validate_max_length!(venue, MAX_VENUE_LENGTH, :venue) if venue
-
-    summary = params[:summary].to_s.strip.presence
-    validate_max_length!(summary, MAX_SUMMARY_LENGTH, :summary) if summary
-
-    url = params[:url].to_s.strip.presence
-    validate_url!(url) if url
-
-    audience = params[:audience].to_s.strip.presence
-    validate_max_length!(audience, MAX_AUDIENCE_LENGTH, :audience) if audience
-
-    organizer = params[:organizer].to_s.strip.presence
-    validate_max_length!(organizer, MAX_ORGANIZER_LENGTH, :organizer) if organizer
+    summary = @project.assistant_summary.to_s.strip.presence
+    venue = @project.venue.to_s.strip.presence
+    organizer = @project.organizer.to_s.strip.presence
+    audience = @project.audience.to_s.strip.presence
 
     {
       event_ref: event_ref,
-      event_name: event_name,
-      starts_at: starts_at,
-      ends_at: ends_at,
-      venue: venue,
-      summary: summary,
-      url: url,
-      audience: audience,
-      organizer: organizer
+      event_name: event_name.truncate(MAX_EVENT_NAME_LENGTH, omission: ""),
+      starts_at: @project.starts_at&.in_time_zone&.iso8601,
+      ends_at: @project.ends_at&.in_time_zone&.iso8601,
+      venue: venue&.truncate(MAX_VENUE_LENGTH, omission: ""),
+      summary: summary&.truncate(MAX_SUMMARY_LENGTH, omission: ""),
+      url: valid_project_url(@project.related_url),
+      audience: audience&.truncate(MAX_AUDIENCE_LENGTH, omission: ""),
+      organizer: organizer&.truncate(MAX_ORGANIZER_LENGTH, omission: "")
     }.compact
   end
 
-  def project_event_info
-    summary = [ @project.summary, @project.description ].map(&:presence).compact.join("\n").presence
-    {
-      event_ref: event_ref,
-      event_name: @project.name.to_s.truncate(MAX_EVENT_NAME_LENGTH, omission: ""),
-      summary: summary&.truncate(MAX_SUMMARY_LENGTH, omission: ""),
-      url: @project.related_url.presence
-    }.compact
+  def valid_project_url(raw_url)
+    url = raw_url.to_s.strip.presence
+    return nil unless url && url.length <= MAX_URL_LENGTH
+
+    uri = URI.parse(url)
+    return nil unless (uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)) && uri.host.present?
+
+    url
+  rescue URI::InvalidURIError
+    nil
   end
 
   def extract_bullet_points(raw)
@@ -341,34 +330,6 @@ class DraftMessageAssistant
     return value if allowed.include?(value)
 
     raise ValidationError, I18n.t("draft_assistant.errors.invalid_style_option", field: field)
-  end
-
-  def validate_max_length!(value, max, field)
-    return if value.length <= max
-
-    raise ValidationError, I18n.t("draft_assistant.errors.field_too_long", field: I18n.t("draft_assistant.fields.#{field}"), max: max)
-  end
-
-  def validate_url!(url)
-    validate_max_length!(url, MAX_URL_LENGTH, :url)
-    uri = URI.parse(url)
-    unless (uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)) && uri.host.present?
-      raise ValidationError, I18n.t("draft_assistant.errors.invalid_url")
-    end
-  rescue URI::InvalidURIError
-    raise ValidationError, I18n.t("draft_assistant.errors.invalid_url")
-  end
-
-  def parse_datetime_iso8601(raw, field)
-    text = raw.to_s.strip
-    return nil if text.blank?
-
-    parsed = Time.zone.parse(text)
-    raise ValidationError, I18n.t("draft_assistant.errors.invalid_datetime", field: I18n.t("draft_assistant.fields.#{field}")) unless parsed
-
-    parsed.in_time_zone.iso8601
-  rescue ArgumentError
-    raise ValidationError, I18n.t("draft_assistant.errors.invalid_datetime", field: I18n.t("draft_assistant.fields.#{field}"))
   end
 
   def serialize_result(result, bullet_points: nil)

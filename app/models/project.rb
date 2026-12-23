@@ -3,6 +3,9 @@ class Project < ApplicationRecord
   MAX_IMAGE_BYTE_SIZE = 10.megabytes
   CARD_IMAGE_SIZE = [ 640, 360 ].freeze
   THUMB_IMAGE_SIZE = [ 160, 160 ].freeze
+  MAX_VENUE_LENGTH = 500
+  MAX_ORGANIZER_LENGTH = 200
+  MAX_AUDIENCE_LENGTH = 500
 
   belongs_to :creator, class_name: "User", inverse_of: :created_projects
   belongs_to :social_account, optional: true
@@ -28,7 +31,11 @@ class Project < ApplicationRecord
   validates :summary, length: { maximum: 500 }, allow_blank: true
   validates :related_url, length: { maximum: 2000 }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
+  validates :venue, length: { maximum: MAX_VENUE_LENGTH }, allow_blank: true
+  validates :organizer, length: { maximum: MAX_ORGANIZER_LENGTH }, allow_blank: true
+  validates :audience, length: { maximum: MAX_AUDIENCE_LENGTH }, allow_blank: true
   validate :related_url_format
+  validate :ends_at_not_before_starts_at
   validate :image_format_and_size
 
   scope :active, -> { where(archived_at: nil) }
@@ -49,7 +56,22 @@ class Project < ApplicationRecord
     hashtags.to_s.split(/[,\s]+/).map { |tag| tag.start_with?("#") ? tag : "##{tag}" }.reject { |tag| tag == "#" }.uniq
   end
 
+  def assistant_summary
+    [ summary, description ].map(&:presence).compact.join("\n").presence
+  end
+
+  def event_details_present?
+    starts_at.present? || ends_at.present? || venue.present? || organizer.present? || audience.present?
+  end
+
   private
+
+  def ends_at_not_before_starts_at
+    return if starts_at.blank? || ends_at.blank?
+    return if ends_at >= starts_at
+
+    errors.add(:ends_at, :before_starts_at)
+  end
 
   def related_url_format
     return if related_url.blank?

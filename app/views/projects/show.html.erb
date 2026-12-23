@@ -49,6 +49,42 @@
               </div>
             <% end %>
           </div>
+          <% if @project.event_details_present? %>
+            <dl class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-600">
+              <% if @project.starts_at.present? || @project.ends_at.present? %>
+                <div class="flex items-center gap-1">
+                  <dt class="font-medium text-gray-500"><%= t("projects.show.event_schedule") %>:</dt>
+                  <dd>
+                    <% if @project.starts_at.present? && @project.ends_at.present? %>
+                      <%= format_datetime_tag(@project.starts_at) %> 〜 <%= format_datetime_tag(@project.ends_at) %>
+                    <% elsif @project.starts_at.present? %>
+                      <%= format_datetime_tag(@project.starts_at) %> 〜
+                    <% else %>
+                      〜 <%= format_datetime_tag(@project.ends_at) %>
+                    <% end %>
+                  </dd>
+                </div>
+              <% end %>
+              <% if @project.venue.present? %>
+                <div class="flex items-center gap-1">
+                  <dt class="font-medium text-gray-500"><%= t("projects.show.event_venue") %>:</dt>
+                  <dd><%= @project.venue %></dd>
+                </div>
+              <% end %>
+              <% if @project.organizer.present? %>
+                <div class="flex items-center gap-1">
+                  <dt class="font-medium text-gray-500"><%= t("projects.show.event_organizer") %>:</dt>
+                  <dd><%= @project.organizer %></dd>
+                </div>
+              <% end %>
+              <% if @project.audience.present? %>
+                <div class="flex items-center gap-1">
+                  <dt class="font-medium text-gray-500"><%= t("projects.show.event_audience") %>:</dt>
+                  <dd><%= @project.audience %></dd>
+                </div>
+              <% end %>
+            </dl>
+          <% end %>
         </div>
       </div>
 

@@ -398,7 +398,9 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
         summary: "Launch campaign for Product X",
         description: "Full details about Product X",
         related_url: "https://example.com/product-x",
-        hashtags: "#ProductX #Launch"
+        hashtags: "#ProductX #Launch",
+        starts_at: "2027-03-01T09:00",
+        venue: "Main Hall"
       }
     }
     assert_response :redirect
@@ -406,6 +408,8 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal "Launch campaign for Product X", new_project.summary
     assert_equal "https://example.com/product-x", new_project.related_url
     assert_equal [ "#ProductX", "#Launch" ], new_project.hashtag_list
+    assert_equal Time.utc(2027, 3, 1, 0, 0, 0), new_project.starts_at.utc
+    assert_equal "Main Hall", new_project.venue
 
     get project_path(new_project)
     assert_response :success
@@ -430,7 +434,12 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
         name: "New Product Launch v2",
         summary: "Updated Summary",
         related_url: "https://example.com/v2",
-        hashtags: "#V2 #Release"
+        hashtags: "#V2 #Release",
+        starts_at: "2027-03-20T10:00",
+        ends_at: "2027-04-10T20:00",
+        venue: "オンライン開催",
+        organizer: "開発チーム",
+        audience: "エンジニア"
       }
     }
     assert_redirected_to project_path(new_project)
@@ -438,6 +447,27 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal "New Product Launch v2", new_project.name
     assert_equal "Updated Summary", new_project.summary
     assert_equal "https://example.com/v2", new_project.related_url
+    assert_equal Time.utc(2027, 3, 20, 1, 0, 0), new_project.starts_at.utc
+    assert_equal Time.utc(2027, 4, 10, 11, 0, 0), new_project.ends_at.utc
+    assert_equal "オンライン開催", new_project.venue
+    assert_equal "開発チーム", new_project.organizer
+    assert_equal "エンジニア", new_project.audience
+
+    get project_path(new_project)
+    assert_response :success
+    assert_select "header", text: /オンライン開催/
+    assert_select "header", text: /開発チーム/
+    assert_select "header", text: /エンジニア/
+
+    # Invalid event datetime order returns 422
+    patch project_path(new_project), params: {
+      project: {
+        starts_at: "2027-04-10T20:00",
+        ends_at: "2027-03-20T10:00"
+      }
+    }
+    assert_response :unprocessable_entity
+    assert_select "input[name='project[venue]'][value='オンライン開催']"
 
     # Non-admin cannot edit
     participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")

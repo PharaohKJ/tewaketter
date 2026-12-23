@@ -28,6 +28,33 @@
     <%= form.text_field :hashtags, maxlength: 200, placeholder: t("projects.form.hashtags_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
+  <fieldset class="rounded border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+    <legend class="px-1 text-sm font-semibold text-gray-800"><%= t("projects.form.event_details_heading") %></legend>
+    <p class="text-xs text-gray-600"><%= t("projects.form.event_details_hint") %></p>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div>
+        <%= form.label :starts_at, t("projects.form.starts_at"), class: "block text-sm font-medium text-gray-700" %>
+        <%= form.datetime_local_field :starts_at, value: datetime_local_input_value(project.starts_at), class: "mt-1 w-full rounded border bg-white p-2" %>
+      </div>
+      <div>
+        <%= form.label :ends_at, t("projects.form.ends_at"), class: "block text-sm font-medium text-gray-700" %>
+        <%= form.datetime_local_field :ends_at, value: datetime_local_input_value(project.ends_at), class: "mt-1 w-full rounded border bg-white p-2" %>
+      </div>
+      <div>
+        <%= form.label :venue, t("projects.form.venue"), class: "block text-sm font-medium text-gray-700" %>
+        <%= form.text_field :venue, maxlength: Project::MAX_VENUE_LENGTH, placeholder: t("projects.form.venue_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+      </div>
+      <div>
+        <%= form.label :organizer, t("projects.form.organizer"), class: "block text-sm font-medium text-gray-700" %>
+        <%= form.text_field :organizer, maxlength: Project::MAX_ORGANIZER_LENGTH, placeholder: t("projects.form.organizer_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+      </div>
+      <div class="sm:col-span-2">
+        <%= form.label :audience, t("projects.form.audience"), class: "block text-sm font-medium text-gray-700" %>
+        <%= form.text_field :audience, maxlength: Project::MAX_AUDIENCE_LENGTH, placeholder: t("projects.form.audience_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+      </div>
+    </div>
+  </fieldset>
+
   <div>
     <%= form.label :image, t("projects.form.image"), class: "block font-medium text-gray-700" %>
     <% if project.displayable_image? %>

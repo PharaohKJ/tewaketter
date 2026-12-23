@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -179,6 +179,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_000000) do
     t.text "summary"
     t.string "related_url"
     t.text "hashtags"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.string "venue"
+    t.string "organizer"
+    t.string "audience"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["social_account_id"], name: "index_projects_on_social_account_id"
   end

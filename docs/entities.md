@@ -88,6 +88,11 @@ erDiagram
         text description "説明"
         string related_url "関連URL"
         text hashtags "ハッシュタグ"
+        datetime starts_at "開始日時"
+        datetime ends_at "終了日時"
+        string venue "場所"
+        string organizer "主催者"
+        string audience "対象者"
         integer creator_id FK "作成者"
         integer social_account_id FK "投稿先（未連携ならNULL）"
         datetime archived_at "アーカイブ日時"
@@ -260,6 +265,11 @@ end
 | `description` | text | | 説明（任意） |
 | `related_url` | string | | 関連 URL（http/https、2,000文字以内、任意） |
 | `hashtags` | text | | ハッシュタグ（200文字以内、任意） |
+| `starts_at` | datetime | | 開始日時（任意。文章アシスタントでも参照） |
+| `ends_at` | datetime | | 終了日時（任意。開始日時以降。文章アシスタントでも参照） |
+| `venue` | string | | 場所（500文字以内、任意。文章アシスタントでも参照） |
+| `organizer` | string | | 主催者（200文字以内、任意。文章アシスタントでも参照） |
+| `audience` | string | | 対象者（500文字以内、任意。文章アシスタントでも参照） |
 | `creator_id` | references | NOT NULL, FK → users | 作成者（記録用。権限は `Membership` で判定する） |
 | `social_account_id` | references | FK → social_accounts | 投稿先。未連携なら NULL |
 | `archived_at` | datetime | | NULL でなければアーカイブ中（※アーカイブ操作 UI は未実装） |
@@ -287,6 +297,10 @@ class Project < ApplicationRecord
   validates :summary, length: { maximum: 500 }, allow_blank: true
   validates :related_url, length: { maximum: 2000 }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
+  validates :venue, length: { maximum: 500 }, allow_blank: true
+  validates :organizer, length: { maximum: 200 }, allow_blank: true
+  validates :audience, length: { maximum: 500 }, allow_blank: true
+  validate :ends_at_not_before_starts_at
 
   scope :active, -> { where(archived_at: nil) }
   after_create :add_creator_as_admin

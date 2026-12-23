@@ -10,6 +10,11 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
       summary: "桜のシロップを使った限定ラテを販売します。",
       related_url: "https://example.com/sakura-fair",
       hashtags: "#桜ラテ #春限定",
+      starts_at: Time.zone.parse("2027-03-20T10:00"),
+      ends_at: Time.zone.parse("2027-04-10T20:00"),
+      venue: "本店",
+      organizer: "運営チーム",
+      audience: "カフェ好きの方",
       creator: @user
     )
 
@@ -19,16 +24,36 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     assert_text "@writer としてログインしました（モック）。"
   end
 
-  test "generates, regenerates, applies, and saves an X draft from project show composer" do
+  test "generates from project settings, regenerates, applies, and saves an X draft from project show composer" do
     visit project_path(@project, locale: :ja)
     find("[data-draft-composer] summary").click
 
     within("[data-draft-composer] [data-message-assistant-panel]") do
-      assert_equal "春の桜ラテフェア", find("#new_assistant_event_name").value
-      assert_equal "https://example.com/sakura-fair", find("#new_assistant_url").value
+      # Event fields belong to Project settings, not assistant inputs
+      assert_no_selector "#new_assistant_event_name"
+      assert_no_selector "#new_assistant_summary"
+      assert_no_selector "#new_assistant_url"
+      assert_no_selector "#new_assistant_starts_at"
+      assert_no_selector "#new_assistant_ends_at"
+      assert_no_selector "#new_assistant_venue"
+      assert_no_selector "#new_assistant_organizer"
+      assert_no_selector "#new_assistant_audience"
+
+      within("[data-assistant-project-context]") do
+        assert_text "春の桜ラテフェア"
+        assert_text "桜のシロップを使った限定ラテを販売します。"
+        assert_text "https://example.com/sakura-fair"
+        assert_text "27/03/20(土) 10:00"
+        assert_text "27/04/10(土) 20:00"
+        assert_text "本店"
+        assert_text "運営チーム"
+        assert_text "カフェ好きの方"
+        assert_link "プロジェクト設定を編集", href: edit_project_path(@project)
+      end
 
       # Pressing Enter inside assistant text inputs must not submit the outer draft form
-      find("#new_assistant_event_name").send_keys(:enter)
+      find("#new_assistant_style_instruction").set("本店への来店を促して")
+      find("#new_assistant_style_instruction").send_keys(:enter)
       assert_equal 0, @project.posts.count
 
       select "2案", from: "生成する案の数"
@@ -37,6 +62,15 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
       assert_text "生成結果（2案）"
       assert_selector "[data-assistant-candidate-card]", count: 2
       assert_text "【春の桜ラテフェア】ご案内（案1）"
+
+      request = MessageApi::MockClient.instance.requests.last
+      assert_equal "春の桜ラテフェア", request.dig(:event_info, :event_name)
+      assert_equal "2027-03-20T10:00:00+09:00", request.dig(:event_info, :starts_at)
+      assert_equal "2027-04-10T20:00:00+09:00", request.dig(:event_info, :ends_at)
+      assert_equal "本店", request.dig(:event_info, :venue)
+      assert_equal "運営チーム", request.dig(:event_info, :organizer)
+      assert_equal "カフェ好きの方", request.dig(:event_info, :audience)
+      assert_equal "本店への来店を促して", request[:style_instruction]
 
       # Regenerate first candidate with additional instruction
       first("[data-assistant-candidate-card]").find("details summary", text: "追加指示で作り直す").click
@@ -120,12 +154,57 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     assert_equal "編集画面でも 校正できます", post_record.reload.body
   end
 
+  test "updates in project settings are referenced by assistant and non-admins do not see edit link" do
+    visit edit_project_path(@project, locale: :ja)
+    fill_in "場所", with: "渋谷ポップアップストア"
+    fill_in "主催者", with: "イベント企画部"
+    fill_in "対象者", with: "コーヒー好き全般"
+    click_button "変更を保存"
+    assert_text "プロジェクト情報を更新しました。"
+
+    participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")
+    @project.memberships.create!(user: participant, role: :participant)
+
+    click_button "ログアウト"
+    assert_text "ログアウトしました。"
+    visit login_path(locale: :ja)
+    fill_in "username", with: "member"
+    find("input[type=submit]").click
+    assert_text "@member としてログインしました（モック）。"
+
+    visit project_path(@project, locale: :ja)
+    find("[data-draft-composer] summary").click
+
+    within("[data-draft-composer] [data-message-assistant-panel]") do
+      within("[data-assistant-project-context]") do
+        assert_text "渋谷ポップアップストア"
+        assert_text "イベント企画部"
+        assert_text "コーヒー好き全般"
+        assert_no_link "プロジェクト設定を編集"
+      end
+
+      click_button "X用の文章を生成"
+      assert_text "生成結果（3案）"
+    end
+
+    request = MessageApi::MockClient.instance.requests.last
+    assert_equal "渋谷ポップアップストア", request.dig(:event_info, :venue)
+    assert_equal "イベント企画部", request.dig(:event_info, :organizer)
+    assert_equal "コーヒー好き全般", request.dig(:event_info, :audience)
+  end
+
   test "works in English locale" do
     visit project_path(@project, locale: :en)
     find("[data-draft-composer] summary").click
 
     within("[data-draft-composer] [data-message-assistant-panel]") do
       assert_text "X Post Writing Assistant (Generate & Proofread)"
+      assert_no_selector "#new_assistant_event_name"
+      within("[data-assistant-project-context]") do
+        assert_text "Referenced Project Settings"
+        assert_text "春の桜ラテフェア"
+        assert_text "本店"
+      end
       click_button "Generate X Post"
       assert_text "Generated Candidates (3)"
       first("[data-assistant-candidate-card]").click_button "Use This Text"

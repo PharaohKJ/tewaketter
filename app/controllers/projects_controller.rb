@@ -64,6 +64,19 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:project).permit(:name, :description, :summary, :related_url, :hashtags, :image, :remove_image)
+    params.require(:project).permit(
+      :name,
+      :description,
+      :summary,
+      :related_url,
+      :hashtags,
+      :starts_at,
+      :ends_at,
+      :venue,
+      :organizer,
+      :audience,
+      :image,
+      :remove_image
+    )
   end
 end

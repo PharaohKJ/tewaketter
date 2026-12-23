@@ -39,6 +39,38 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal [ "#tewaketter", "#release", "#marketing" ], project.hashtag_list
   end
 
+  test "validates event detail lengths and datetime order" do
+    creator = User.create!(x_uid: "x-event-admin", username: "event_admin", name: "Event Admin")
+    project = Project.new(name: "Event Campaign", creator:)
+
+    project.venue = "a" * (Project::MAX_VENUE_LENGTH + 1)
+    assert_not project.valid?
+    assert_includes project.errors.attribute_names, :venue
+
+    project.venue = "オンライン"
+    project.organizer = "a" * (Project::MAX_ORGANIZER_LENGTH + 1)
+    assert_not project.valid?
+    assert_includes project.errors.attribute_names, :organizer
+
+    project.organizer = "運営チーム"
+    project.audience = "a" * (Project::MAX_AUDIENCE_LENGTH + 1)
+    assert_not project.valid?
+    assert_includes project.errors.attribute_names, :audience
+
+    project.audience = "開発者"
+    project.starts_at = Time.zone.parse("2027-04-10T10:00")
+    project.ends_at = Time.zone.parse("2027-03-20T10:00")
+    assert_not project.valid?
+    assert_includes project.errors.attribute_names, :ends_at
+
+    project.ends_at = project.starts_at
+    assert project.valid?
+
+    project.ends_at = Time.zone.parse("2027-04-10T20:00")
+    assert project.valid?
+    assert project.event_details_present?
+  end
+
   test "attaches project image and normalizes card and thumb variants to fixed dimensions" do
     creator = User.create!(x_uid: "x-img-owner", username: "imgowner", name: "Image Owner")
     project = Project.create!(name: "Visual Project", creator:)

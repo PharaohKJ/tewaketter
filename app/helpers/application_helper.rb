@@ -20,6 +20,10 @@ module ApplicationHelper
     time.strftime("%Y-%m-%dT%H:%M")
   end
 
+  def datetime_local_input_value(time)
+    time&.in_time_zone&.strftime("%Y-%m-%dT%H:%M")
+  end
+
   def message_assistant_form_data(project, default_tab: "generate")
     {
       controller: "image-selection message-assistant",
@@ -34,7 +38,6 @@ module ApplicationHelper
         regenerating: I18n.t("draft_assistant.status.regenerating"),
         applied: I18n.t("draft_assistant.status.applied"),
         notConfigured: I18n.t("draft_assistant.errors.not_configured"),
-        eventNameRequired: I18n.t("draft_assistant.errors.event_name_required"),
         bulletPointsRequired: I18n.t("draft_assistant.errors.bullet_points_required"),
         draftMessageRequired: I18n.t("draft_assistant.errors.draft_message_required"),
         additionalInstructionRequired: I18n.t("draft_assistant.errors.additional_instruction_required"),

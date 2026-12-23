@@ -9,6 +9,11 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
       name: "Campaign",
       summary: "Spring launch campaign",
       related_url: "https://example.com/campaign",
+      starts_at: Time.zone.parse("2027-03-20T10:00"),
+      ends_at: Time.zone.parse("2027-04-10T20:00"),
+      venue: "Online",
+      organizer: "Product Team",
+      audience: "Developers",
       creator: @admin
     )
     @project.memberships.create!(user: @participant, role: :participant)
@@ -16,7 +21,7 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
 
   test "unauthenticated requests receive 401 JSON" do
     post generate_project_draft_assistant_path(@project),
-         params: { assistant: { generation_mode: "generate", event_name: "Test" } },
+         params: { assistant: { generation_mode: "generate" } },
          as: :json
 
     assert_response :unauthorized
@@ -29,7 +34,7 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     post session_path, params: { username: "outsider" }
 
     post generate_project_draft_assistant_path(@project),
-         params: { assistant: { generation_mode: "generate", event_name: "Test" } },
+         params: { assistant: { generation_mode: "generate" } },
          as: :json
 
     assert_response :forbidden
@@ -38,17 +43,18 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_empty MessageApi::MockClient.instance.requests
   end
 
-  test "project members can generate, generate from bullets, proofread, and regenerate X posts" do
+  test "project members can generate using project settings, generate from bullets, proofread, and regenerate X posts" do
     post session_path, params: { username: "member" }
 
     post generate_project_draft_assistant_path(@project),
          params: {
            assistant: {
              generation_mode: "generate",
-             event_name: "新機能リリース",
-             summary: "本日公開しました",
+             event_name: "Overridden Name Should Be Ignored",
+             venue: "Ignored Venue",
              candidate_count: 2,
-             style_preset_id: "standard"
+             style_preset_id: "standard",
+             style_instruction: "末尾に公式リンクへの誘導を入れる"
            }
          },
          as: :json
@@ -58,6 +64,17 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_equal 2, gen_body.dig("result", "candidates").size
     job_id = gen_body.dig("result", "job_id")
     candidate_id = gen_body.dig("result", "candidates", 0, "candidate_id")
+
+    gen_request = MessageApi::MockClient.instance.requests.last
+    assert_equal "Campaign", gen_request.dig(:event_info, :event_name)
+    assert_equal "Spring launch campaign", gen_request.dig(:event_info, :summary)
+    assert_equal "https://example.com/campaign", gen_request.dig(:event_info, :url)
+    assert_equal "2027-03-20T10:00:00+09:00", gen_request.dig(:event_info, :starts_at)
+    assert_equal "2027-04-10T20:00:00+09:00", gen_request.dig(:event_info, :ends_at)
+    assert_equal "Online", gen_request.dig(:event_info, :venue)
+    assert_equal "Product Team", gen_request.dig(:event_info, :organizer)
+    assert_equal "Developers", gen_request.dig(:event_info, :audience)
+    assert_equal "末尾に公式リンクへの誘導を入れる", gen_request[:style_instruction]
 
     post generate_project_draft_assistant_path(@project),
          params: {
@@ -118,7 +135,7 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
       MessageApi::UnprocessableEntityError.new("Too long", status: 422, error_code: "length_limit_unmet")
     )
     post generate_project_draft_assistant_path(@project),
-         params: { assistant: { generation_mode: "generate", event_name: "Long Event" } },
+         params: { assistant: { generation_mode: "generate" } },
          as: :json
     assert_response :unprocessable_entity
     body = JSON.parse(response.body)
