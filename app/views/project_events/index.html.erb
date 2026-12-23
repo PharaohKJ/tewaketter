@@ -69,6 +69,16 @@
                 <dd class="break-all"><%= event_link %></dd>
               </div>
             <% end %>
+            <% if event.hashtag_list.any? %>
+              <div class="flex flex-wrap items-center gap-1">
+                <dt class="font-medium text-gray-500"><%= t("project_events.labels.hashtags") %>:</dt>
+                <dd class="inline-flex flex-wrap gap-1">
+                  <% event.hashtag_list.each do |tag| %>
+                    <span class="rounded bg-gray-100 px-1.5 py-0.5 font-medium text-gray-700"><%= tag %></span>
+                  <% end %>
+                </dd>
+              </div>
+            <% end %>
           </dl>
         </article>
       <% end %>

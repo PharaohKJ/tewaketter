@@ -21,7 +21,8 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
       ends_at: Time.zone.parse("2027-04-10T20:00"),
       venue: "Online",
       organizer: "Product Team",
-      audience: "Developers"
+      audience: "Developers",
+      hashtags: "#LaunchMeetup"
     )
     @project.memberships.create!(user: @participant, role: :participant)
   end
@@ -60,6 +61,8 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
              event_id: @event.id,
              event_name: "Overridden Name Should Be Ignored",
              venue: "Ignored Venue",
+             announcement_instruction: "参加申込受付の開始を案内してください",
+             hashtag_mode: "registered_only",
              candidate_count: 2,
              style_preset_id: "standard",
              style_instruction: "末尾に公式リンクへの誘導を入れる"
@@ -70,15 +73,18 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
      gen_body = JSON.parse(response.body)
      assert_equal true, gen_body["ok"]
      assert_equal 2, gen_body.dig("result", "candidates").size
+     assert_equal [ "#Campaign", "#Spring", "#LaunchMeetup" ], gen_body.dig("result", "candidates", 0, "hashtags")
      job_id = gen_body.dig("result", "job_id")
      candidate_id = gen_body.dig("result", "candidates", 0, "candidate_id")
 
      gen_request = MessageApi::MockClient.instance.requests.last
      assert_equal "Spring Launch Meetup", gen_request.dig(:event_info, :event_name)
      assert_includes gen_request.dig(:event_info, :summary), "Spring launch campaign"
-     assert_includes gen_request.dig(:event_info, :summary), "メインページ: https://example.com/campaign"
-     assert_includes gen_request.dig(:event_info, :summary), "FAQ: https://example.com/faq"
-     assert_includes gen_request.dig(:event_info, :summary), "#Campaign #Spring"
+     extra_fields = gen_request.dig(:event_info, :extra_fields)
+     assert_includes extra_fields, { key: "今回の案内内容", value: "参加申込受付の開始を案内してください" }
+     assert_includes extra_fields, { key: "関連URL（メインページ）", value: "https://example.com/campaign" }
+     assert_includes extra_fields, { key: "関連URL（FAQ）", value: "https://example.com/faq" }
+     assert_equal({ hashtag_count: 0 }, gen_request[:style_parameters])
      assert_equal "https://example.com/campaign", gen_request.dig(:event_info, :url)
      assert_equal "2027-03-20T10:00:00+09:00", gen_request.dig(:event_info, :starts_at)
      assert_equal "2027-04-10T20:00:00+09:00", gen_request.dig(:event_info, :ends_at)
@@ -118,13 +124,15 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_equal 1, proof_body.dig("result", "candidates", 0, "changes").size
     proof_request = MessageApi::MockClient.instance.requests.last
     assert_equal "Spring Launch Meetup", proof_request.dig(:event_info, :event_name)
-    assert_includes proof_request.dig(:event_info, :summary), "#Campaign #Spring"
+    assert_includes proof_request.dig(:event_info, :extra_fields), { key: "ハッシュタグ", value: "#Campaign #Spring #LaunchMeetup" }
 
     post regenerate_project_draft_assistant_path(@project),
          params: {
            assistant: {
              job_id: job_id,
              candidate_id: candidate_id,
+             event_id: @event.id,
+             hashtag_mode: "registered_only",
              additional_instruction: "もっと元気な印象にする",
              candidate_count: 1
            }
@@ -135,6 +143,7 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_equal true, regen_body["ok"]
     assert_equal job_id, regen_body.dig("result", "parent_job_id")
     assert_equal 1, regen_body.dig("result", "candidates").size
+    assert_equal [ "#Campaign", "#Spring", "#LaunchMeetup" ], regen_body.dig("result", "candidates", 0, "hashtags")
   end
 
   test "returns 422 JSON for validation errors, invalid event_id, and maps API errors" do

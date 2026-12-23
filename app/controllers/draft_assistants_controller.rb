@@ -66,6 +66,8 @@ class DraftAssistantsController < ApplicationController
     assistant_params.permit(
       :generation_mode,
       :event_id,
+      :announcement_instruction,
+      :hashtag_mode,
       :use_project_event_info,
       :candidate_count,
       :style_preset_id,
@@ -91,6 +93,9 @@ class DraftAssistantsController < ApplicationController
     params.fetch(:assistant, ActionController::Parameters.new).permit(
       :job_id,
       :candidate_id,
+      :generation_mode,
+      :event_id,
+      :hashtag_mode,
       :additional_instruction,
       :candidate_count,
       style_parameters: %i[tone writing_style length emoji_amount hashtag_count output_language]

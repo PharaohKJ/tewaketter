@@ -68,4 +68,14 @@ class ProjectEventTest < ActiveSupport::TestCase
     event.update!(schedule_tentative: true)
     assert_equal true, event.reload.schedule_tentative?
   end
+
+  test "validates hashtags length and parses hashtag_list consistently" do
+    event = @project.events.new(name: "懇親会", hashtags: "a" * (ProjectEvent::MAX_HASHTAGS_LENGTH + 1))
+    assert_not event.valid?
+    assert_includes event.errors.attribute_names, :hashtags
+
+    event.hashtags = "BuriKaigi懇親会, #懇親会  #BuriKaigi懇親会 #"
+    assert event.valid?
+    assert_equal [ "#BuriKaigi懇親会", "#懇親会" ], event.hashtag_list
+  end
 end

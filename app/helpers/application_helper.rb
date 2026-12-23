@@ -33,6 +33,7 @@ module ApplicationHelper
       message_assistant_default_tab_value: default_tab,
       message_assistant_configured_value: MessageApi.configured?,
       message_assistant_i18n_value: {
+        locale: I18n.locale.to_s,
         generating: I18n.t("draft_assistant.status.generating"),
         proofreading: I18n.t("draft_assistant.status.proofreading"),
         regenerating: I18n.t("draft_assistant.status.regenerating"),
@@ -48,6 +49,22 @@ module ApplicationHelper
         lengthBadge: I18n.t("draft_assistant.results.length_badge", length: "%{length}"),
         applyAction: I18n.t("draft_assistant.actions.apply"),
         warningsHeading: I18n.t("draft_assistant.results.warnings_heading"),
+        consistencyMismatch: I18n.t("draft_assistant.warnings.consistency_mismatch"),
+        consistencyMismatchWithType: I18n.t("draft_assistant.warnings.consistency_mismatch_with_type"),
+        consistencyMissing: I18n.t("draft_assistant.warnings.consistency_missing"),
+        consistencyMissingWithValue: I18n.t("draft_assistant.warnings.consistency_missing_with_value"),
+        warningFieldLabels: {
+          start_at: I18n.t("draft_assistant.warnings.fields.start_at"),
+          starts_at: I18n.t("draft_assistant.warnings.fields.start_at"),
+          end_at: I18n.t("draft_assistant.warnings.fields.end_at"),
+          ends_at: I18n.t("draft_assistant.warnings.fields.end_at"),
+          url: I18n.t("draft_assistant.warnings.fields.url")
+        },
+        warningValueTypeLabels: {
+          date: I18n.t("draft_assistant.warnings.value_types.date"),
+          time: I18n.t("draft_assistant.warnings.value_types.time"),
+          url: I18n.t("draft_assistant.warnings.value_types.url")
+        },
         bulletsHeading: I18n.t("draft_assistant.results.bullets_heading"),
         bulletReflected: I18n.t("draft_assistant.results.bullet_reflected"),
         bulletNotReflected: I18n.t("draft_assistant.results.bullet_not_reflected"),

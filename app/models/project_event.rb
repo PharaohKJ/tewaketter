@@ -7,6 +7,7 @@ class ProjectEvent < ApplicationRecord
   MAX_ORGANIZER_LENGTH = 200
   MAX_AUDIENCE_LENGTH = 500
   MAX_URL_LENGTH = 2000
+  MAX_HASHTAGS_LENGTH = 200
 
   belongs_to :project, inverse_of: :events
 
@@ -18,10 +19,15 @@ class ProjectEvent < ApplicationRecord
   validates :organizer, length: { maximum: MAX_ORGANIZER_LENGTH }, allow_blank: true
   validates :audience, length: { maximum: MAX_AUDIENCE_LENGTH }, allow_blank: true
   validates :url, length: { maximum: MAX_URL_LENGTH }, allow_blank: true
+  validates :hashtags, length: { maximum: MAX_HASHTAGS_LENGTH }, allow_blank: true
   validate :url_format
   validate :ends_at_not_before_starts_at
 
   scope :ordered, -> { order(Arel.sql("starts_at IS NULL ASC"), :starts_at, :id) }
+
+  def hashtag_list
+    hashtags.to_s.split(/[,\s]+/).map { |tag| tag.start_with?("#") ? tag : "##{tag}" }.reject { |tag| tag == "#" }.uniq
+  end
 
   private
 

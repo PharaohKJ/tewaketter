@@ -115,6 +115,7 @@ erDiagram
         string organizer "主催者"
         string audience "対象者（想定読者・参加対象者）"
         string url "イベント個別URL"
+        text hashtags "イベントのハッシュタグ"
     }
 
     MEMBERSHIPS {
@@ -344,6 +345,7 @@ end
 | `organizer` | string | | 主催者（200文字以内、任意） |
 | `audience` | string | | 対象者（想定読者・参加対象者。500文字以内、任意。運営メンバーではなく X 告知を読む層・イベント参加対象層を指定し、文章アシスタントの表現調整や整合性チェックに利用） |
 | `url` | string | | イベント個別 URL（http/https かつホスト名必須、2,000文字以内、任意） |
+| `hashtags` | text | | イベント固有のハッシュタグ（200文字以内、任意。文章アシスタントの既定ハッシュタグとしてプロジェクト設定と合わせて利用） |
 
 ### 3.4 Membership
 

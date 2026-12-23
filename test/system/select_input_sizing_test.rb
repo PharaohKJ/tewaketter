@@ -33,7 +33,7 @@ class SelectInputSizingSystemTest < ActionDispatch::SystemTestCase
       end
 
       instruction_height = element_height("#new_assistant_style_instruction")
-      %w[#new_assistant_event_id #new_assistant_style_preset #new_assistant_candidate_count].each do |selector|
+      %w[#new_assistant_event_id #new_assistant_style_preset #new_assistant_candidate_count #new_assistant_hashtag_mode].each do |selector|
         assert_styled_select(selector, expected_height: instruction_height)
       end
 

@@ -30,7 +30,8 @@ class ProjectEventsTest < ActionDispatch::IntegrationTest
         venue: "オンライン",
         organizer: "コミュニティ運営",
         audience: "Ruby/Rails 初心者",
-        url: "https://example.com/events/kickoff"
+        url: "https://example.com/events/kickoff",
+        hashtags: "#キックオフ勉強会 #Rails"
       }
     }
     assert_redirected_to project_path(@project)
@@ -46,12 +47,14 @@ class ProjectEventsTest < ActionDispatch::IntegrationTest
     assert_equal 2, @project.events.count
 
     event = @project.events.find_by!(name: "キックオフ勉強会")
+    assert_equal [ "#キックオフ勉強会", "#Rails" ], event.hashtag_list
 
     get project_events_path(@project)
     assert_response :success
     assert_select "[data-project-event-card]", count: 2
     assert_select "h2", text: "キックオフ勉強会"
     assert_select "h2", text: "夏フェス本祭"
+    assert_select "[data-project-event-card]", text: /#キックオフ勉強会/
 
     patch project_event_path(@project, event), params: {
       project_event: {

@@ -13,7 +13,23 @@ class DraftMessageAssistant
   MAX_BULLET_LENGTH = 200
   MAX_DRAFT_MESSAGE_LENGTH = 5000
   MAX_STYLE_INSTRUCTION_LENGTH = 500
+  MAX_ANNOUNCEMENT_INSTRUCTION_LENGTH = 500
   MAX_ADDITIONAL_INSTRUCTION_LENGTH = 500
+  MAX_EXTRA_FIELDS_COUNT = 20
+  MAX_EXTRA_KEY_LENGTH = 100
+  MAX_EXTRA_VALUE_LENGTH = 500
+  X_MAX_LENGTH = 280
+  X_URL_FIXED_LENGTH = 23
+  HASHTAG_MODES = %w[registered_only none ai].freeze
+  DEFAULT_HASHTAG_MODE = "registered_only"
+  JAPANESE_WDAYS = %w[日 月 火 水 木 金 土].freeze
+  X_WEIGHT_ONE_RANGES = [
+    (0x0000..0x10FF),
+    (0x2000..0x200D),
+    (0x2010..0x201F),
+    (0x2032..0x2037)
+  ].freeze
+  URL_PATTERN = %r{https?://[\x21-\x7e]*}i
   CANDIDATE_COUNT_RANGE = (1..5)
   STYLE_PRESETS_CACHE_KEY = "message_api/style_presets/v1"
   STYLE_PRESETS_CACHE_TTL = 10.minutes
@@ -116,7 +132,7 @@ class DraftMessageAssistant
     end
 
     event_info = if ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
-      project_event_info(event: resolve_event(params[:event_id]))
+      project_event_info(event: resolve_event(params[:event_id]), include_hashtags: true)
     end
 
     result = @client.proofread(
@@ -146,6 +162,11 @@ class DraftMessageAssistant
 
     candidate_id = params[:candidate_id].to_s.strip.presence
     candidate_count = extract_candidate_count(params[:candidate_count], default: 2)
+    event = resolve_event(params[:event_id])
+    raw_style_parameters = extract_style_parameters(params)
+    proofread_regen = params[:generation_mode].to_s == "proofread"
+    hashtag_mode = proofread_regen ? "ai" : resolve_hashtag_mode(params, raw_style_parameters)
+    effective_style_parameters = proofread_regen ? raw_style_parameters : effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode)
 
     result = @client.regenerate(
       job_id: job_id,
@@ -153,11 +174,16 @@ class DraftMessageAssistant
       additional_instruction: instruction,
       candidate_id: candidate_id,
       candidate_count: candidate_count,
-      style_parameters: extract_style_parameters(params),
+      style_parameters: effective_style_parameters,
       correlation_id: @correlation_id
     )
 
-    serialize_result(result)
+    append_hashtags = if result.generation_mode != "proofread" && hashtag_mode == "registered_only"
+      registered_hashtags(event)
+    else
+      []
+    end
+    serialize_result(result, append_hashtags: append_hashtags)
   end
 
   private
@@ -182,7 +208,14 @@ class DraftMessageAssistant
 
   def generate_from_event(params)
     event = resolve_event(params[:event_id])
-    event_info = project_event_info(event: event)
+    announcement_instruction = extract_announcement_instruction(params)
+    raw_style_parameters = extract_style_parameters(params)
+    hashtag_mode = resolve_hashtag_mode(params, raw_style_parameters)
+    event_info = project_event_info(
+      event: event,
+      include_hashtags: hashtag_mode == "ai",
+      announcement_instruction: announcement_instruction
+    )
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
 
     result = @client.generate(
@@ -191,21 +224,24 @@ class DraftMessageAssistant
       event_info: event_info,
       candidate_count: candidate_count,
       style_preset_id: extract_style_preset_id(params),
-      style_parameters: extract_style_parameters(params),
+      style_parameters: effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode),
       style_instruction: extract_style_instruction(params),
       correlation_id: @correlation_id
     )
 
-    serialize_result(result)
+    append_hashtags = hashtag_mode == "registered_only" ? registered_hashtags(event) : []
+    serialize_result(result, append_hashtags: append_hashtags)
   end
 
   def generate_from_bullets(params)
     bullets = extract_bullet_points(params[:bullet_points])
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
+    raw_style_parameters = extract_style_parameters(params)
+    hashtag_mode = resolve_hashtag_mode(params, raw_style_parameters)
     use_project_info = ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
     event = resolve_event(params[:event_id]) if use_project_info || params[:event_id].present?
     event_info = if use_project_info
-      project_event_info(event: event)
+      project_event_info(event: event, include_hashtags: hashtag_mode == "ai")
     else
       {
         event_ref: event_ref(event: event),
@@ -220,15 +256,16 @@ class DraftMessageAssistant
       event_info: event_info,
       candidate_count: candidate_count,
       style_preset_id: extract_style_preset_id(params),
-      style_parameters: extract_style_parameters(params),
+      style_parameters: effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode),
       style_instruction: extract_style_instruction(params),
       correlation_id: @correlation_id
     )
 
-    serialize_result(result, bullet_points: bullets)
+    append_hashtags = hashtag_mode == "registered_only" ? registered_hashtags(event) : []
+    serialize_result(result, bullet_points: bullets, append_hashtags: append_hashtags)
   end
 
-  def project_event_info(event: nil)
+  def project_event_info(event: nil, include_hashtags: true, announcement_instruction: nil)
     event_name = (event&.name || @project.name).to_s.strip
     raise ValidationError, I18n.t("draft_assistant.errors.event_name_required") if event_name.blank?
 
@@ -239,11 +276,36 @@ class DraftMessageAssistant
     valid_urls = project_valid_related_urls
     event_url = event ? valid_project_url(event.url) : nil
     summary_parts = []
+    extra_fields = []
+
+    if announcement_instruction.present?
+      add_extra_field(
+        extra_fields,
+        I18n.t("draft_assistant.api_fields.announcement_instruction"),
+        announcement_instruction
+      )
+    end
 
     if event
       event_description = event.description.to_s.strip.presence
       summary_parts << event_description if event_description
-      summary_parts << I18n.t("draft_assistant.fields.schedule_tentative_context") if event.schedule_tentative?
+
+      formatted_schedule = format_event_schedule_with_weekday(event.starts_at, event.ends_at)
+      if formatted_schedule.present?
+        add_extra_field(
+          extra_fields,
+          I18n.t("draft_assistant.api_fields.schedule_with_weekday"),
+          formatted_schedule
+        )
+      end
+
+      if event.schedule_tentative?
+        add_extra_field(
+          extra_fields,
+          I18n.t("draft_assistant.api_fields.schedule_status"),
+          I18n.t("draft_assistant.fields.schedule_tentative_context")
+        )
+      end
 
       project_context_lines = [ "#{I18n.t("activerecord.models.project")}: #{@project.name.to_s.strip}" ]
       project_description = @project.assistant_summary.to_s.strip.presence
@@ -254,12 +316,16 @@ class DraftMessageAssistant
       summary_parts << project_description if project_description
     end
 
-    if valid_urls.any?
-      url_lines = valid_urls.map { |label, url| label.present? ? "#{label}: #{url}" : url }
-      summary_parts << "#{I18n.t("draft_assistant.fields.url")}:\n#{url_lines.join("\n")}"
+    valid_urls.each do |label, url|
+      key = label.present? ? "#{I18n.t("draft_assistant.fields.url")}（#{label}）" : I18n.t("draft_assistant.fields.url")
+      add_extra_field(extra_fields, key, url)
     end
-    if @project.hashtag_list.any?
-      summary_parts << "#{I18n.t("draft_assistant.fields.hashtags")}: #{@project.hashtag_list.join(" ")}"
+
+    if include_hashtags
+      tags = registered_hashtags(event)
+      if tags.any?
+        add_extra_field(extra_fields, I18n.t("draft_assistant.fields.hashtags"), tags.join(" "))
+      end
     end
 
     summary = summary_parts.join("\n\n").presence
@@ -276,7 +342,8 @@ class DraftMessageAssistant
       summary: summary&.truncate(MAX_SUMMARY_LENGTH, omission: ""),
       url: event_url || valid_urls.first&.last,
       audience: audience&.truncate(MAX_AUDIENCE_LENGTH, omission: ""),
-      organizer: organizer&.truncate(MAX_ORGANIZER_LENGTH, omission: "")
+      organizer: organizer&.truncate(MAX_ORGANIZER_LENGTH, omission: ""),
+      extra_fields: extra_fields.presence
     }.compact
   end
 
@@ -339,6 +406,77 @@ class DraftMessageAssistant
     params[:style_preset_id].to_s.strip.presence
   end
 
+  def extract_announcement_instruction(params)
+    instruction = params[:announcement_instruction].to_s.strip.presence
+    if instruction && instruction.length > MAX_ANNOUNCEMENT_INSTRUCTION_LENGTH
+      raise ValidationError, I18n.t("draft_assistant.errors.announcement_instruction_too_long", max: MAX_ANNOUNCEMENT_INSTRUCTION_LENGTH)
+    end
+
+    instruction
+  end
+
+  def resolve_hashtag_mode(params, style_parameters)
+    explicit = params[:hashtag_mode].to_s.strip.presence
+    if explicit
+      unless HASHTAG_MODES.include?(explicit)
+        raise ValidationError, I18n.t("draft_assistant.errors.invalid_hashtag_mode")
+      end
+      return explicit
+    end
+
+    if style_parameters&.key?(:hashtag_count)
+      return style_parameters[:hashtag_count].to_i.zero? ? "none" : "ai"
+    end
+
+    DEFAULT_HASHTAG_MODE
+  end
+
+  def effective_style_parameters_for_generation(style_parameters, hashtag_mode)
+    params_hash = (style_parameters || {}).dup
+    case hashtag_mode
+    when "registered_only", "none"
+      params_hash[:hashtag_count] = 0
+    end
+    params_hash.empty? ? nil : params_hash
+  end
+
+  def registered_hashtags(event)
+    (@project.hashtag_list + (event ? event.hashtag_list : [])).uniq
+  end
+
+  def add_extra_field(list, key, value)
+    return if list.size >= MAX_EXTRA_FIELDS_COUNT
+
+    clean_key = key.to_s.strip.truncate(MAX_EXTRA_KEY_LENGTH, omission: "")
+    clean_value = value.to_s.strip.truncate(MAX_EXTRA_VALUE_LENGTH, omission: "")
+    return if clean_key.blank? || clean_value.blank?
+
+    list << { key: clean_key, value: clean_value }
+  end
+
+  def format_event_schedule_with_weekday(starts_at, ends_at)
+    return nil if starts_at.blank? && ends_at.blank?
+
+    start_jst = starts_at&.in_time_zone
+    end_jst = ends_at&.in_time_zone
+
+    if start_jst && end_jst
+      if start_jst.to_date == end_jst.to_date
+        "#{format_japanese_date_with_weekday(start_jst)} #{start_jst.strftime('%H:%M')}〜#{end_jst.strftime('%H:%M')}"
+      else
+        "#{format_japanese_date_with_weekday(start_jst)} #{start_jst.strftime('%H:%M')} 〜 #{format_japanese_date_with_weekday(end_jst)} #{end_jst.strftime('%H:%M')}"
+      end
+    elsif start_jst
+      "#{format_japanese_date_with_weekday(start_jst)} #{start_jst.strftime('%H:%M')}〜"
+    else
+      "〜#{format_japanese_date_with_weekday(end_jst)} #{end_jst.strftime('%H:%M')}"
+    end
+  end
+
+  def format_japanese_date_with_weekday(time)
+    "#{time.strftime('%Y年%m月%d日')}(#{JAPANESE_WDAYS[time.wday]})"
+  end
+
   def extract_style_instruction(params)
     instruction = params[:style_instruction].to_s.strip.presence
     if instruction && instruction.length > MAX_STYLE_INSTRUCTION_LENGTH
@@ -384,7 +522,7 @@ class DraftMessageAssistant
     raise ValidationError, I18n.t("draft_assistant.errors.invalid_style_option", field: field)
   end
 
-  def serialize_result(result, bullet_points: nil)
+  def serialize_result(result, bullet_points: nil, append_hashtags: [])
     {
       job_id: result.job_id,
       parent_job_id: result.parent_job_id,
@@ -395,7 +533,7 @@ class DraftMessageAssistant
       style_parameters: result.style_parameters,
       warnings: serialize_warnings(result.warnings),
       candidates: result.candidates.map do |candidate|
-        {
+        serialized = {
           candidate_id: candidate.candidate_id,
           body: candidate.body,
           hashtags: candidate.hashtags,
@@ -404,8 +542,64 @@ class DraftMessageAssistant
           bullet_reflections: serialize_bullet_reflections(candidate.bullet_reflections, bullet_points),
           changes: serialize_changes(candidate.changes)
         }
+        apply_registered_hashtags(serialized, append_hashtags)
       end
     }
+  end
+
+  def apply_registered_hashtags(candidate, hashtags)
+    tags = Array(hashtags).map(&:to_s).reject(&:blank?).uniq
+    return candidate if tags.empty?
+
+    body = candidate[:body].to_s
+    existing = extract_hashtags(body).map(&:downcase)
+    missing = tags.reject { |tag| existing.include?(tag.downcase) }
+    return candidate if missing.empty?
+
+    separator = body.empty? || body.end_with?("\n", " ", "\t") ? "" : " "
+    updated_body = "#{body}#{separator}#{missing.join(' ')}"
+    updated_length = weighted_x_length(updated_body)
+    updated_warnings = candidate[:warnings].dup
+
+    if updated_length > X_MAX_LENGTH && updated_warnings.none? { |warning| warning[:kind] == "length_exceeded" }
+      updated_warnings << {
+        kind: "length_exceeded",
+        message: I18n.t("draft_assistant.warnings.length_exceeded_with_hashtags", max: X_MAX_LENGTH, actual: updated_length),
+        details: { max_length: X_MAX_LENGTH, actual_length: updated_length },
+        consistency: nil
+      }
+    end
+
+    candidate.merge(
+      body: updated_body,
+      hashtags: extract_hashtags(updated_body),
+      length: updated_length,
+      warnings: updated_warnings
+    )
+  end
+
+  def extract_hashtags(text)
+    masked = text.to_s.gsub(URL_PATTERN) { |url| " " * url.length }
+    masked.scan(/(?<![[:alnum:]_\/&])#[^\s#]+/)
+  end
+
+  def weighted_x_length(text)
+    str = text.to_s
+    total = 0
+    position = 0
+    str.scan(URL_PATTERN) do
+      match = Regexp.last_match
+      total += weighted_chunk_length(str[position...match.begin(0)])
+      total += X_URL_FIXED_LENGTH
+      position = match.end(0)
+    end
+    total + weighted_chunk_length(str[position..].to_s)
+  end
+
+  def weighted_chunk_length(chunk)
+    chunk.each_codepoint.sum do |code|
+      X_WEIGHT_ONE_RANGES.any? { |range| range.cover?(code) } ? 1 : 2
+    end
   end
 
   def serialize_warnings(warnings)

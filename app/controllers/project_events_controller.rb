@@ -62,7 +62,8 @@ class ProjectEventsController < ApplicationController
       :venue,
       :organizer,
       :audience,
-      :url
+      :url,
+      :hashtags
     )
   end
 end

@@ -176,7 +176,8 @@ module MessageApi
       now = Time.current.iso8601
 
       candidates = count.times.map do |index|
-        body = "【再生成案#{index + 1}】#{additional_instruction} を反映したX投稿文です。 #tewaketter"
+        suffix = resolved_style["hashtag_count"].to_i.zero? ? "" : " #tewaketter"
+        body = "【再生成案#{index + 1}】#{additional_instruction} を反映したX投稿文です。#{suffix}"
         Candidate.new(
           candidate_id: next_id("cand"),
           body: body,
@@ -276,20 +277,31 @@ module MessageApi
       name = info["event_name"].presence || "お知らせ"
       summary = info["summary"].presence
       url = info["url"].presence
+      extra_fields = Array(info["extra_fields"]).filter_map do |entry|
+        next unless entry.is_a?(Hash)
+
+        val = (entry["value"] || entry[:value]).to_s.strip.presence
+        key = (entry["key"] || entry[:key]).to_s.strip.presence
+        [ key, val ] if key && val
+      end
+      announcement = extra_fields.find { |key, _| key.include?("案内") || key.downcase.include?("announcement") }&.last
       english = style_parameters["output_language"] == "en"
+      include_tags = style_parameters["hashtag_count"].to_i.positive?
 
       count.to_i.times.map do |index|
         body = if english
           parts = [ "#{name} is here! (Option #{index + 1})" ]
+          parts << announcement if announcement
           parts << summary if summary
           parts << url if url
-          parts << "#announcement #x"
+          parts << "#announcement #x" if include_tags
           parts.join(" ")
         else
           parts = [ "【#{name}】ご案内（案#{index + 1}）" ]
+          parts << announcement if announcement
           parts << summary if summary
           parts << url if url
-          parts << "#お知らせ #公式"
+          parts << "#お知らせ #公式" if include_tags
           parts.join(" ")
         end
 
@@ -308,12 +320,15 @@ module MessageApi
     def build_bullet_candidates(bullet_points, count, style_parameters)
       points = Array(bullet_points).map(&:to_s)
       english = style_parameters["output_language"] == "en"
+      include_tags = style_parameters["hashtag_count"].to_i.positive?
 
       count.to_i.times.map do |index|
         body = if english
-          "Key highlights (#{index + 1}): #{points.join(' / ')} #update"
+          tag_part = include_tags ? " #update" : ""
+          "Key highlights (#{index + 1}): #{points.join(' / ')}#{tag_part}"
         else
-          "ポイントまとめ（案#{index + 1}）：#{points.join('・')} #お知らせ"
+          tag_part = include_tags ? " #お知らせ" : ""
+          "ポイントまとめ（案#{index + 1}）：#{points.join('・')}#{tag_part}"
         end
 
         reflections = points.each_with_index.map do |point, idx|
