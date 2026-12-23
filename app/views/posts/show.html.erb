@@ -5,7 +5,7 @@
 <% saved_scheduled_at = @post.scheduled_at_in_database %>
 <% scheduled = saved_status == "scheduled" && saved_scheduled_at.present? %>
 <div class="w-full max-w-4xl space-y-6">
-  <%= link_to "← #{@project.name}", project_path(@project), class: "text-blue-700" %>
+  <%= link_to "← #{@project.name}", project_path(@project), class: "inline-block text-blue-700 hover:underline" %>
   <section class="rounded border bg-white p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -17,7 +17,7 @@
       <% end %>
     </div>
     <div class="mt-4">
-      <%= post_status_tracker(saved_status, publishing_path: @post.resolved_publishing_path(persisted_only: true)) %>
+      <%= post_status_tracker(@post, persisted_only: true) %>
     </div>
     <div class="mt-4">
       <h2 class="text-sm font-semibold text-gray-500"><%= t("posts.show.body_heading") %></h2>

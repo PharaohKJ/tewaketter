@@ -20,7 +20,7 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
   setup do
     @user = User.create!(x_uid: "mock:tracker_a11y", username: "tracker_a11y", name: "Tracker A11y")
     @project = Project.create!(name: "Tracker A11y Project", creator: @user)
-    @expired_post = @project.posts.create!(author: @user, title: "Expired Post", body: "Expired body", status: :expired)
+    @expired_post = @project.posts.create!(author: @user, title: "Expired Post", body: "Expired body", status: :expired, requires_review: true)
     @immediate_published = @project.posts.create!(
       author: @user,
       title: "Immediate Published",
@@ -29,6 +29,15 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
       publishing_path: :immediate,
       posted_at: 10.minutes.ago
     )
+    @review_ng_post = @project.posts.create!(
+      author: @user,
+      title: "Review NG Post",
+      body: "Needs fixes",
+      status: :scheduled,
+      scheduled_at: 2.hours.from_now,
+      requires_review: true
+    )
+    @review_ng_post.post_reviews.create!(user: @user, decision: :ng)
 
     visit login_path(locale: :ja)
     fill_in "username", with: "tracker_a11y"
@@ -40,7 +49,7 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
     visit project_post_path(@project, @expired_post, locale: :ja)
 
     # Visible current step summary exposes stop reason on detail view
-    assert_selector "[data-post-status-tracker='expired'] [data-tracker-current-summary]",
+    assert_selector "[data-post-status-tracker='expired'][data-tracker-flow='review_scheduled'] [data-tracker-current-summary]",
                     text: "NGレビューがあったため予約時刻の投稿が中止されました"
 
     expired_button = find("li[data-tracker-step='expired'] button[type='button']")
@@ -66,24 +75,27 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
 
     # Moving focus to the next step via Tab closes the previous tooltip and opens the next one
     expired_button.send_keys(:tab)
-    posting_button = find("li[data-tracker-step='posting'] button[type='button']")
-    posting_tooltip_id = posting_button["aria-describedby"]
-    assert page.evaluate_script("document.activeElement === arguments[0]", posting_button.native)
+    published_button = find("li[data-tracker-step='published'] button[type='button']")
+    published_tooltip_id = published_button["aria-describedby"]
+    assert page.evaluate_script("document.activeElement === arguments[0]", published_button.native)
     assert_no_selector "##{expired_tooltip_id}", visible: true
-    assert_selector "##{posting_tooltip_id}[role='tooltip']",
+    assert_selector "##{published_tooltip_id}[role='tooltip']",
                     visible: true,
                     text: "未到達"
 
-    # Compact tracker on project list also supports keyboard focus for skipped/expired steps
+    # Compact trackers on project list show 2 steps for immediate posts and keyboard-focusable review warnings
     visit project_path(@project, locale: :ja)
-    skipped_button = find("##{dom_id(@immediate_published)} li[data-tracker-step='scheduled'] button[type='button']")
-    skipped_tooltip_id = skipped_button["aria-describedby"]
-    assert_no_selector "##{skipped_tooltip_id}", visible: true
+    assert_selector "##{dom_id(@immediate_published)} [data-tracker-flow='immediate'] li[data-tracker-step]", count: 2
+    assert_no_selector "##{dom_id(@immediate_published)} li[data-tracker-step='scheduled']"
 
-    page.execute_script("arguments[0].focus()", skipped_button.native)
-    assert_selector "##{skipped_tooltip_id}[role='tooltip']",
+    review_button = find("##{dom_id(@review_ng_post)} li[data-tracker-step='scheduled'] button[type='button']")
+    review_tooltip_id = review_button["aria-describedby"]
+    assert_no_selector "##{review_tooltip_id}", visible: true
+
+    page.execute_script("arguments[0].focus()", review_button.native)
+    assert_selector "##{review_tooltip_id}[role='tooltip']",
                     visible: true,
-                    text: "即時投稿のため予約待機はスキップされました"
+                    text: "NGレビューがあるため、このまま予約時刻を迎えると自動投稿されず時間切れになります"
   end
 
   test "Escape-dismissed tooltip stays hidden on mouseleave while trigger remains focused and works cleanly across pointer/focus transitions" do
@@ -123,8 +135,8 @@ class StatusTrackerAccessibilityTest < ActionDispatch::SystemTestCase
 
     # After focus leaves via Tab and returns, focusing the button reveals the tooltip again
     expired_button.send_keys(:tab)
-    posting_button = find("li[data-tracker-step='posting'] button[type='button']")
-    assert page.evaluate_script("document.activeElement === arguments[0]", posting_button.native)
+    published_button = find("li[data-tracker-step='published'] button[type='button']")
+    assert page.evaluate_script("document.activeElement === arguments[0]", published_button.native)
 
     page.execute_script("arguments[0].focus()", expired_button.native)
     assert_selector "##{expired_tooltip_id}[role='tooltip']", visible: true

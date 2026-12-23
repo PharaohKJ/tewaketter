@@ -381,10 +381,23 @@ ja:
       expired: "時間切れ"
     status_tracker:
       aria_label: "投稿ステータス進捗"
+      flows:
+        immediate: "予約なし（手動公開）"
+        scheduled: "時間指定で自動公開"
+        review_scheduled:
+          no_ng: "レビュー付き予約（NGなしで自動公開）"
+          no_ng_compact: "レビュー付き予約（NGなしで公開）"
+          require_ok: "レビュー付き予約（OK 1件以上で自動公開）"
+          require_ok_compact: "レビュー付き予約（OK 1件以上）"
+      steps:
+        review_scheduled: "レビュー・予約中"
+      review_states:
+        ready_no_ng: "NGなし・公開予定"
+        ready_require_ok: "OK済・公開予定"
+        blocked_ng: "NGあり・時間切れ予定"
+        awaiting_ok: "OK待ち・未承認"
       states:
         completed: "完了"
-        skipped: "スキップ"
-        unknown: "記録なし"
         current: "現在"
         warning: "停止（要対応）"
         error: "失敗（要対応）"
@@ -392,12 +405,18 @@ ja:
       tooltips:
         draft: "下書きを作成・編集します"
         scheduled: "指定日時での自動投稿を待機しています"
-        scheduled_skipped: "即時投稿のため予約待機はスキップされました"
-        scheduled_unknown: "この投稿で予約待機を経由したかの記録はありません"
+        review_scheduled:
+          completed: "レビュー条件を満たし、予約時刻での送信へ進みました"
+          upcoming: "指定日時までレビューを受け付け、条件を満たせば自動投稿します"
+          ready_no_ng: "NGレビューがないため、このまま予約時刻に自動投稿されます（レビュー0件でも投稿）"
+          ready_require_ok: "OKレビューが揃っているため、このまま予約時刻に自動投稿されます"
+          blocked_ng: "NGレビューがあるため、このまま予約時刻を迎えると自動投稿されず時間切れになります"
+          awaiting_ok: "OKレビューが1件以上必要なため、承認されるまで予約時刻になっても公開されません"
         posting: "X へ投稿を送信しています"
         published: "X への公開が完了しました"
         failed: "X への投稿に失敗しました。内容や連携状況を確認してください"
         expired: "NGレビューがあったため予約時刻の投稿が中止されました"
+        expired_require_ok: "レビュー条件（OK 1件以上・NGなし）を満たさなかったため予約時刻の投稿が中止されました"
     post:
       scheduled_at: "予定: %{time}"
       posted_at: "公開: %{time}"

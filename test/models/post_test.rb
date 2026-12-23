@@ -53,6 +53,20 @@ class PostTest < ActiveSupport::TestCase
 
     assert_equal "draft", @post.status
     assert_nil @post.error_code
+    assert_nil @post.error_message
+  end
+
+  test "transitioning a failed post to draft or scheduled clears stale error details only after valid save" do
+    @post.update!(status: :failed, publishing_path: :immediate, error_code: "rate_limited", error_message: "Rate limit exceeded")
+
+    assert_not @post.update(status: :draft, title: "")
+    assert_equal "rate_limited", @post.reload.error_code
+    assert_equal "Rate limit exceeded", @post.error_message
+
+    @post.update!(status: :draft, body: "Recovered draft")
+    assert_equal "draft", @post.reload.status
+    assert_nil @post.error_code
+    assert_nil @post.error_message
   end
 
   test "tag_list parses comma and space separated names and manages tags" do
@@ -146,74 +160,102 @@ class PostTest < ActiveSupport::TestCase
     assert_equal "A draft", @post.reload.body
   end
 
-  test "publishing_path tracks immediate, scheduled, and unknown legacy delivery paths across transitions" do
+  test "publishing_path and delivery_flow track immediate, scheduled, and review_scheduled flows across transitions" do
     assert_nil @post.publishing_path
-    assert_equal :unknown, @post.resolved_publishing_path
+    assert_equal :immediate, @post.resolved_publishing_path
+    assert_equal :immediate, @post.delivery_flow
 
     assert @post.claim_for_publishing!
     @post.reload
     assert_equal "immediate", @post.publishing_path
     assert_equal :immediate, @post.resolved_publishing_path
+    assert_equal :immediate, @post.delivery_flow
 
     @post.mark_failed!(code: "invalid", message: "Bad")
     assert_equal "immediate", @post.reload.publishing_path
     assert_equal :immediate, @post.resolved_publishing_path
+    assert_equal :immediate, @post.delivery_flow
 
     @post.update!(body: "Edited after failure")
     assert_equal "draft", @post.reload.status
     assert_nil @post.publishing_path
-    assert_equal :unknown, @post.resolved_publishing_path
+    assert_equal :immediate, @post.delivery_flow
 
     run_at = 1.hour.from_now.change(usec: 0)
     @post.schedule!(at: run_at, by: @author)
     assert_equal "scheduled", @post.publishing_path
     assert_equal :scheduled, @post.resolved_publishing_path
+    assert_equal :scheduled, @post.delivery_flow
 
     @post.cancel_schedule!
     assert_nil @post.reload.publishing_path
-    assert_equal :unknown, @post.resolved_publishing_path
+    assert_equal :immediate, @post.delivery_flow
 
     @post.schedule!(at: run_at, by: @author)
     travel_to(run_at) { assert @post.claim_due_for_publishing!(scheduled_at: run_at) }
     assert_equal "scheduled", @post.reload.publishing_path
     assert_equal :scheduled, @post.resolved_publishing_path
+    assert_equal :scheduled, @post.delivery_flow
 
     @post.mark_published!
     assert_equal "scheduled", @post.reload.publishing_path
     assert_equal :scheduled, @post.resolved_publishing_path
+    assert_equal :scheduled, @post.delivery_flow
 
-    # Manual immediate publish ahead of schedule overrides publishing_path to immediate and clears scheduled_at
-    early_post = @project.posts.create!(author: @author, title: "Early", body: "Body")
+    # Review-gated scheduled post uses :review_scheduled flow and retains it through publish/expire
+    review_post = @project.posts.create!(author: @author, title: "Review Scheduled", body: "Body", requires_review: true)
+    assert_equal :immediate, review_post.delivery_flow # Still draft until scheduled
+    review_post.schedule!(at: 2.hours.from_now.change(usec: 0), by: @author)
+    assert_equal :review_scheduled, review_post.delivery_flow
+
+    # Manual immediate publish ahead of schedule overrides publishing_path to immediate and uses :immediate flow
+    early_post = @project.posts.create!(author: @author, title: "Early", body: "Body", requires_review: true)
     early_post.schedule!(at: 2.hours.from_now.change(usec: 0), by: @author)
     assert early_post.claim_for_publishing!
     early_post.reload
     assert_equal "immediate", early_post.publishing_path
     assert_nil early_post.scheduled_at
     assert_equal :immediate, early_post.resolved_publishing_path
+    assert_equal :immediate, early_post.delivery_flow
 
-    # Legacy terminal records with nil publishing_path and nil scheduled_at stay unknown instead of immediate
-    legacy_published = @project.posts.create!(author: @author, title: "Legacy Pub", body: "Body", status: :published, posted_at: 1.day.ago)
-    assert_equal :unknown, legacy_published.resolved_publishing_path
+    # Non-draft records always normalize and persist a concrete publishing_path (no :unknown legacy state)
+    direct_published = @project.posts.create!(author: @author, title: "Direct Pub", body: "Body", status: :published, posted_at: 1.day.ago)
+    assert_equal "immediate", direct_published.publishing_path
+    assert_equal :immediate, direct_published.delivery_flow
 
-    legacy_failed = @project.posts.create!(author: @author, title: "Legacy Fail", body: "Body", status: :failed, error_message: "Err")
-    assert_equal :unknown, legacy_failed.resolved_publishing_path
-    legacy_failed.assign_attributes(status: :scheduled, publishing_path: :scheduled, scheduled_at: 1.hour.ago)
-    assert_equal :unknown, legacy_failed.resolved_publishing_path(persisted_only: true)
+    direct_review_published = @project.posts.create!(author: @author, title: "Direct Review Pub", body: "Body", status: :published, requires_review: true, posted_at: 1.day.ago)
+    assert_equal "scheduled", direct_review_published.publishing_path
+    assert_equal :review_scheduled, direct_review_published.delivery_flow
 
-    # Legacy scheduled/expired records without publishing_path resolve as scheduled
-    legacy_expired = @project.posts.create!(author: @author, title: "Legacy Exp", body: "Body", status: :expired)
-    assert_equal :scheduled, legacy_expired.resolved_publishing_path
+    direct_expired = @project.posts.create!(author: @author, title: "Direct Exp", body: "Body", status: :expired)
+    assert_equal "scheduled", direct_expired.publishing_path
+    assert_equal :review_scheduled, direct_expired.delivery_flow
 
-    # Legacy in-flight scheduled posting records preserve :scheduled across mark_published! and mark_failed!
-    legacy_posting_pub = @project.posts.create!(author: @author, title: "Legacy Posting Pub", body: "Body", status: :posting, scheduled_at: 1.minute.ago)
-    assert_equal :scheduled, legacy_posting_pub.resolved_publishing_path
-    legacy_posting_pub.mark_published!
-    assert_equal "scheduled", legacy_posting_pub.reload.publishing_path
-    assert_equal :scheduled, legacy_posting_pub.resolved_publishing_path
+    # persisted_only: true preserves database flow when unsaved edits fail validation
+    scheduled_failed = @project.posts.create!(author: @author, title: "Failed Sched", body: "Body", status: :failed, publishing_path: :scheduled, requires_review: true, error_message: "Err")
+    scheduled_failed.assign_attributes(status: :draft, publishing_path: nil, requires_review: false)
+    assert_equal :immediate, scheduled_failed.delivery_flow
+    assert_equal :review_scheduled, scheduled_failed.delivery_flow(persisted_only: true)
+  end
 
-    legacy_posting_fail = @project.posts.create!(author: @author, title: "Legacy Posting Fail", body: "Body", status: :posting, scheduled_at: 1.minute.ago)
-    legacy_posting_fail.mark_failed!(code: "invalid", message: "Bad")
-    assert_equal "scheduled", legacy_posting_fail.reload.publishing_path
-    assert_equal :scheduled, legacy_posting_fail.resolved_publishing_path
+  test "review_gate_state and review_publishable? reflect project review policy with loaded and unloaded reviews" do
+    reviewer = User.create!(x_uid: "x-rev-gate", username: "rev_gate", name: "Rev Gate")
+    @project.memberships.create!(user: reviewer, role: :participant)
+
+    # Default :no_ng policy
+    assert_equal :no_ng, @post.review_policy.mode
+    assert_equal :ready, @post.review_gate_state
+    assert @post.review_publishable?(query: true)
+
+    @post.post_reviews.create!(user: @author, decision: :ok)
+    assert_equal :ready, @post.reload.review_gate_state
+    assert @post.review_publishable?(query: true)
+
+    @post.post_reviews.create!(user: reviewer, decision: :ng)
+    loaded_post = Post.includes(:post_reviews).find(@post.id)
+    assert loaded_post.post_reviews.loaded?
+    assert_equal :blocked_ng, loaded_post.review_gate_state
+    assert_not loaded_post.review_publishable?
+    assert_not loaded_post.review_publishable?(query: true)
   end
 end

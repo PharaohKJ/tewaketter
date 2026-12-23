@@ -200,201 +200,174 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_includes fallback_icon, %(data-status-icon="circle_dot")
   end
 
-  test "post_status_tracker_steps maps every Post status to past, current, and future steps" do
-    expected_sequences = {
-      "draft" => [
-        [ "draft", :current ],
-        [ "scheduled", :upcoming ],
-        [ "posting", :upcoming ],
-        [ "published", :upcoming ]
-      ],
-      "scheduled" => [
-        [ "draft", :completed ],
-        [ "scheduled", :current ],
-        [ "posting", :upcoming ],
-        [ "published", :upcoming ]
-      ],
-      "expired" => [
-        [ "draft", :completed ],
-        [ "expired", :warning ],
-        [ "posting", :upcoming ],
-        [ "published", :upcoming ]
-      ],
-      "posting" => [
-        [ "draft", :completed ],
-        [ "scheduled", :completed ],
-        [ "posting", :current ],
-        [ "published", :upcoming ]
-      ],
-      "failed" => [
-        [ "draft", :completed ],
-        [ "scheduled", :completed ],
-        [ "failed", :error ],
-        [ "published", :upcoming ]
-      ],
-      "published" => [
-        [ "draft", :completed ],
-        [ "scheduled", :completed ],
-        [ "posting", :completed ],
-        [ "published", :current ]
-      ]
+  test "post_status_tracker_steps maps immediate, scheduled, and review_scheduled flows without a permanent posting step" do
+    immediate_sequences = {
+      "draft" => [ [ "draft", :current ], [ "published", :upcoming ] ],
+      "posting" => [ [ "draft", :completed ], [ "posting", :current ] ],
+      "published" => [ [ "draft", :completed ], [ "published", :current ] ],
+      "failed" => [ [ "draft", :completed ], [ "failed", :error ] ]
+    }
+
+    scheduled_sequences = {
+      "scheduled" => [ [ "draft", :completed ], [ "scheduled", :current ], [ "published", :upcoming ] ],
+      "posting" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :current ] ],
+      "published" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "published", :current ] ],
+      "failed" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "failed", :error ] ]
+    }
+
+    review_scheduled_sequences = {
+      "scheduled" => [ [ "draft", :completed ], [ "scheduled", :current ], [ "published", :upcoming ] ],
+      "expired" => [ [ "draft", :completed ], [ "expired", :warning ], [ "published", :upcoming ] ],
+      "posting" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "posting", :current ] ],
+      "published" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "published", :current ] ],
+      "failed" => [ [ "draft", :completed ], [ "scheduled", :completed ], [ "failed", :error ] ]
     }
 
     I18n.with_locale(:ja) do
-      expected_sequences.each do |status, expected_steps|
-        steps = post_status_tracker_steps(status, publishing_path: :scheduled)
-        assert_equal 4, steps.size
+      immediate_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, flow: :immediate)
+        assert_equal 2, steps.size
         assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
         assert_equal 1, steps.count { |step| step[:current] }
         assert steps.all? { |step| step[:label].present? && step[:tooltip].present? }
+        assert_equal(status == "posting", steps.any? { |step| step[:status] == "posting" })
       end
 
-      posting_step = post_status_tracker_steps("posting", publishing_path: :scheduled)[2]
-      assert posting_step[:animated]
+      assert post_status_tracker_steps("posting", flow: :immediate).last[:animated]
 
-      immediate_sequences = {
-        "posting" => [
-          [ "draft", :completed ],
-          [ "scheduled", :skipped ],
-          [ "posting", :current ],
-          [ "published", :upcoming ]
-        ],
-        "failed" => [
-          [ "draft", :completed ],
-          [ "scheduled", :skipped ],
-          [ "failed", :error ],
-          [ "published", :upcoming ]
-        ],
-        "published" => [
-          [ "draft", :completed ],
-          [ "scheduled", :skipped ],
-          [ "posting", :completed ],
-          [ "published", :current ]
-        ]
-      }
-
-      immediate_sequences.each do |status, expected_steps|
-        steps = post_status_tracker_steps(status, publishing_path: :immediate)
-        assert_equal 4, steps.size
+      scheduled_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, flow: :scheduled)
+        assert_equal 3, steps.size
         assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
         assert_equal 1, steps.count { |step| step[:current] }
-        skipped_step = steps[1]
-        assert_equal "スキップ", skipped_step[:state_label]
-        assert_includes skipped_step[:tooltip], "スキップ"
+        assert_equal "予約中", steps[1][:label]
+        assert_equal(status == "posting", steps.any? { |step| step[:status] == "posting" })
       end
 
-      unknown_path_sequences = {
-        "posting" => [
-          [ "draft", :completed ],
-          [ "scheduled", :unknown ],
-          [ "posting", :current ],
-          [ "published", :upcoming ]
-        ],
-        "failed" => [
-          [ "draft", :completed ],
-          [ "scheduled", :unknown ],
-          [ "failed", :error ],
-          [ "published", :upcoming ]
-        ],
-        "published" => [
-          [ "draft", :completed ],
-          [ "scheduled", :unknown ],
-          [ "posting", :completed ],
-          [ "published", :current ]
-        ]
-      }
-
-      unknown_path_sequences.each do |status, expected_steps|
-        steps = post_status_tracker_steps(status, publishing_path: :unknown)
-        assert_equal 4, steps.size
+      review_scheduled_sequences.each do |status, expected_steps|
+        steps = post_status_tracker_steps(status, flow: :review_scheduled)
+        assert_equal 3, steps.size
         assert_equal expected_steps, steps.map { |step| [ step[:status], step[:state] ] }
         assert_equal 1, steps.count { |step| step[:current] }
-        unknown_step = steps[1]
-        assert_equal "記録なし", unknown_step[:state_label]
-        assert_includes unknown_step[:tooltip], "記録はありません"
-        assert_not_includes unknown_step[:node_class], "border-dashed"
-        assert_not_includes unknown_step[:node_class], "emerald"
-        assert_not_includes unknown_step[:connector_before_class], "border-dashed"
-        assert_not_includes unknown_step[:connector_before_class], "emerald"
+        assert_equal(status == "expired" ? "時間切れ" : "レビュー・予約中", steps[1][:label])
+        assert_equal(status == "posting", steps.any? { |step| step[:status] == "posting" })
       end
 
-      # Default publishing_path treats unspecified path neutrally as :unknown
-      assert_equal :unknown, post_status_tracker_steps("published")[1][:state]
+      # Review-gated scheduled steps expose gate states for current (:no_ng) and future (:require_ok) policies
+      ready_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :ready, review_policy: :no_ng)[1]
+      assert_equal :current, ready_step[:state]
+      assert_equal "NGなし・公開予定", ready_step[:sublabel]
+      assert_equal "shield_check", ready_step[:icon_name]
+      assert_includes ready_step[:tooltip], "NGレビューがないため"
+
+      blocked_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :blocked_ng, review_policy: :no_ng)[1]
+      assert_equal :warning, blocked_step[:state]
+      assert_equal "NGあり・時間切れ予定", blocked_step[:sublabel]
+      assert_equal "exclamation_triangle", blocked_step[:icon_name]
+      assert_includes blocked_step[:tooltip], "NGレビューがあるため"
+
+      awaiting_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :awaiting_ok, review_policy: :require_ok)[1]
+      assert_equal :current, awaiting_step[:state]
+      assert_equal "OK待ち・未承認", awaiting_step[:sublabel]
+      assert_includes awaiting_step[:tooltip], "OKレビューが1件以上必要なため"
+
+      approved_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :ready, review_policy: :require_ok)[1]
+      assert_equal :current, approved_step[:state]
+      assert_equal "OK済・公開予定", approved_step[:sublabel]
+      assert_includes approved_step[:tooltip], "OKレビューが揃っているため"
+
+      expired_require_ok_step = post_status_tracker_steps("expired", flow: :review_scheduled, review_policy: :require_ok)[1]
+      assert_includes expired_require_ok_step[:tooltip], "OK 1件以上・NGなし"
 
       unknown_steps = post_status_tracker_steps("unknown")
-      assert_equal %i[upcoming upcoming upcoming upcoming], unknown_steps.map { |step| step[:state] }
+      assert_equal %i[upcoming upcoming], unknown_steps.map { |step| step[:state] }
       assert_equal 0, unknown_steps.count { |step| step[:current] }
     end
 
     I18n.with_locale(:en) do
-      skipped_steps = post_status_tracker_steps("published", publishing_path: :immediate)
-      assert_equal :skipped, skipped_steps[1][:state]
-      assert_equal "Skipped", skipped_steps[1][:state_label]
-      assert_includes skipped_steps[1][:tooltip], "Skipped"
+      ready_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :ready, review_policy: :no_ng)[1]
+      assert_equal "Review & Scheduled", ready_step[:label]
+      assert_equal "No NG · Ready", ready_step[:sublabel]
 
-      unknown_steps = post_status_tracker_steps("published", publishing_path: :unknown)
-      assert_equal :unknown, unknown_steps[1][:state]
-      assert_equal "Not recorded", unknown_steps[1][:state_label]
-      assert_includes unknown_steps[1][:tooltip], "not recorded"
+      blocked_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :blocked_ng, review_policy: :no_ng)[1]
+      assert_equal :warning, blocked_step[:state]
+      assert_equal "Has NG · Will expire", blocked_step[:sublabel]
+
+      awaiting_step = post_status_tracker_steps("scheduled", flow: :review_scheduled, review_gate_state: :awaiting_ok, review_policy: :require_ok)[1]
+      assert_equal "Awaiting OK", awaiting_step[:sublabel]
+      assert_includes awaiting_step[:tooltip], "At least one OK review is required"
     end
   end
 
-  test "post_status_tracker renders localized tracker markup in regular and compact modes" do
+  test "post_status_tracker renders flow-specific localized tracker markup in regular and compact modes" do
     I18n.with_locale(:ja) do
-      html = post_status_tracker("scheduled")
-      assert_includes html, %(data-post-status-tracker="scheduled")
-      assert_includes html, %(data-tracker-compact="false")
-      assert_includes html, %(aria-current="step")
-      assert_includes html, "下書き"
-      assert_includes html, "予約中"
-      assert_includes html, "投稿中"
-      assert_includes html, "投稿済み"
+      draft_html = post_status_tracker("draft", flow: :immediate)
+      assert_includes draft_html, %(data-post-status-tracker="draft")
+      assert_includes draft_html, %(data-tracker-flow="immediate")
+      assert_includes draft_html, %(grid-cols-2)
+      assert_includes draft_html, "予約なし（手動公開）"
+      assert_includes draft_html, "下書き"
+      assert_includes draft_html, "投稿済み"
+      assert_not_includes draft_html, "予約中"
+      assert_not_includes draft_html, "投稿中"
 
-      compact_html = post_status_tracker("expired", compact: true)
-      assert_includes compact_html, %(data-post-status-tracker="expired")
-      assert_includes compact_html, %(data-tracker-compact="true")
-      assert_includes compact_html, %(data-tracker-step="expired")
-      assert_includes compact_html, %(data-tracker-state="warning")
-      assert_includes compact_html, "時間切れ"
+      scheduled_html = post_status_tracker("scheduled", flow: :scheduled)
+      assert_includes scheduled_html, %(data-post-status-tracker="scheduled")
+      assert_includes scheduled_html, %(data-tracker-flow="scheduled")
+      assert_includes scheduled_html, %(data-tracker-compact="false")
+      assert_includes scheduled_html, %(grid-cols-3)
+      assert_includes scheduled_html, %(aria-current="step")
+      assert_includes scheduled_html, "時間指定で自動公開"
+      assert_includes scheduled_html, "下書き"
+      assert_includes scheduled_html, "予約中"
+      assert_includes scheduled_html, "投稿済み"
+      assert_not_includes scheduled_html, "投稿中"
+
+      review_html = post_status_tracker("scheduled", flow: :review_scheduled, review_gate_state: :blocked_ng, compact: true)
+      assert_includes review_html, %(data-tracker-flow="review_scheduled")
+      assert_includes review_html, %(data-tracker-compact="true")
+      assert_includes review_html, %(data-tracker-review-state="blocked_ng")
+      assert_includes review_html, "レビュー付き予約（NGなしで公開）"
+      assert_includes review_html, "レビュー・予約中"
+      assert_includes review_html, "NGあり・時間切れ予定"
+
+      compact_expired_html = post_status_tracker("expired", compact: true)
+      assert_includes compact_expired_html, %(data-post-status-tracker="expired")
+      assert_includes compact_expired_html, %(data-tracker-flow="review_scheduled")
+      assert_includes compact_expired_html, %(data-tracker-step="expired")
+      assert_includes compact_expired_html, %(data-tracker-state="warning")
+      assert_includes compact_expired_html, "時間切れ"
     end
 
     I18n.with_locale(:en) do
-      html = post_status_tracker("failed")
+      html = post_status_tracker("failed", flow: :immediate)
       assert_includes html, %(data-post-status-tracker="failed")
+      assert_includes html, %(data-tracker-flow="immediate")
       assert_includes html, %(data-tracker-step="failed")
       assert_includes html, %(data-tracker-state="error")
+      assert_includes html, "Manual publish"
+      assert_includes html, "Draft"
       assert_includes html, "Failed"
-      assert_includes html, "Published"
     end
   end
 
-  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming, skipped, and unknown labels" do
-    upcoming_steps = post_status_tracker_steps("draft").select { |step| step[:state] == :upcoming }
-    assert_equal 3, upcoming_steps.size
+  test "post_status_tracker_steps uses high-contrast neutral styling for upcoming labels" do
+    upcoming_steps = post_status_tracker_steps("draft", flow: :scheduled).select { |step| step[:state] == :upcoming }
+    assert_equal 2, upcoming_steps.size
     upcoming_steps.each do |step|
       assert_includes step[:label_class], "text-gray-600"
       assert_not_includes step[:label_class], "text-gray-400"
       assert_not_includes step[:node_class], "text-gray-300"
     end
-
-    skipped_step = post_status_tracker_steps("published", publishing_path: :immediate)[1]
-    assert_equal :skipped, skipped_step[:state]
-    assert_includes skipped_step[:label_class], "text-gray-600"
-    assert_not_includes skipped_step[:label_class], "text-gray-400"
-
-    unknown_step = post_status_tracker_steps("published", publishing_path: :unknown)[1]
-    assert_equal :unknown, unknown_step[:state]
-    assert_includes unknown_step[:label_class], "text-gray-600"
-    assert_not_includes unknown_step[:label_class], "text-gray-400"
   end
 
   test "post_status_tracker exposes keyboard-focusable step tooltips and accessible descriptions without title attributes" do
     I18n.with_locale(:ja) do
-      html = post_status_tracker("expired")
+      html = post_status_tracker("expired", flow: :review_scheduled)
       doc = Nokogiri::HTML::DocumentFragment.parse(html)
 
       steps = doc.css("li[data-tracker-step]")
-      assert_equal 4, steps.size
+      assert_equal 3, steps.size
 
       tooltip_ids = []
       steps.each do |step_node|
@@ -409,7 +382,7 @@ class ApplicationHelperTest < ActionView::TestCase
         assert_not_nil tooltip
         assert_predicate tooltip.text.strip, :present?
       end
-      assert_equal 4, tooltip_ids.uniq.size
+      assert_equal 3, tooltip_ids.uniq.size
 
       expired_tooltip = doc.at_css("li[data-tracker-step='expired'] [role='tooltip']")
       assert_includes expired_tooltip.text, "NGレビューがあったため予約時刻の投稿が中止されました"
@@ -418,9 +391,9 @@ class ApplicationHelperTest < ActionView::TestCase
       assert_not_nil summary
       assert_includes summary.text, "NGレビューがあったため予約時刻の投稿が中止されました"
 
-      compact_doc = Nokogiri::HTML::DocumentFragment.parse(post_status_tracker("expired", compact: true))
+      compact_doc = Nokogiri::HTML::DocumentFragment.parse(post_status_tracker("expired", flow: :review_scheduled, compact: true))
       assert_nil compact_doc.at_css("[data-tracker-current-summary]")
-      assert_equal 4, compact_doc.css("li[data-tracker-step] button[type='button'][aria-describedby]").size
+      assert_equal 3, compact_doc.css("li[data-tracker-step] button[type='button'][aria-describedby]").size
     end
   end
 end

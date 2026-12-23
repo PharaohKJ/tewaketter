@@ -22,6 +22,7 @@ class Post < ApplicationRecord
   validates :title, presence: true, length: { maximum: MAX_TITLE_LENGTH }
   validates :body, presence: true, length: { maximum: MAX_BODY_LENGTH }
   validates :scheduled_at, presence: true, if: :scheduled?
+  validates :publishing_path, presence: true, unless: :draft?
   validate :scheduled_at_in_future, if: -> { scheduled? && (will_save_change_to_scheduled_at? || will_save_change_to_status? || will_save_change_to_requires_review?) }
   validate :assignee_is_member
   validate :frozen_after_publishing, on: :update
@@ -29,6 +30,8 @@ class Post < ApplicationRecord
   broadcasts_refreshes_to ->(post) { [ post.project, :posts ] }
 
   before_validation :reset_failed_post_after_edit, if: -> { persisted? && (will_save_change_to_title? || will_save_change_to_body?) && failed? }
+  before_validation :normalize_publishing_path
+  before_save :clear_error_details_unless_failed
   after_create :record_initial_version
   after_update :record_subsequent_version, if: -> { saved_change_to_title? || saved_change_to_body? }
   after_update :clear_reviews_after_edit, if: -> { saved_change_to_title? || saved_change_to_body? }
@@ -57,7 +60,7 @@ class Post < ApplicationRecord
       reload
       next false unless scheduled? && self.scheduled_at&.to_i == scheduled_at.to_i && self.scheduled_at <= Time.current
 
-      if requires_review? && post_reviews.ng.exists?
+      if requires_review? && !review_publishable?(query: true)
         post_review_expirations.create!(scheduled_at: self.scheduled_at, expired_at: Time.current)
         update!(status: :expired, publishing_path: :scheduled)
         expired_now = true
@@ -88,6 +91,18 @@ class Post < ApplicationRecord
     with_review_lock { clear_reviews_after_edit }
   end
 
+  def review_policy
+    PostReviewPolicy.for_project(project)
+  end
+
+  def review_gate_state(query: false)
+    review_policy.gate_state(**review_counts(query: query))
+  end
+
+  def review_publishable?(query: false)
+    review_policy.publishable?(**review_counts(query: query))
+  end
+
   def reviewable?
     !posting? && !published?
   end
@@ -111,19 +126,34 @@ class Post < ApplicationRecord
   end
 
   def resolved_publishing_path(persisted_only: false)
-    path = persisted_only ? publishing_path_in_database : publishing_path
+    use_persisted = persisted_only && persisted?
+    path = use_persisted ? publishing_path_in_database : publishing_path
     return :scheduled if path == "scheduled"
     return :immediate if path == "immediate"
 
-    current_status = persisted_only ? (status_in_database || status) : status
-    current_scheduled_at = persisted_only ? scheduled_at_in_database : scheduled_at
+    current_status = use_persisted ? status_in_database : status
+    current_scheduled_at = use_persisted ? scheduled_at_in_database : scheduled_at
     return :scheduled if %w[scheduled expired].include?(current_status.to_s) || current_scheduled_at.present?
 
-    :unknown
+    :immediate
+  end
+
+  def delivery_flow(persisted_only: false)
+    use_persisted = persisted_only && persisted?
+    current_status = (use_persisted ? status_in_database : status).to_s
+    current_requires_review = use_persisted ? requires_review_in_database : requires_review?
+    path = resolved_publishing_path(persisted_only: use_persisted)
+
+    return :immediate if current_status == "draft"
+    return :review_scheduled if current_status == "expired"
+    return :immediate if path == :immediate
+    return :review_scheduled if current_requires_review
+
+    :scheduled
   end
 
   def mark_published!(at: Time.current, external_post_id: nil, external_post_url: nil)
-    attributes = {
+    update!(
       status: :published,
       posted_at: at,
       scheduled_at: nil,
@@ -131,15 +161,11 @@ class Post < ApplicationRecord
       external_post_url: external_post_url,
       error_code: nil,
       error_message: nil
-    }
-    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
-    update!(attributes)
+    )
   end
 
   def mark_failed!(code:, message:)
-    attributes = { status: :failed, error_code: code, error_message: message, scheduled_at: nil }
-    attributes[:publishing_path] = :scheduled if publishing_path.nil? && scheduled_at.present?
-    update!(attributes)
+    update!(status: :failed, error_code: code, error_message: message, scheduled_at: nil)
   end
 
   def safe_external_post_url
@@ -186,6 +212,38 @@ class Post < ApplicationRecord
     self.publishing_path = nil
     self.error_code = nil
     self.error_message = nil
+  end
+
+  def normalize_publishing_path
+    if draft?
+      self.publishing_path = nil
+    elsif scheduled? || expired?
+      self.publishing_path = :scheduled
+    elsif publishing_path.blank?
+      self.publishing_path = (scheduled_at.present? || requires_review?) ? :scheduled : :immediate
+    end
+  end
+
+  def clear_error_details_unless_failed
+    return if failed?
+
+    self.error_code = nil
+    self.error_message = nil
+  end
+
+  def review_counts(query: false)
+    if query || !post_reviews.loaded?
+      counts = post_reviews.group(:decision).count.transform_keys { |key| PostReview.decisions.key(key) || key.to_s }
+      { ok_count: counts.fetch("ok", 0), ng_count: counts.fetch("ng", 0) }
+    else
+      ok_count = 0
+      ng_count = 0
+      post_reviews.each do |review|
+        ok_count += 1 if review.ok?
+        ng_count += 1 if review.ng?
+      end
+      { ok_count: ok_count, ng_count: ng_count }
+    end
   end
 
   def record_initial_version

@@ -381,10 +381,23 @@ en:
       expired: "Expired"
     status_tracker:
       aria_label: "Post status progress"
+      flows:
+        immediate: "Manual publish"
+        scheduled: "Scheduled auto-publish"
+        review_scheduled:
+          no_ng: "Review-gated schedule (auto-publishes without NG)"
+          no_ng_compact: "Review-gated (no NG)"
+          require_ok: "Review-gated schedule (requires 1+ OK)"
+          require_ok_compact: "Review-gated (1+ OK)"
+      steps:
+        review_scheduled: "Review & Scheduled"
+      review_states:
+        ready_no_ng: "No NG · Ready"
+        ready_require_ok: "OK · Ready"
+        blocked_ng: "Has NG · Will expire"
+        awaiting_ok: "Awaiting OK"
       states:
         completed: "Completed"
-        skipped: "Skipped"
-        unknown: "Not recorded"
         current: "Current"
         warning: "Stopped (action needed)"
         error: "Failed (action needed)"
@@ -392,12 +405,18 @@ en:
       tooltips:
         draft: "Draft and edit the post content"
         scheduled: "Waiting to auto-publish at the scheduled time"
-        scheduled_skipped: "Scheduling was skipped for immediate publishing"
-        scheduled_unknown: "Whether this post used scheduling was not recorded"
+        review_scheduled:
+          completed: "Passed review conditions and moved to publishing at the scheduled time"
+          upcoming: "Accepts reviews until the scheduled time and auto-publishes if conditions are met"
+          ready_no_ng: "No NG reviews—will auto-publish at the scheduled time (even with 0 reviews)"
+          ready_require_ok: "Approved with an OK review—will auto-publish at the scheduled time"
+          blocked_ng: "An NG review is present—auto-publishing will expire at the scheduled time unless resolved"
+          awaiting_ok: "At least one OK review is required before this post can auto-publish"
         posting: "Sending the post to X"
         published: "Published on X"
         failed: "Publishing to X failed. Check the content or connection"
         expired: "Auto-publishing was skipped due to an NG review"
+        expired_require_ok: "Auto-publishing was skipped because review requirements (1+ OK and no NG) were not met"
     post:
       scheduled_at: "Scheduled: %{time}"
       posted_at: "Published: %{time}"

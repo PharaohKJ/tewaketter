@@ -48,6 +48,7 @@ class Project < ApplicationRecord
   def archived? = archived_at.present?
   def admin?(user) = memberships.admin.exists?(user:)
   def member?(user) = memberships.exists?(user:)
+  def review_policy = PostReviewPolicy::DEFAULT_POLICY
 
   def displayable_image?
     image.attached? && image.blob&.persisted? && image.variable? && errors[:image].blank?
