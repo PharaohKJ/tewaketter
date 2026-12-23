@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_080000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -180,6 +180,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
     t.string "url"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "schedule_tentative", default: false, null: false
     t.index ["project_id", "starts_at"], name: "index_project_events_on_project_id_and_starts_at"
     t.index ["project_id"], name: "index_project_events_on_project_id"
   end

@@ -60,4 +60,12 @@ class ProjectEventTest < ActiveSupport::TestCase
 
     assert_equal [ earlier.id, later.id, tbd.id ], @project.events.ordered.pluck(:id)
   end
+
+  test "defaults schedule_tentative to false and allows marking an event schedule as tentative" do
+    event = @project.events.create!(name: "仮決めイベント")
+    assert_equal false, event.schedule_tentative?
+
+    event.update!(schedule_tentative: true)
+    assert_equal true, event.reload.schedule_tentative?
+  end
 end

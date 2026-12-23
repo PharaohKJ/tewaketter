@@ -73,7 +73,101 @@ class ProjectEventsSystemTest < ActionDispatch::SystemTestCase
     end
   end
 
+  test "auto-updates end datetime from start datetime, warns on reversed range, clears easily, and marks tentative schedule" do
+    visit new_project_event_path(@project, locale: :ja)
+
+    # Initially empty: clear buttons are disabled and warning is hidden
+    assert find("[data-event-schedule-target='clearStartsAtButton']").disabled?
+    assert find("[data-event-schedule-target='clearEndsAtButton']").disabled?
+    assert find("[data-event-schedule-target='clearAllButton']").disabled?
+    assert_no_selector "[data-event-schedule-target='warning']", visible: true
+    assert_no_selector "[data-event-schedule-target='tentativeBadge']", visible: true
+
+    # 1. Start input with empty end -> automatically sets end to start + 8 hours (including crossing midnight)
+    set_datetime_input("project_event_starts_at", "2027-01-09T19:00")
+    assert_equal "2027-01-10T03:00", find("#project_event_ends_at").value
+    assert_selector "[data-event-schedule-target='autoNotice']", text: /\+8 時間/
+    assert_not find("[data-event-schedule-target='clearStartsAtButton']").disabled?
+    assert_not find("[data-event-schedule-target='clearEndsAtButton']").disabled?
+
+    # 2. Manual end input -> does not modify start time
+    set_datetime_input("project_event_ends_at", "2027-01-09T21:00")
+    assert_equal "2027-01-09T19:00", find("#project_event_starts_at").value
+    assert_equal "2027-01-09T21:00", find("#project_event_ends_at").value
+    assert_no_selector "[data-event-schedule-target='warning']", visible: true
+
+    # 3. Updating start time when end time is already set -> preserves previous offset (+2 hours)
+    set_datetime_input("project_event_starts_at", "2027-01-10T10:30")
+    assert_equal "2027-01-10T12:30", find("#project_event_ends_at").value
+    assert_selector "[data-event-schedule-target='autoNotice']", text: /元の間隔/
+
+    # 4. Manual end earlier than start -> shows dynamic warning without modifying start
+    set_datetime_input("project_event_ends_at", "2027-01-10T09:00")
+    assert_equal "2027-01-10T10:30", find("#project_event_starts_at").value
+    assert_selector "[data-event-schedule-target='warning'][role='alert']", text: /終了日時が開始日時より前/
+    assert_equal "true", find("#project_event_ends_at")["aria-invalid"]
+
+    # Fixing end time clears the warning
+    set_datetime_input("project_event_ends_at", "2027-01-10T13:00")
+    assert_no_selector "[data-event-schedule-target='warning']", visible: true
+    assert_nil find("#project_event_ends_at")["aria-invalid"]
+
+    # 5. Easy clearing via clear buttons (single field and all)
+    find("[data-event-schedule-target='clearEndsAtButton']").click
+    assert_equal "", find("#project_event_ends_at").value
+    assert_equal "2027-01-10T10:30", find("#project_event_starts_at").value
+    assert find("[data-event-schedule-target='clearEndsAtButton']").disabled?
+
+    find("[data-event-schedule-target='clearAllButton']").click
+    assert_equal "", find("#project_event_starts_at").value
+    assert_equal "", find("#project_event_ends_at").value
+    assert find("[data-event-schedule-target='clearAllButton']").disabled?
+
+    # Re-enter start time -> +8 hours applies again when end is unset
+    set_datetime_input("project_event_starts_at", "2027-01-09T10:00")
+    assert_equal "2027-01-09T18:00", find("#project_event_ends_at").value
+
+    # 6. Mark as tentative and verify live badge + persistence across views & assistant
+    check "仮決めの日時（予定・変更の可能性あり）として登録する"
+    assert_selector "[data-event-schedule-target='tentativeBadge']", text: "仮決め"
+
+    fill_in "イベント名", with: "BuriKaigi 仮日程会"
+    click_button "イベントを追加"
+
+    assert_text "イベントを追加しました。"
+    within(find("[data-project-event-card]", text: "BuriKaigi 仮日程会")) do
+      assert_text "27/01/09(土) 10:00"
+      assert_text "27/01/09(土) 18:00"
+      assert_selector "[data-event-tentative-badge]", text: "仮決め"
+    end
+
+    # Also clearly shown in Writing Assistant selector and selected event details
+    find("[data-draft-composer] summary").click
+    within("[data-draft-composer] [data-assistant-project-context]") do
+      select "BuriKaigi 仮日程会（27/01/09(土) 10:00・仮決め）", from: "参照するイベント（任意）"
+      assert_selector "[data-message-assistant-target='eventDetails'] [data-event-tentative-badge]", text: "仮決め"
+    end
+
+    # Edit screen loads initial start time so changing start preserves saved 8h offset
+    within(find("[data-project-event-card]", text: "BuriKaigi 仮日程会")) do
+      click_link "編集"
+    end
+    assert_equal "2027-01-09T10:00", find("#project_event_starts_at").value
+    assert_equal "2027-01-09T18:00", find("#project_event_ends_at").value
+    set_datetime_input("project_event_starts_at", "2027-01-12T11:00")
+    assert_equal "2027-01-12T19:00", find("#project_event_ends_at").value
+  end
+
   private
+
+  def set_datetime_input(element_id, value)
+    page.execute_script(<<~JS, element_id, value)
+      const input = document.getElementById(arguments[0])
+      input.value = arguments[1]
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+      input.dispatchEvent(new Event("change", { bubbles: true }))
+    JS
+  end
 
   def after_teardown
     page.driver.quit

@@ -53,8 +53,12 @@
         <option value=""><%= t("draft_assistant.fields.target_event_none") %></option>
         <% project_events.each do |event| %>
           <option value="<%= event.id %>">
-            <% if event.starts_at.present? %>
+            <% if event.starts_at.present? && event.schedule_tentative? %>
+              <%= t("draft_assistant.fields.target_event_option_with_date_tentative", name: event.name, starts_at: format_datetime_tag(event.starts_at, plain: true)) %>
+            <% elsif event.starts_at.present? %>
               <%= t("draft_assistant.fields.target_event_option_with_date", name: event.name, starts_at: format_datetime_tag(event.starts_at, plain: true)) %>
+            <% elsif event.schedule_tentative? %>
+              <%= t("draft_assistant.fields.target_event_option_tentative", name: event.name) %>
             <% else %>
               <%= event.name %>
             <% end %>
@@ -102,7 +106,14 @@
            data-event-id="<%= event.id %>"
            hidden
            class="rounded border border-indigo-100 bg-indigo-50/40 p-2.5 space-y-1.5">
-        <p class="font-semibold text-indigo-950"><%= t("draft_assistant.project_context.selected_event_heading") %></p>
+        <div class="flex flex-wrap items-center gap-2">
+          <p class="font-semibold text-indigo-950"><%= t("draft_assistant.project_context.selected_event_heading") %></p>
+          <% if event.schedule_tentative? %>
+            <span data-event-tentative-badge class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
+              <%= t("project_events.labels.tentative_badge") %>
+            </span>
+          <% end %>
+        </div>
         <dl class="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
           <div class="sm:col-span-2">
             <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_name") %></dt>

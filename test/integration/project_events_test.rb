@@ -88,6 +88,46 @@ class ProjectEventsTest < ActionDispatch::IntegrationTest
     assert_select "[data-audience-use-cases]", text: /not the internal project members/
     assert_select "[data-audience-use-cases] li", text: /Draft generation:/
     assert_select "[data-audience-use-cases] li", text: /Proofreading:/
+    assert_select "button", text: "Clear Schedule"
+    assert_select "label", text: /tentative/i
+  end
+
+  test "saves and renders tentative schedule badge in Japanese and English" do
+    post session_path, params: { username: "member" }
+
+    post project_events_path(@project), params: {
+      project_event: {
+        name: "仮日程ミートアップ",
+        starts_at: "2027-09-10T19:00",
+        ends_at: "2027-09-10T21:00",
+        schedule_tentative: "1"
+      }
+    }
+    assert_redirected_to project_path(@project)
+    event = @project.events.find_by!(name: "仮日程ミートアップ")
+    assert event.schedule_tentative?
+
+    get project_path(@project, locale: :ja)
+    assert_response :success
+    assert_select "[data-project-event-card] [data-event-tentative-badge]", text: "仮決め"
+
+    get project_events_path(@project, locale: :en)
+    assert_response :success
+    assert_select "[data-project-event-card] [data-event-tentative-badge]", text: "Tentative"
+
+    # Undated tentative event still renders schedule row with tentative badge
+    patch project_event_path(@project, event, locale: :ja), params: {
+      project_event: { starts_at: "", ends_at: "", schedule_tentative: "1" }
+    }
+    assert_redirected_to project_path(@project)
+    assert_nil event.reload.starts_at
+    assert_nil event.ends_at
+    assert event.schedule_tentative?
+
+    get project_path(@project, locale: :ja)
+    assert_response :success
+    assert_select "[data-project-event-card]", text: /未設定/
+    assert_select "[data-project-event-card] [data-event-tentative-badge]", text: "仮決め"
   end
 
   test "non-members cannot access project events and cross-project event ids return 404" do

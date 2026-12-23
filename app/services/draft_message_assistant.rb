@@ -243,6 +243,7 @@ class DraftMessageAssistant
     if event
       event_description = event.description.to_s.strip.presence
       summary_parts << event_description if event_description
+      summary_parts << I18n.t("draft_assistant.fields.schedule_tentative_context") if event.schedule_tentative?
 
       project_context_lines = [ "#{I18n.t("activerecord.models.project")}: #{@project.name.to_s.strip}" ]
       project_description = @project.assistant_summary.to_s.strip.presence

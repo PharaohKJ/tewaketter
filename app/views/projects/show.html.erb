@@ -163,16 +163,23 @@
               <p class="whitespace-pre-line text-gray-700"><%= event.description %></p>
             <% end %>
             <dl class="flex flex-wrap items-center gap-x-3 gap-y-1 text-gray-600">
-              <% if event.starts_at.present? || event.ends_at.present? %>
-                <div class="flex items-center gap-1">
+              <% if event.starts_at.present? || event.ends_at.present? || event.schedule_tentative? %>
+                <div class="flex flex-wrap items-center gap-1">
                   <dt class="font-medium text-gray-500"><%= t("project_events.labels.schedule") %>:</dt>
-                  <dd>
+                  <dd class="inline-flex flex-wrap items-center gap-1.5">
                     <% if event.starts_at.present? && event.ends_at.present? %>
-                      <%= format_datetime_tag(event.starts_at) %> 〜 <%= format_datetime_tag(event.ends_at) %>
+                      <span><%= format_datetime_tag(event.starts_at) %> 〜 <%= format_datetime_tag(event.ends_at) %></span>
                     <% elsif event.starts_at.present? %>
-                      <%= format_datetime_tag(event.starts_at) %> 〜
+                      <span><%= format_datetime_tag(event.starts_at) %> 〜</span>
+                    <% elsif event.ends_at.present? %>
+                      <span>〜 <%= format_datetime_tag(event.ends_at) %></span>
                     <% else %>
-                      〜 <%= format_datetime_tag(event.ends_at) %>
+                      <span class="text-gray-500"><%= t("project_events.labels.schedule_unset") %></span>
+                    <% end %>
+                    <% if event.schedule_tentative? %>
+                      <span data-event-tentative-badge class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800">
+                        <%= t("project_events.labels.tentative_badge") %>
+                      </span>
                     <% end %>
                   </dd>
                 </div>

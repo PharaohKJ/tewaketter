@@ -58,6 +58,7 @@ class ProjectEventsController < ApplicationController
       :description,
       :starts_at,
       :ends_at,
+      :schedule_tentative,
       :venue,
       :organizer,
       :audience,

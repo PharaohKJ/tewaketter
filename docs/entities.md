@@ -110,6 +110,7 @@ erDiagram
         text description "イベントの説明（最大2000文字）"
         datetime starts_at "開始日時"
         datetime ends_at "終了日時"
+        boolean schedule_tentative "日時は仮決めか"
         string venue "場所"
         string organizer "主催者"
         string audience "対象者（想定読者・参加対象者）"
@@ -338,6 +339,7 @@ end
 | `description` | text | | イベントの説明（2,000文字以内、任意） |
 | `starts_at` | datetime | | 開始日時（任意） |
 | `ends_at` | datetime | | 終了日時（任意。開始日時以降） |
+| `schedule_tentative` | boolean | NOT NULL, default false | 日時が仮決め（予定・変更の可能性あり）かどうか |
 | `venue` | string | | 場所（500文字以内、任意） |
 | `organizer` | string | | 主催者（200文字以内、任意） |
 | `audience` | string | | 対象者（想定読者・参加対象者。500文字以内、任意。運営メンバーではなく X 告知を読む層・イベント参加対象層を指定し、文章アシスタントの表現調整や整合性チェックに利用） |

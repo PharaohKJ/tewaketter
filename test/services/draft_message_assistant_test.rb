@@ -89,6 +89,14 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "https://example.com/sakura", base_request[:event_info][:url]
   end
 
+  test "includes tentative schedule note in event_info when selected event schedule is tentative" do
+    @event.update!(schedule_tentative: true)
+
+    @assistant.generate(generation_mode: "generate", event_id: @event.id, candidate_count: "1")
+    request = MessageApi::MockClient.instance.requests.last
+    assert_includes request[:event_info][:summary], "仮決め"
+  end
+
   test "generate_from_bullets parses multiline bullets, attaches original text, and includes selected event details when requested" do
     result = @assistant.generate(
       generation_mode: "from_bullets",
