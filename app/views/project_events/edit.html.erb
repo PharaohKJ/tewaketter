@@ -1,0 +1,6 @@
+<% content_for :title, t("project_events.edit.title", name: @event.name, project_name: @project.name) %>
+<div class="mx-auto w-full max-w-2xl rounded border bg-white p-6">
+  <%= link_to "← #{@project.name}", project_path(@project), class: "text-sm text-blue-700 hover:underline" %>
+  <h1 class="mt-2 text-2xl font-bold text-gray-900"><%= t("project_events.edit.heading") %></h1>
+  <%= render "form", project: @project, event: @event %>
+</div>

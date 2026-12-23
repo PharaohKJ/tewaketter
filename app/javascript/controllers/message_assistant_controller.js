@@ -5,6 +5,8 @@ export default class extends Controller {
     "body",
     "tabButton",
     "panel",
+    "eventSelect",
+    "eventDetails",
     "bulletPoints",
     "bulletUseProjectInfo",
     "proofreadLevel",
@@ -37,6 +39,22 @@ export default class extends Controller {
   connect() {
     this.busy = false
     this.activateTab(this.defaultTabValue || "generate")
+    this.syncSelectedEventDetails()
+  }
+
+  selectEvent() {
+    this.syncSelectedEventDetails()
+  }
+
+  syncSelectedEventDetails() {
+    const selectedId = this.selectedEventId()
+    this.eventDetailsTargets.forEach((panel) => {
+      panel.hidden = !selectedId || panel.dataset.eventId !== selectedId
+    })
+  }
+
+  selectedEventId() {
+    return this.hasEventSelectTarget ? this.eventSelectTarget.value : ""
   }
 
   preventFormSubmit(event) {
@@ -78,6 +96,7 @@ export default class extends Controller {
     const payload = {
       assistant: {
         generation_mode: "generate",
+        event_id: this.selectedEventId(),
         ...this.commonStylePayload(true)
       }
     }
@@ -98,6 +117,7 @@ export default class extends Controller {
     const payload = {
       assistant: {
         generation_mode: "from_bullets",
+        event_id: this.selectedEventId(),
         bullet_points: this.bulletPointsTarget.value,
         use_project_event_info: this.hasBulletUseProjectInfoTarget && this.bulletUseProjectInfoTarget.checked ? "1" : "0",
         ...this.commonStylePayload(true)
@@ -121,6 +141,7 @@ export default class extends Controller {
       assistant: {
         draft_message: this.bodyTarget.value,
         proofread_level: this.hasProofreadLevelTarget ? this.proofreadLevelTarget.value : "standard",
+        event_id: this.selectedEventId(),
         use_project_event_info: this.hasProofreadUseProjectInfoTarget && this.proofreadUseProjectInfoTarget.checked ? "1" : "0",
         ...this.commonStylePayload(false)
       }

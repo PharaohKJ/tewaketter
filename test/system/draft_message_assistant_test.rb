@@ -13,12 +13,22 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
         { label: "アクセス案内", url: "https://example.com/access" }
       ],
       hashtags: "#桜ラテ #春限定",
+      creator: @user
+    )
+    @event = @project.events.create!(
+      name: "オープニング試飲会",
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
       venue: "本店",
       organizer: "運営チーム",
-      audience: "カフェ好きの方",
-      creator: @user
+      audience: "カフェ好きの方"
+    )
+    @second_event = @project.events.create!(
+      name: "夜桜テイクアウトフェア",
+      starts_at: Time.zone.parse("2027-04-05T18:00"),
+      venue: "渋谷ポップアップストア",
+      organizer: "イベント企画部",
+      audience: "仕事帰りの方"
     )
 
     visit login_path(locale: :ja)
@@ -50,12 +60,15 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
         assert_text "アクセス案内:"
         assert_text "https://example.com/access"
         assert_text "#桜ラテ #春限定"
+        assert_link "イベントを管理", href: project_events_path(@project)
+        assert_link "プロジェクト設定を編集", href: edit_project_path(@project)
+
+        select "オープニング試飲会（27/03/20(土) 10:00）", from: "参照するイベント（任意）"
         assert_text "27/03/20(土) 10:00"
         assert_text "27/04/10(土) 20:00"
         assert_text "本店"
         assert_text "運営チーム"
         assert_text "カフェ好きの方"
-        assert_link "プロジェクト設定を編集", href: edit_project_path(@project)
       end
 
       # Pressing Enter inside assistant text inputs must not submit the outer draft form
@@ -68,10 +81,10 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
 
       assert_text "生成結果（2案）"
       assert_selector "[data-assistant-candidate-card]", count: 2
-      assert_text "【春の桜ラテフェア】ご案内（案1）"
+      assert_text "【オープニング試飲会】ご案内（案1）"
 
       request = MessageApi::MockClient.instance.requests.last
-      assert_equal "春の桜ラテフェア", request.dig(:event_info, :event_name)
+      assert_equal "オープニング試飲会", request.dig(:event_info, :event_name)
       assert_equal "2027-03-20T10:00:00+09:00", request.dig(:event_info, :starts_at)
       assert_equal "2027-04-10T20:00:00+09:00", request.dig(:event_info, :ends_at)
       assert_equal "本店", request.dig(:event_info, :venue)
@@ -165,15 +178,7 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     assert_equal "編集画面でも 校正できます", post_record.reload.body
   end
 
-  test "updates in project settings are referenced by assistant and non-admins do not see edit link" do
-    visit edit_project_path(@project, locale: :ja)
-    assert_selector "[data-audience-use-cases]", text: /プロジェクトの運営メンバーではなく/
-    fill_in "場所", with: "渋谷ポップアップストア"
-    fill_in "主催者", with: "イベント企画部"
-    fill_in "対象者（想定読者・参加対象者）", with: "コーヒー好き全般"
-    click_button "変更を保存"
-    assert_text "プロジェクト情報を更新しました。"
-
+  test "participants can switch between multiple events and manage events without seeing project edit link" do
     participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")
     @project.memberships.create!(user: participant, role: :participant)
 
@@ -184,15 +189,23 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     find("input[type=submit]").click
     assert_text "@member としてログインしました（モック）。"
 
+    visit edit_project_event_path(@project, @second_event, locale: :ja)
+    assert_selector "[data-audience-use-cases]", text: /プロジェクトの運営メンバーではなく/
+    fill_in "対象者（想定読者・参加対象者・任意）", with: "コーヒー好き全般"
+    click_button "変更を保存"
+    assert_text "イベントを更新しました。"
+
     visit project_path(@project, locale: :ja)
     find("[data-draft-composer] summary").click
 
     within("[data-draft-composer] [data-message-assistant-panel]") do
       within("[data-assistant-project-context]") do
+        assert_link "イベントを管理", href: project_events_path(@project)
+        assert_no_link "プロジェクト設定を編集"
+        select "夜桜テイクアウトフェア（27/04/05(月) 18:00）", from: "参照するイベント（任意）"
         assert_text "渋谷ポップアップストア"
         assert_text "イベント企画部"
         assert_text "コーヒー好き全般"
-        assert_no_link "プロジェクト設定を編集"
       end
 
       click_button "X用の文章を生成"
@@ -200,6 +213,7 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     end
 
     request = MessageApi::MockClient.instance.requests.last
+    assert_equal "夜桜テイクアウトフェア", request.dig(:event_info, :event_name)
     assert_equal "渋谷ポップアップストア", request.dig(:event_info, :venue)
     assert_equal "イベント企画部", request.dig(:event_info, :organizer)
     assert_equal "コーヒー好き全般", request.dig(:event_info, :audience)
@@ -213,8 +227,9 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
       assert_text "X Post Writing Assistant (Generate & Proofread)"
       assert_no_selector "#new_assistant_event_name"
       within("[data-assistant-project-context]") do
-        assert_text "Project Settings Referenced for Generation & Proofread Checks"
+        assert_text "Settings Referenced for Generation & Proofread Checks"
         assert_text "春の桜ラテフェア"
+        select "オープニング試飲会 (27/03/20(土) 10:00)", from: "Referenced Event (Optional)"
         assert_text "本店"
       end
       click_button "Generate X Post"

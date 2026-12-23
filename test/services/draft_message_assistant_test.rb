@@ -11,19 +11,32 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
         { label: "クーポン案内", url: "https://example.com/coupon" }
       ],
       hashtags: "#桜ラテ #限定",
+      creator: @user
+    )
+    @event = @project.events.create!(
+      name: "オープニング試飲会",
+      description: "先着50名に桜ラテを無料配布します",
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
       venue: "本店",
       organizer: "桜フェア運営チーム",
       audience: "カフェ好き・一般の方",
-      creator: @user
+      url: "https://example.com/sakura/tasting"
+    )
+    @second_event = @project.events.create!(
+      name: "夜の桜ライブ",
+      starts_at: Time.zone.parse("2027-04-01T18:00"),
+      venue: "屋上テラス",
+      organizer: "ライブ企画部",
+      audience: "音楽好きの方"
     )
     @assistant = DraftMessageAssistant.new(project: @project, user: @user, correlation_id: "corr-test")
   end
 
-  test "generate calls MessageApi with project event settings, JST ISO8601 datetimes, and style instruction" do
+  test "generate calls MessageApi with selected event settings, JST ISO8601 datetimes, and project context" do
     result = @assistant.generate(
       generation_mode: "generate",
+      event_id: @event.id.to_s,
       event_name: "無視される別イベント名",
       venue: "無視される別場所",
       candidate_count: "2",
@@ -36,13 +49,15 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "tewaketter-project-#{@project.id}", request[:owner_id]
     assert_equal "generate", request[:generation_mode]
     assert_equal "x", request[:platform]
-    assert_equal "project-#{@project.id}", request[:event_info][:event_ref]
-    assert_equal "春の桜フェア", request[:event_info][:event_name]
+    assert_equal "project-#{@project.id}-event-#{@event.id}", request[:event_info][:event_ref]
+    assert_equal "オープニング試飲会", request[:event_info][:event_name]
+    assert_includes request[:event_info][:summary], "先着50名に桜ラテを無料配布します"
+    assert_includes request[:event_info][:summary], "春の桜フェア"
     assert_includes request[:event_info][:summary], "桜ラテを期間限定で販売します\nテイクアウト限定クーポンも配布します"
     assert_includes request[:event_info][:summary], "メインページ: https://example.com/sakura"
     assert_includes request[:event_info][:summary], "クーポン案内: https://example.com/coupon"
     assert_includes request[:event_info][:summary], "#桜ラテ #限定"
-    assert_equal "https://example.com/sakura", request[:event_info][:url]
+    assert_equal "https://example.com/sakura/tasting", request[:event_info][:url]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]
     assert_equal "本店", request[:event_info][:venue]
@@ -56,11 +71,28 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
 
     assert_equal 2, result[:candidates].size
     assert_equal "x", result[:platform]
+
+    # Switching to another event without its own URL falls back to project's primary related URL
+    @assistant.generate(generation_mode: "generate", event_id: @second_event.id, candidate_count: "1")
+    second_request = MessageApi::MockClient.instance.requests.last
+    assert_equal "project-#{@project.id}-event-#{@second_event.id}", second_request[:event_info][:event_ref]
+    assert_equal "夜の桜ライブ", second_request[:event_info][:event_name]
+    assert_equal "屋上テラス", second_request[:event_info][:venue]
+    assert_equal "https://example.com/sakura", second_request[:event_info][:url]
+
+    # Without an event_id, uses project base settings only
+    @assistant.generate(generation_mode: "generate", candidate_count: "1")
+    base_request = MessageApi::MockClient.instance.requests.last
+    assert_equal "project-#{@project.id}", base_request[:event_info][:event_ref]
+    assert_equal "春の桜フェア", base_request[:event_info][:event_name]
+    assert_nil base_request[:event_info][:venue]
+    assert_equal "https://example.com/sakura", base_request[:event_info][:url]
   end
 
-  test "generate_from_bullets parses multiline bullets, attaches original text, and includes project event details when requested" do
+  test "generate_from_bullets parses multiline bullets, attaches original text, and includes selected event details when requested" do
     result = @assistant.generate(
       generation_mode: "from_bullets",
+      event_id: @event.id,
       bullet_points: "- 3月20日開始\n・桜シロップ使用\n\n  テイクアウト100円引き  ",
       use_project_event_info: "1",
       candidate_count: "1"
@@ -69,7 +101,7 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     request = MessageApi::MockClient.instance.requests.last
     assert_equal "from_bullets", request[:generation_mode]
     assert_equal [ "3月20日開始", "桜シロップ使用", "テイクアウト100円引き" ], request[:bullet_points]
-    assert_equal "春の桜フェア", request[:event_info][:event_name]
+    assert_equal "オープニング試飲会", request[:event_info][:event_name]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]
     assert_equal "本店", request[:event_info][:venue]
@@ -82,10 +114,11 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "reflected", reflections.first[:status]
   end
 
-  test "proofread passes draft_message, proofread_level, and full project event_info when requested" do
+  test "proofread passes draft_message, proofread_level, and selected event_info when requested" do
     result = @assistant.proofread(
       draft_message: "春のフェアを   開催します",
       proofread_level: "standard",
+      event_id: @event.id,
       use_project_event_info: "1",
       style_preset_id: "polite"
     )
@@ -94,9 +127,9 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "proofread", request[:generation_mode]
     assert_equal "x", request[:platform]
     assert_equal "standard", request[:proofread_level]
-    assert_equal "春の桜フェア", request[:event_info][:event_name]
+    assert_equal "オープニング試飲会", request[:event_info][:event_name]
     assert_includes request[:event_info][:summary], "#桜ラテ #限定"
-    assert_equal "https://example.com/sakura", request[:event_info][:url]
+    assert_equal "https://example.com/sakura/tasting", request[:event_info][:url]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]
     assert_equal "本店", request[:event_info][:venue]
@@ -121,22 +154,28 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal 2, regenerated[:candidates].size
   end
 
-  test "validates project consistency, bullets, draft message, and style options" do
+  test "validates project consistency, event ownership, bullets, draft message, and style options" do
     @project.related_urls.each { |entry| entry.update_column(:url, "http:/missing-host") }
     @project.related_urls.reload
     @assistant.generate(generation_mode: "generate", candidate_count: 1)
     assert_nil MessageApi::MockClient.instance.requests.last[:event_info][:url]
     assert_not_includes MessageApi::MockClient.instance.requests.last[:event_info][:summary], "missing-host"
 
-    @project.update_columns(
+    other_project = Project.create!(name: "Other", creator: @user)
+    other_event = other_project.events.create!(name: "Other Event")
+    assert_raises(DraftMessageAssistant::ValidationError) do
+      @assistant.generate(generation_mode: "generate", event_id: other_event.id)
+    end
+
+    @event.update_columns(
       starts_at: Time.zone.parse("2027-04-10T10:00"),
       ends_at: Time.zone.parse("2027-03-20T10:00")
     )
     assert_raises(DraftMessageAssistant::ValidationError) do
-      @assistant.generate(generation_mode: "generate")
+      @assistant.generate(generation_mode: "generate", event_id: @event.id)
     end
 
-    @project.update_columns(
+    @event.update_columns(
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00")
     )

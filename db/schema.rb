@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_140000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -168,6 +168,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
     t.index ["status", "scheduled_at"], name: "index_posts_on_status_and_scheduled_at"
   end
 
+  create_table "project_events", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.string "name", null: false
+    t.text "description"
+    t.datetime "starts_at"
+    t.datetime "ends_at"
+    t.string "venue"
+    t.string "organizer"
+    t.string "audience"
+    t.string "url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "starts_at"], name: "index_project_events_on_project_id_and_starts_at"
+    t.index ["project_id"], name: "index_project_events_on_project_id"
+  end
+
   create_table "project_related_urls", force: :cascade do |t|
     t.integer "project_id", null: false
     t.string "label", null: false
@@ -188,11 +204,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "hashtags"
-    t.datetime "starts_at"
-    t.datetime "ends_at"
-    t.string "venue"
-    t.string "organizer"
-    t.string "audience"
     t.index ["creator_id"], name: "index_projects_on_creator_id"
     t.index ["social_account_id"], name: "index_projects_on_social_account_id"
   end
@@ -279,6 +290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_130000) do
   add_foreign_key "posts", "users", column: "assignee_id"
   add_foreign_key "posts", "users", column: "author_id"
   add_foreign_key "posts", "users", column: "publisher_id"
+  add_foreign_key "project_events", "projects"
   add_foreign_key "project_related_urls", "projects"
   add_foreign_key "projects", "social_accounts"
   add_foreign_key "projects", "users", column: "creator_id"

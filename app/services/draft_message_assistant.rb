@@ -116,7 +116,7 @@ class DraftMessageAssistant
     end
 
     event_info = if ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
-      project_event_info
+      project_event_info(event: resolve_event(params[:event_id]))
     end
 
     result = @client.proofread(
@@ -166,12 +166,23 @@ class DraftMessageAssistant
     "tewaketter-project-#{@project.id}"
   end
 
-  def event_ref
-    "project-#{@project.id}"
+  def event_ref(event: nil)
+    event ? "project-#{@project.id}-event-#{event.id}" : "project-#{@project.id}"
+  end
+
+  def resolve_event(raw_event_id)
+    id = raw_event_id.to_s.strip.presence
+    return nil unless id
+
+    event = @project.events.find_by(id: id)
+    raise ValidationError, I18n.t("draft_assistant.errors.invalid_event") unless event
+
+    event
   end
 
   def generate_from_event(params)
-    event_info = project_event_info
+    event = resolve_event(params[:event_id])
+    event_info = project_event_info(event: event)
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
 
     result = @client.generate(
@@ -191,10 +202,16 @@ class DraftMessageAssistant
   def generate_from_bullets(params)
     bullets = extract_bullet_points(params[:bullet_points])
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
-    event_info = ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info]) ? project_event_info : {
-      event_ref: event_ref,
-      event_name: @project.name.to_s.truncate(MAX_EVENT_NAME_LENGTH, omission: "")
-    }
+    use_project_info = ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
+    event = resolve_event(params[:event_id]) if use_project_info || params[:event_id].present?
+    event_info = if use_project_info
+      project_event_info(event: event)
+    else
+      {
+        event_ref: event_ref(event: event),
+        event_name: (event&.name || @project.name).to_s.truncate(MAX_EVENT_NAME_LENGTH, omission: "")
+      }
+    end
 
     result = @client.generate_from_bullets(
       owner_id: owner_id,
@@ -211,16 +228,31 @@ class DraftMessageAssistant
     serialize_result(result, bullet_points: bullets)
   end
 
-  def project_event_info
-    event_name = @project.name.to_s.strip
+  def project_event_info(event: nil)
+    event_name = (event&.name || @project.name).to_s.strip
     raise ValidationError, I18n.t("draft_assistant.errors.event_name_required") if event_name.blank?
 
-    if @project.starts_at.present? && @project.ends_at.present? && @project.ends_at < @project.starts_at
+    if event&.starts_at.present? && event.ends_at.present? && event.ends_at < event.starts_at
       raise ValidationError, I18n.t("draft_assistant.errors.ends_at_before_starts_at")
     end
 
     valid_urls = project_valid_related_urls
-    summary_parts = [ @project.assistant_summary.to_s.strip.presence ].compact
+    event_url = event ? valid_project_url(event.url) : nil
+    summary_parts = []
+
+    if event
+      event_description = event.description.to_s.strip.presence
+      summary_parts << event_description if event_description
+
+      project_context_lines = [ "#{I18n.t("activerecord.models.project")}: #{@project.name.to_s.strip}" ]
+      project_description = @project.assistant_summary.to_s.strip.presence
+      project_context_lines << project_description if project_description
+      summary_parts << project_context_lines.join("\n")
+    else
+      project_description = @project.assistant_summary.to_s.strip.presence
+      summary_parts << project_description if project_description
+    end
+
     if valid_urls.any?
       url_lines = valid_urls.map { |label, url| label.present? ? "#{label}: #{url}" : url }
       summary_parts << "#{I18n.t("draft_assistant.fields.url")}:\n#{url_lines.join("\n")}"
@@ -230,18 +262,18 @@ class DraftMessageAssistant
     end
 
     summary = summary_parts.join("\n\n").presence
-    venue = @project.venue.to_s.strip.presence
-    organizer = @project.organizer.to_s.strip.presence
-    audience = @project.audience.to_s.strip.presence
+    venue = event&.venue.to_s.strip.presence
+    organizer = event&.organizer.to_s.strip.presence
+    audience = event&.audience.to_s.strip.presence
 
     {
-      event_ref: event_ref,
+      event_ref: event_ref(event: event),
       event_name: event_name.truncate(MAX_EVENT_NAME_LENGTH, omission: ""),
-      starts_at: @project.starts_at&.in_time_zone&.iso8601,
-      ends_at: @project.ends_at&.in_time_zone&.iso8601,
+      starts_at: event&.starts_at&.in_time_zone&.iso8601,
+      ends_at: event&.ends_at&.in_time_zone&.iso8601,
       venue: venue&.truncate(MAX_VENUE_LENGTH, omission: ""),
       summary: summary&.truncate(MAX_SUMMARY_LENGTH, omission: ""),
-      url: valid_urls.first&.last,
+      url: event_url || valid_urls.first&.last,
       audience: audience&.truncate(MAX_AUDIENCE_LENGTH, omission: ""),
       organizer: organizer&.truncate(MAX_ORGANIZER_LENGTH, omission: "")
     }.compact

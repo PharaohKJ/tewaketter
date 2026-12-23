@@ -32,6 +32,7 @@ class ProjectsController < ApplicationController
     @post = @project.posts.new
     @memberships = @project.memberships.includes(:user).order(:created_at)
     @tags = @project.tags.order(:name)
+    @events = @project.events.ordered
     @message_style_presets = DraftMessageAssistant.style_presets
   end
 
@@ -70,11 +71,6 @@ class ProjectsController < ApplicationController
       :name,
       :description,
       :hashtags,
-      :starts_at,
-      :ends_at,
-      :venue,
-      :organizer,
-      :audience,
       :image,
       :remove_image,
       related_urls_attributes: %i[id label url position _destroy]

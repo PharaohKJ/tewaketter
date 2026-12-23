@@ -678,7 +678,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "3件すべての投稿（published / draft / scheduled）が表示される" ]
     )
 
-    within("section") { click_link "告知", match: :first }
+    within("[data-project-posts]") { click_link "告知", match: :first }
     assert_text published_notice.title
     assert_text draft_notice.title
     assert_no_text scheduled_tips.title
@@ -690,7 +690,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "「告知」タグを持つ2件のみが表示され、「Tips」のみの投稿は除外される" ]
     )
 
-    within("section") { click_link "投稿済み", match: :first }
+    within("[data-project-posts]") { click_link "投稿済み", match: :first }
     assert_text published_notice.title
     assert_no_text draft_notice.title
     assert_link "✕ フィルターを解除"

@@ -50,39 +50,15 @@
     <%= form.text_field :hashtags, maxlength: 200, placeholder: t("projects.form.hashtags_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
-  <fieldset class="rounded border border-gray-200 bg-gray-50/70 p-4 space-y-3">
-    <legend class="px-1 text-sm font-semibold text-gray-800"><%= t("projects.form.event_details_heading") %></legend>
-    <p class="text-xs text-gray-600"><%= t("projects.form.event_details_hint") %></p>
-    <div class="grid gap-4 sm:grid-cols-2">
-      <div>
-        <%= form.label :starts_at, t("projects.form.starts_at"), class: "block text-sm font-medium text-gray-700" %>
-        <%= form.datetime_local_field :starts_at, value: datetime_local_input_value(project.starts_at), class: "mt-1 w-full rounded border bg-white p-2" %>
-      </div>
-      <div>
-        <%= form.label :ends_at, t("projects.form.ends_at"), class: "block text-sm font-medium text-gray-700" %>
-        <%= form.datetime_local_field :ends_at, value: datetime_local_input_value(project.ends_at), class: "mt-1 w-full rounded border bg-white p-2" %>
-      </div>
-      <div>
-        <%= form.label :venue, t("projects.form.venue"), class: "block text-sm font-medium text-gray-700" %>
-        <%= form.text_field :venue, maxlength: Project::MAX_VENUE_LENGTH, placeholder: t("projects.form.venue_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
-      </div>
-      <div>
-        <%= form.label :organizer, t("projects.form.organizer"), class: "block text-sm font-medium text-gray-700" %>
-        <%= form.text_field :organizer, maxlength: Project::MAX_ORGANIZER_LENGTH, placeholder: t("projects.form.organizer_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
-      </div>
-      <div class="sm:col-span-2">
-        <%= form.label :audience, t("projects.form.audience"), class: "block text-sm font-medium text-gray-700" %>
-        <%= form.text_field :audience, maxlength: Project::MAX_AUDIENCE_LENGTH, placeholder: t("projects.form.audience_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
-        <div data-audience-use-cases class="mt-1.5 rounded border border-blue-100 bg-blue-50/60 p-2.5 text-xs text-gray-700 space-y-1">
-          <p class="font-medium text-gray-800"><%= t("projects.form.audience_meaning") %></p>
-          <ul class="list-disc pl-4 space-y-0.5 text-gray-600">
-            <li><%= t("projects.form.audience_use_case_generate") %></li>
-            <li><%= t("projects.form.audience_use_case_proofread") %></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </fieldset>
+  <div data-project-events-guide class="rounded border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-700 space-y-1">
+    <p class="font-semibold text-gray-800"><%= t("projects.form.events_guide_heading") %></p>
+    <p><%= t("projects.form.events_guide_body") %></p>
+    <% if project.persisted? %>
+      <p class="pt-0.5">
+        <%= link_to t("projects.form.manage_events_link"), project_events_path(project), class: "font-medium text-blue-700 hover:underline" %>
+      </p>
+    <% end %>
+  </div>
 
   <div>
     <%= form.label :image, t("projects.form.image"), class: "block font-medium text-gray-700" %>

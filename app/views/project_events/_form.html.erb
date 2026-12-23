@@ -1,0 +1,63 @@
+<%= form_with model: event,
+              url: event.persisted? ? project_event_path(project, event) : project_events_path(project),
+              class: "mt-6 space-y-4" do |form| %>
+  <% if event.errors.any? %>
+    <p class="rounded border border-red-300 bg-red-50 p-3 text-red-700"><%= event.errors.full_messages.to_sentence %></p>
+  <% end %>
+
+  <div data-event-assistant-notice class="rounded border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-950">
+    <p><%= t("project_events.form.assistant_notice") %></p>
+  </div>
+
+  <div>
+    <%= form.label :name, t("project_events.form.name"), class: "block font-medium text-gray-700" %>
+    <%= form.text_field :name, required: true, maxlength: ProjectEvent::MAX_NAME_LENGTH, placeholder: t("project_events.form.name_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+  </div>
+
+  <div>
+    <%= form.label :description, t("project_events.form.description"), class: "block font-medium text-gray-700" %>
+    <%= form.text_area :description, rows: 3, maxlength: ProjectEvent::MAX_DESCRIPTION_LENGTH, placeholder: t("project_events.form.description_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+  </div>
+
+  <div class="grid gap-4 sm:grid-cols-2">
+    <div>
+      <%= form.label :starts_at, t("project_events.form.starts_at"), class: "block font-medium text-gray-700" %>
+      <%= form.datetime_local_field :starts_at, value: datetime_local_input_value(event.starts_at), class: "mt-1 w-full rounded border bg-white p-2" %>
+    </div>
+    <div>
+      <%= form.label :ends_at, t("project_events.form.ends_at"), class: "block font-medium text-gray-700" %>
+      <%= form.datetime_local_field :ends_at, value: datetime_local_input_value(event.ends_at), class: "mt-1 w-full rounded border bg-white p-2" %>
+    </div>
+    <div>
+      <%= form.label :venue, t("project_events.form.venue"), class: "block font-medium text-gray-700" %>
+      <%= form.text_field :venue, maxlength: ProjectEvent::MAX_VENUE_LENGTH, placeholder: t("project_events.form.venue_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+    </div>
+    <div>
+      <%= form.label :organizer, t("project_events.form.organizer"), class: "block font-medium text-gray-700" %>
+      <%= form.text_field :organizer, maxlength: ProjectEvent::MAX_ORGANIZER_LENGTH, placeholder: t("project_events.form.organizer_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+    </div>
+  </div>
+
+  <div>
+    <%= form.label :audience, t("project_events.form.audience"), class: "block font-medium text-gray-700" %>
+    <%= form.text_field :audience, maxlength: ProjectEvent::MAX_AUDIENCE_LENGTH, placeholder: t("project_events.form.audience_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+    <div data-audience-use-cases class="mt-1.5 rounded border border-blue-100 bg-blue-50/60 p-2.5 text-xs text-gray-700 space-y-1">
+      <p class="font-medium text-gray-800"><%= t("project_events.form.audience_meaning") %></p>
+      <ul class="list-disc pl-4 space-y-0.5 text-gray-600">
+        <li><%= t("project_events.form.audience_use_case_generate") %></li>
+        <li><%= t("project_events.form.audience_use_case_proofread") %></li>
+      </ul>
+    </div>
+  </div>
+
+  <div>
+    <%= form.label :url, t("project_events.form.url"), class: "block font-medium text-gray-700" %>
+    <%= form.url_field :url, maxlength: ProjectEvent::MAX_URL_LENGTH, placeholder: t("project_events.form.url_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+    <p class="mt-1 text-xs text-gray-500"><%= t("project_events.form.url_hint") %></p>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= form.submit event.persisted? ? t("project_events.form.submit_update") : t("project_events.form.submit_create"), class: "cursor-pointer rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700" %>
+    <%= link_to t("project_events.form.cancel"), project_path(project), class: "text-blue-700 hover:underline" %>
+  </div>
+<% end %>

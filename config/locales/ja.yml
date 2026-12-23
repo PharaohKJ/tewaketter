@@ -39,6 +39,7 @@ ja:
       proofreading: "校正"
       chat_integration: "チャット連携設定"
       project_related_url: "関連URL"
+      project_event: "イベント"
     attributes:
       chat_integration:
         webhook_url: "Webhook URL"
@@ -46,16 +47,20 @@ ja:
       project_related_url:
         label: "ラベル"
         url: "URL"
-      project:
-        name: "プロジェクト名"
-        description: "説明"
-        related_urls: "関連URL"
-        hashtags: "ハッシュタグ"
+      project_event:
+        name: "イベント名"
+        description: "イベントの説明"
         starts_at: "開始日時（JST）"
         ends_at: "終了日時（JST）"
         venue: "場所"
         organizer: "主催者"
         audience: "対象者（想定読者・参加対象者）"
+        url: "イベント個別URL"
+      project:
+        name: "プロジェクト名"
+        description: "説明"
+        related_urls: "関連URL"
+        hashtags: "ハッシュタグ"
         image: "プロジェクト画像"
       post:
         title: "タイトル"
@@ -86,13 +91,17 @@ ja:
           attributes:
             related_urls:
               too_many: "は%{count}件以内で登録してください"
-            ends_at:
-              before_starts_at: "は開始日時以降を指定してください"
             image:
               invalid_content_type: "はPNG・JPEG・WebP・GIF形式の画像を選択してください"
               file_size_too_large: "は10MB以下の画像を選択してください"
         project_related_url:
           attributes:
+            url:
+              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
+        project_event:
+          attributes:
+            ends_at:
+              before_starts_at: "は開始日時以降を指定してください"
             url:
               invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
         invitation:
@@ -159,7 +168,7 @@ ja:
       heading: "プロジェクト設定を編集"
     form:
       assistant_reference_heading: "文章アシスタント（生成・校正チェック）で参照される項目"
-      assistant_reference_body: "プロジェクト画像を除くすべての項目（プロジェクト名・説明・関連URL・ハッシュタグ・告知詳細）は、X用文章アシスタントの文章生成や下書き校正チェックへ自動的に送信されます。"
+      assistant_reference_body: "プロジェクト画像を除くすべての項目（プロジェクト名・説明・関連URL・ハッシュタグ）は、X用文章アシスタントの文章生成や下書き校正チェックへ自動的に送信されます。"
       assistant_reference_excluded: "※ プロジェクト画像のみ画面表示専用のため、文章チェックには送信されません。"
       name: "プロジェクト名"
       description: "説明"
@@ -175,19 +184,9 @@ ja:
       remove_related_url: "削除"
       hashtags: "ハッシュタグ（複数指定可能）"
       hashtags_placeholder: "例: #tewaketter #release（カンマ・スペース区切り）"
-      event_details_heading: "告知・イベント詳細（任意）"
-      event_details_hint: "設定した日時・場所・主催者・対象者は、X用文章アシスタントの生成や整合性チェックで自動的に参照されます。"
-      starts_at: "開始日時（JST）"
-      ends_at: "終了日時（JST）"
-      venue: "場所"
-      venue_placeholder: "例: オンライン / 本店"
-      organizer: "主催者"
-      organizer_placeholder: "例: 運営チーム"
-      audience: "対象者（想定読者・参加対象者）"
-      audience_placeholder: "例: 初めて参加する方向け / Ruby・Rails 開発者 / 小学生と保護者"
-      audience_meaning: "プロジェクトの運営メンバーではなく、X の告知投稿を読む想定読者やイベント・キャンペーンの参加対象者を指定します。"
-      audience_use_case_generate: "文章生成: 専門用語の加減や呼びかけ方・訴求ポイントを、指定した対象者に合わせて調整します。"
-      audience_use_case_proofread: "下書き校正: 設定（例「高校生以上限定」）と下書き（例「どなたでも参加可能」）の食い違いを警告します。"
+      events_guide_heading: "イベントの登録（複数登録可）"
+      events_guide_body: "開催日時・場所・主催者・対象者（想定読者・参加対象者）などの告知イベント詳細は、1つのプロジェクトに対して複数登録できます。プロジェクト画面の「イベント」セクションからメンバー全員が追加・編集できます。"
+      manage_events_link: "このプロジェクトのイベント一覧・管理を開く →"
       image: "プロジェクト画像（任意・画面表示専用）"
       image_hint: "PNG・JPEG・WebP・GIF（最大10MB）。一覧では 16:9（640×360）、詳細では正方形（160×160）に自動でトリミング・リサイズされます。※ 画面表示専用のため、文章アシスタントの生成・校正チェックには送信されません。"
       current_image: "現在の画像"
@@ -203,10 +202,9 @@ ja:
       invite_member: "メンバーを招待"
       discord_setting: "Discord連携設定"
       slack_setting: "Slack連携設定"
-      event_schedule: "日時"
-      event_venue: "場所"
-      event_organizer: "主催者"
-      event_audience: "対象者（想定読者）"
+      events_heading: "イベント"
+      events_subheading: "このプロジェクトで告知するイベントを複数登録し、文章アシスタントで切り替えて参照できます"
+      events_empty: "まだイベントが登録されていません。「＋ イベントを追加」から日時・場所・主催者・対象者などを登録できます。"
       members_count: "メンバー (%{count}):"
       role_admin: "管理者"
       role_participant: "参加者"
@@ -244,6 +242,60 @@ ja:
     errors:
       not_member: "このプロジェクトのメンバーではありません。"
       admin_required: "管理者権限が必要です。"
+
+  project_events:
+    index:
+      title: "イベント一覧 · %{project_name} · tewaketter"
+      heading: "イベント一覧"
+      description: "登録したイベントは、投稿作成・編集画面の X用文章アシスタントで切り替えて参照できます。"
+      empty: "まだイベントが登録されていません。"
+    new:
+      title: "イベントを追加 · %{project_name} · tewaketter"
+      heading: "イベントを追加"
+    edit:
+      title: "イベントを編集 · %{name} · %{project_name} · tewaketter"
+      heading: "イベントを編集"
+    form:
+      assistant_notice: "ここで入力したすべての項目は、X用文章アシスタントでこのイベントを選択した際に文章生成・下書き校正チェックへ自動的に送信されます。"
+      name: "イベント名"
+      name_placeholder: "例: キックオフ勉強会 / 春の桜フェア"
+      description: "イベントの説明（任意）"
+      description_placeholder: "イベントの内容・見どころ・参加条件など"
+      starts_at: "開始日時（JST）"
+      ends_at: "終了日時（JST）"
+      venue: "場所（任意）"
+      venue_placeholder: "例: オンライン / 本店"
+      organizer: "主催者（任意）"
+      organizer_placeholder: "例: 運営チーム"
+      audience: "対象者（想定読者・参加対象者・任意）"
+      audience_placeholder: "例: 初めて参加する方向け / Ruby・Rails 開発者 / 小学生と保護者"
+      audience_meaning: "プロジェクトの運営メンバーではなく、X の告知投稿を読む想定読者やイベント・キャンペーンの参加対象者を指定します。"
+      audience_use_case_generate: "文章生成: 専門用語の加減や呼びかけ方・訴求ポイントを、指定した対象者に合わせて調整します。"
+      audience_use_case_proofread: "下書き校正: 設定（例「高校生以上限定」）と下書き（例「どなたでも参加可能」）の食い違いを警告します。"
+      url: "イベント個別URL（任意）"
+      url_placeholder: "https://example.com/events/kickoff"
+      url_hint: "未入力の場合は、プロジェクト設定の先頭の関連URLが文章アシスタントで参照されます。"
+      submit_create: "イベントを追加"
+      submit_update: "変更を保存"
+      cancel: "キャンセル"
+    labels:
+      schedule: "日時"
+      venue: "場所"
+      organizer: "主催者"
+      audience: "対象者（想定読者）"
+      url: "個別URL"
+    actions:
+      new: "＋ イベントを追加"
+      manage: "イベント一覧・管理"
+      edit: "編集"
+      delete: "削除"
+    create:
+      success: "イベントを追加しました。"
+    update:
+      success: "イベントを更新しました。"
+    destroy:
+      confirm: "イベント「%{name}」を削除しますか？"
+      success: "イベントを削除しました。"
 
   social_accounts:
     status:
@@ -498,12 +550,20 @@ ja:
       from_bullets: "箇条書きから生成"
       proofread: "下書きを校正"
     project_context:
-      heading: "生成・校正チェックで参照されるプロジェクト設定"
-      description: "以下のプロジェクト設定（画像以外の全項目）をもとに X 用の文章生成や下書きの整合性チェックを行います。個別の調整や上書きは下の「追加の文体指示」で指定してください。"
+      heading: "生成・校正チェックで参照される設定"
+      description: "以下のプロジェクト設定（画像以外の全項目）と選択したイベント情報をもとに、X 用の文章生成や下書きの整合性チェックを行います。個別の調整や上書きは下の「追加の文体指示」で指定してください。"
+      manage_events_link: "イベントを管理"
       edit_project_link: "プロジェクト設定を編集"
+      selected_event_heading: "選択中のイベント詳細"
     fields:
-      event_name: "テーマ / イベント名"
-      summary: "説明"
+      target_event: "参照するイベント（任意）"
+      target_event_none: "指定なし（プロジェクト基本情報のみ）"
+      target_event_option_with_date: "%{name}（%{starts_at}）"
+      project_name: "プロジェクト名"
+      event_name: "イベント名"
+      event_description: "イベントの説明"
+      event_url: "イベント個別URL"
+      summary: "プロジェクトの説明"
       url: "関連URL"
       hashtags: "ハッシュタグ"
       starts_at: "開始日時（JST）"
@@ -519,7 +579,7 @@ ja:
         minimal: "最小限（誤字脱字・文法・表記ゆれのみ）"
         standard: "標準（文体統一・文字数調整を含む）"
         rewrite: "リライト（文の組み立てから書き直し）"
-      use_project_event_info: "上のプロジェクト設定（名前・説明・関連URL・ハッシュタグ・詳細情報）との整合性もチェックする"
+      use_project_event_info: "上のプロジェクト設定・選択中イベント（名前・説明・関連URL・ハッシュタグ・イベント詳細）との整合性もチェックする"
       style_preset: "文体プリセット"
       style_preset_default: "既定（APIのデフォルト）"
       candidate_count: "生成する案の数"
@@ -583,6 +643,7 @@ ja:
     errors:
       not_configured: "Message Generator API が設定されていません。管理者にお問い合わせください。"
       invalid_generation_mode: "生成モードの指定が正しくありません。"
+      invalid_event: "指定されたイベントが見つかりませんでした。イベント一覧を確認してやり直してください。"
       event_name_required: "テーマ / イベント名を入力してください。"
       ends_at_before_starts_at: "終了日時は開始日時以降を指定してください。"
       bullet_points_required: "箇条書きの要点を1件以上入力してください。"

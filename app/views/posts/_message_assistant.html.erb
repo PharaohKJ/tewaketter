@@ -1,6 +1,7 @@
 <% presets = local_assigns[:style_presets] || DraftMessageAssistant.style_presets %>
 <% configured = MessageApi.configured? %>
 <% project_summary = project.assistant_summary %>
+<% project_events = project.events.to_a %>
 
 <div data-message-assistant-panel class="rounded-lg border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
   <div class="flex flex-wrap items-start justify-between gap-2">
@@ -29,17 +30,42 @@
     <% end %>
   </div>
 
-  <div data-assistant-project-context class="rounded border border-indigo-100 bg-white/90 p-3 space-y-2 text-xs">
+  <div data-assistant-project-context class="rounded border border-indigo-100 bg-white/90 p-3 space-y-2.5 text-xs">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <p class="font-semibold text-gray-800"><%= t("draft_assistant.project_context.heading") %></p>
-      <% if project.admin?(current_user) %>
-        <%= link_to t("draft_assistant.project_context.edit_project_link"), edit_project_path(project), class: "font-medium text-indigo-700 hover:underline" %>
-      <% end %>
+      <div class="flex flex-wrap items-center gap-3">
+        <%= link_to t("draft_assistant.project_context.manage_events_link"), project_events_path(project), class: "font-medium text-indigo-700 hover:underline" %>
+        <% if project.admin?(current_user) %>
+          <%= link_to t("draft_assistant.project_context.edit_project_link"), edit_project_path(project), class: "font-medium text-indigo-700 hover:underline" %>
+        <% end %>
+      </div>
     </div>
     <p class="text-gray-600"><%= t("draft_assistant.project_context.description") %></p>
+
+    <div>
+      <label for="<%= prefix %>_assistant_event_id" class="block text-xs font-medium text-gray-700">
+        <%= t("draft_assistant.fields.target_event") %>
+      </label>
+      <select id="<%= prefix %>_assistant_event_id"
+              data-message-assistant-target="eventSelect"
+              data-action="change->message-assistant#selectEvent"
+              class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2.5 pr-8 text-xs">
+        <option value=""><%= t("draft_assistant.fields.target_event_none") %></option>
+        <% project_events.each do |event| %>
+          <option value="<%= event.id %>">
+            <% if event.starts_at.present? %>
+              <%= t("draft_assistant.fields.target_event_option_with_date", name: event.name, starts_at: format_datetime_tag(event.starts_at, plain: true)) %>
+            <% else %>
+              <%= event.name %>
+            <% end %>
+          </option>
+        <% end %>
+      </select>
+    </div>
+
     <dl class="grid gap-x-4 gap-y-1.5 border-t border-gray-100 pt-2 sm:grid-cols-2">
       <div class="sm:col-span-2">
-        <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_name") %></dt>
+        <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.project_name") %></dt>
         <dd class="mt-0.5 text-gray-900"><%= project.name %></dd>
       </div>
       <% if project_summary.present? %>
@@ -69,37 +95,64 @@
           <dd class="mt-0.5 text-gray-900"><%= project.hashtag_list.join(" ") %></dd>
         </div>
       <% end %>
-      <% if project.starts_at.present? %>
-        <div>
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.starts_at") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.starts_at, plain: true) %></dd>
-        </div>
-      <% end %>
-      <% if project.ends_at.present? %>
-        <div>
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.ends_at") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.ends_at, plain: true) %></dd>
-        </div>
-      <% end %>
-      <% if project.venue.present? %>
-        <div>
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.venue") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= project.venue %></dd>
-        </div>
-      <% end %>
-      <% if project.organizer.present? %>
-        <div>
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.organizer") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= project.organizer %></dd>
-        </div>
-      <% end %>
-      <% if project.audience.present? %>
-        <div class="sm:col-span-2">
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.audience") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= project.audience %></dd>
-        </div>
-      <% end %>
     </dl>
+
+    <% project_events.each do |event| %>
+      <div data-message-assistant-target="eventDetails"
+           data-event-id="<%= event.id %>"
+           hidden
+           class="rounded border border-indigo-100 bg-indigo-50/40 p-2.5 space-y-1.5">
+        <p class="font-semibold text-indigo-950"><%= t("draft_assistant.project_context.selected_event_heading") %></p>
+        <dl class="grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+          <div class="sm:col-span-2">
+            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_name") %></dt>
+            <dd class="mt-0.5 text-gray-900"><%= event.name %></dd>
+          </div>
+          <% if event.description.present? %>
+            <div class="sm:col-span-2">
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_description") %></dt>
+              <dd class="mt-0.5 whitespace-pre-line text-gray-900"><%= event.description %></dd>
+            </div>
+          <% end %>
+          <% if event.starts_at.present? %>
+            <div>
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.starts_at") %></dt>
+              <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(event.starts_at, plain: true) %></dd>
+            </div>
+          <% end %>
+          <% if event.ends_at.present? %>
+            <div>
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.ends_at") %></dt>
+              <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(event.ends_at, plain: true) %></dd>
+            </div>
+          <% end %>
+          <% if event.venue.present? %>
+            <div>
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.venue") %></dt>
+              <dd class="mt-0.5 text-gray-900"><%= event.venue %></dd>
+            </div>
+          <% end %>
+          <% if event.organizer.present? %>
+            <div>
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.organizer") %></dt>
+              <dd class="mt-0.5 text-gray-900"><%= event.organizer %></dd>
+            </div>
+          <% end %>
+          <% if event.audience.present? %>
+            <div class="sm:col-span-2">
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.audience") %></dt>
+              <dd class="mt-0.5 text-gray-900"><%= event.audience %></dd>
+            </div>
+          <% end %>
+          <% if event.url.present? %>
+            <div class="sm:col-span-2">
+              <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_url") %></dt>
+              <dd class="mt-0.5 break-all text-gray-900"><%= event.url %></dd>
+            </div>
+          <% end %>
+        </dl>
+      </div>
+    <% end %>
   </div>
 
   <!-- Tab 1: 告知情報から生成 (generate) -->

@@ -400,9 +400,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
           "0" => { label: "メインページ", url: "https://example.com/product-x" },
           "1" => { label: "資料", url: "https://example.com/docs" }
         },
-        hashtags: "#ProductX #Launch",
-        starts_at: "2027-03-01T09:00",
-        venue: "Main Hall"
+        hashtags: "#ProductX #Launch"
       }
     }
     assert_response :redirect
@@ -413,8 +411,6 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       [ "資料", "https://example.com/docs" ]
     ], new_project.related_urls.pluck(:label, :url)
     assert_equal [ "#ProductX", "#Launch" ], new_project.hashtag_list
-    assert_equal Time.utc(2027, 3, 1, 0, 0, 0), new_project.starts_at.utc
-    assert_equal "Main Hall", new_project.venue
 
     get project_path(new_project)
     assert_response :success
@@ -441,10 +437,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "[data-assistant-reference-notice]", text: /プロジェクト画像のみ画面表示専用/
     assert_select "input[value='メインページ']"
     assert_select "input[value='https://example.com/product-x']"
-    assert_select "label[for='project_audience']", text: "対象者（想定読者・参加対象者）"
-    assert_select "[data-audience-use-cases]", text: /プロジェクトの運営メンバーではなく/
-    assert_select "[data-audience-use-cases] li", text: /文章生成:/
-    assert_select "[data-audience-use-cases] li", text: /下書き校正:/
+    assert_select "[data-project-events-guide] a[href='#{project_events_path(new_project)}']"
 
     first_url, second_url = new_project.related_urls.to_a
     patch project_path(new_project), params: {
@@ -456,12 +449,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
           "1" => { id: second_url.id, _destroy: "1" },
           "2" => { label: "参加登録", url: "https://example.com/register" }
         },
-        hashtags: "#V2 #Release",
-        starts_at: "2027-03-20T10:00",
-        ends_at: "2027-04-10T20:00",
-        venue: "オンライン開催",
-        organizer: "開発チーム",
-        audience: "エンジニア"
+        hashtags: "#V2 #Release"
       }
     }
     assert_redirected_to project_path(new_project)
@@ -472,11 +460,6 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
       [ "公式サイト", "https://example.com/v2" ],
       [ "参加登録", "https://example.com/register" ]
     ], new_project.related_urls.pluck(:label, :url)
-    assert_equal Time.utc(2027, 3, 20, 1, 0, 0), new_project.starts_at.utc
-    assert_equal Time.utc(2027, 4, 10, 11, 0, 0), new_project.ends_at.utc
-    assert_equal "オンライン開催", new_project.venue
-    assert_equal "開発チーム", new_project.organizer
-    assert_equal "エンジニア", new_project.audience
 
     get project_path(new_project)
     assert_response :success
@@ -485,19 +468,6 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "header", text: /参加登録:/
     assert_select "a[href='https://example.com/register']"
     assert_select "a[href='https://example.com/docs']", count: 0
-    assert_select "header", text: /オンライン開催/
-    assert_select "header", text: /開発チーム/
-    assert_select "header", text: /エンジニア/
-
-    # Invalid event datetime order returns 422
-    patch project_path(new_project), params: {
-      project: {
-        starts_at: "2027-04-10T20:00",
-        ends_at: "2027-03-20T10:00"
-      }
-    }
-    assert_response :unprocessable_entity
-    assert_select "input[name='project[venue]'][value='オンライン開催']"
 
     # Non-admin cannot edit
     participant = User.create!(x_uid: "mock:member", username: "member", name: "Member")
@@ -512,16 +482,13 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_equal "New Product Launch v2", new_project.reload.name
   end
 
-  test "project form explains target audience meaning and use cases in English" do
+  test "project form explains assistant reference fields and events guide in English" do
     post session_path, params: { username: "admin" }
 
     get edit_project_path(@project, locale: :en)
     assert_response :success
     assert_select "[data-assistant-reference-notice]", text: /All settings except Project Image/
-    assert_select "label[for='project_audience']", text: "Target Audience (Intended Readers / Participants)"
-    assert_select "[data-audience-use-cases]", text: /not the internal project members/
-    assert_select "[data-audience-use-cases] li", text: /Draft generation:/
-    assert_select "[data-audience-use-cases] li", text: /Proofreading:/
+    assert_select "[data-project-events-guide]", text: /register multiple events/
   end
 
   test "a stored project URL without a host is not rendered as a link" do

@@ -4,9 +4,6 @@ class Project < ApplicationRecord
   CARD_IMAGE_SIZE = [ 640, 360 ].freeze
   THUMB_IMAGE_SIZE = [ 160, 160 ].freeze
   MAX_DESCRIPTION_LENGTH = 2000
-  MAX_VENUE_LENGTH = 500
-  MAX_ORGANIZER_LENGTH = 200
-  MAX_AUDIENCE_LENGTH = 500
   MAX_RELATED_URLS_COUNT = 20
 
   belongs_to :creator, class_name: "User", inverse_of: :created_projects
@@ -24,6 +21,7 @@ class Project < ApplicationRecord
   has_many :album_images, dependent: :destroy
   has_many :tags, dependent: :destroy
   has_many :related_urls, -> { order(:position, :id) }, class_name: "ProjectRelatedUrl", dependent: :destroy, inverse_of: :project
+  has_many :events, -> { ordered }, class_name: "ProjectEvent", dependent: :destroy, inverse_of: :project
   has_many :chat_integrations, dependent: :destroy
   has_one :discord_integration, -> { where(provider: :discord) }, class_name: "ChatIntegration", inverse_of: :project
   has_one :slack_integration, -> { where(provider: :slack) }, class_name: "ChatIntegration", inverse_of: :project
@@ -37,11 +35,7 @@ class Project < ApplicationRecord
   validates :name, presence: true, length: { maximum: 100 }
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
-  validates :venue, length: { maximum: MAX_VENUE_LENGTH }, allow_blank: true
-  validates :organizer, length: { maximum: MAX_ORGANIZER_LENGTH }, allow_blank: true
-  validates :audience, length: { maximum: MAX_AUDIENCE_LENGTH }, allow_blank: true
   validate :related_urls_count_within_limit
-  validate :ends_at_not_before_starts_at
   validate :image_format_and_size
 
   scope :active, -> { where(archived_at: nil) }
@@ -67,10 +61,6 @@ class Project < ApplicationRecord
     description.to_s.strip.presence
   end
 
-  def event_details_present?
-    starts_at.present? || ends_at.present? || venue.present? || organizer.present? || audience.present?
-  end
-
   def primary_related_url
     related_urls.first&.url
   end
@@ -88,13 +78,6 @@ class Project < ApplicationRecord
     return if active_count <= MAX_RELATED_URLS_COUNT
 
     errors.add(:related_urls, :too_many, count: MAX_RELATED_URLS_COUNT)
-  end
-
-  def ends_at_not_before_starts_at
-    return if starts_at.blank? || ends_at.blank?
-    return if ends_at >= starts_at
-
-    errors.add(:ends_at, :before_starts_at)
   end
 
   def image_format_and_size
