@@ -389,14 +389,13 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
   end
 
-  test "project creation and editing with summary, related_urls, hashtags and admin permissions" do
+  test "project creation and editing with description, related_urls, hashtags and admin permissions" do
     post session_path, params: { username: "admin" }
 
     post projects_path, params: {
       project: {
         name: "New Product Launch",
-        summary: "Launch campaign for Product X",
-        description: "Full details about Product X",
+        description: "Launch campaign for Product X\nFull details about Product X",
         related_urls_attributes: {
           "0" => { label: "メインページ", url: "https://example.com/product-x" },
           "1" => { label: "資料", url: "https://example.com/docs" }
@@ -408,7 +407,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     }
     assert_response :redirect
     new_project = Project.find_by!(name: "New Product Launch")
-    assert_equal "Launch campaign for Product X", new_project.summary
+    assert_equal "Launch campaign for Product X\nFull details about Product X", new_project.description
     assert_equal [
       [ "メインページ", "https://example.com/product-x" ],
       [ "資料", "https://example.com/docs" ]
@@ -419,7 +418,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get project_path(new_project)
     assert_response :success
-    assert_select "p", text: "Launch campaign for Product X"
+    assert_select "p", text: /Launch campaign for Product X/
     assert_select "[data-project-related-urls] li", text: /メインページ:/
     assert_select "a[href='https://example.com/product-x']", text: "https://example.com/product-x"
     assert_select "[data-project-related-urls] li", text: /資料:/
@@ -429,14 +428,17 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get projects_path
     assert_response :success
-    assert_select "p", text: "Launch campaign for Product X"
+    assert_select "p", text: /Launch campaign for Product X/
     assert_select "span", text: "#ProductX"
 
     # Edit as admin
     get edit_project_path(new_project)
     assert_response :success
     assert_select "input[name='project[name]'][value='New Product Launch']"
-    assert_select "input[name='project[summary]'][value='Launch campaign for Product X']"
+    assert_select "input[name='project[summary]']", count: 0
+    assert_select "textarea[name='project[description]']", text: /Launch campaign for Product X/
+    assert_select "[data-assistant-reference-notice]", text: /プロジェクト画像を除くすべての項目/
+    assert_select "[data-assistant-reference-notice]", text: /プロジェクト画像のみ画面表示専用/
     assert_select "input[value='メインページ']"
     assert_select "input[value='https://example.com/product-x']"
     assert_select "label[for='project_audience']", text: "対象者（想定読者・参加対象者）"
@@ -448,7 +450,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     patch project_path(new_project), params: {
       project: {
         name: "New Product Launch v2",
-        summary: "Updated Summary",
+        description: "Updated Description",
         related_urls_attributes: {
           "0" => { id: first_url.id, label: "公式サイト", url: "https://example.com/v2", _destroy: "0" },
           "1" => { id: second_url.id, _destroy: "1" },
@@ -465,7 +467,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_redirected_to project_path(new_project)
     new_project.reload
     assert_equal "New Product Launch v2", new_project.name
-    assert_equal "Updated Summary", new_project.summary
+    assert_equal "Updated Description", new_project.description
     assert_equal [
       [ "公式サイト", "https://example.com/v2" ],
       [ "参加登録", "https://example.com/register" ]
@@ -515,6 +517,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get edit_project_path(@project, locale: :en)
     assert_response :success
+    assert_select "[data-assistant-reference-notice]", text: /All settings except Project Image/
     assert_select "label[for='project_audience']", text: "Target Audience (Intended Readers / Participants)"
     assert_select "[data-audience-use-cases]", text: /not the internal project members/
     assert_select "[data-audience-use-cases] li", text: /Draft generation:/

@@ -7,11 +7,12 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     @outsider = User.create!(x_uid: "mock:outsider", username: "outsider", name: "Outsider")
     @project = Project.create!(
       name: "Campaign",
-      summary: "Spring launch campaign",
+      description: "Spring launch campaign",
       related_urls_attributes: [
         { label: "メインページ", url: "https://example.com/campaign" },
         { label: "FAQ", url: "https://example.com/faq" }
       ],
+      hashtags: "#Campaign #Spring",
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
       venue: "Online",
@@ -73,6 +74,7 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_includes gen_request.dig(:event_info, :summary), "Spring launch campaign"
     assert_includes gen_request.dig(:event_info, :summary), "メインページ: https://example.com/campaign"
     assert_includes gen_request.dig(:event_info, :summary), "FAQ: https://example.com/faq"
+    assert_includes gen_request.dig(:event_info, :summary), "#Campaign #Spring"
     assert_equal "https://example.com/campaign", gen_request.dig(:event_info, :url)
     assert_equal "2027-03-20T10:00:00+09:00", gen_request.dig(:event_info, :starts_at)
     assert_equal "2027-04-10T20:00:00+09:00", gen_request.dig(:event_info, :ends_at)
@@ -109,6 +111,8 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_equal true, proof_body["ok"]
     assert_equal "本日 リリースします", proof_body.dig("result", "candidates", 0, "body")
     assert_equal 1, proof_body.dig("result", "candidates", 0, "changes").size
+    proof_request = MessageApi::MockClient.instance.requests.last
+    assert_includes proof_request.dig(:event_info, :summary), "#Campaign #Spring"
 
     post regenerate_project_draft_assistant_path(@project),
          params: {

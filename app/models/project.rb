@@ -3,6 +3,7 @@ class Project < ApplicationRecord
   MAX_IMAGE_BYTE_SIZE = 10.megabytes
   CARD_IMAGE_SIZE = [ 640, 360 ].freeze
   THUMB_IMAGE_SIZE = [ 160, 160 ].freeze
+  MAX_DESCRIPTION_LENGTH = 2000
   MAX_VENUE_LENGTH = 500
   MAX_ORGANIZER_LENGTH = 200
   MAX_AUDIENCE_LENGTH = 500
@@ -34,7 +35,7 @@ class Project < ApplicationRecord
                                 reject_if: ->(attrs) { attrs["id"].blank? && attrs["label"].blank? && attrs["url"].blank? }
 
   validates :name, presence: true, length: { maximum: 100 }
-  validates :summary, length: { maximum: 500 }, allow_blank: true
+  validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
   validates :venue, length: { maximum: MAX_VENUE_LENGTH }, allow_blank: true
   validates :organizer, length: { maximum: MAX_ORGANIZER_LENGTH }, allow_blank: true
@@ -63,7 +64,7 @@ class Project < ApplicationRecord
   end
 
   def assistant_summary
-    [ summary, description ].map(&:presence).compact.join("\n").presence
+    description.to_s.strip.presence
   end
 
   def event_details_present?

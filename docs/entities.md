@@ -86,8 +86,7 @@ erDiagram
     PROJECTS {
         integer id PK
         string name "プロジェクト名"
-        text summary "概要（最大500文字）"
-        text description "説明"
+        text description "説明（最大2000文字）"
         text hashtags "ハッシュタグ"
         datetime starts_at "開始日時"
         datetime ends_at "終了日時"
@@ -269,10 +268,9 @@ end
 
 | カラム | 型 | 制約 | 説明 |
 | :--- | :--- | :--- | :--- |
-| `name` | string | NOT NULL | 100文字以内 |
-| `summary` | text | | 概要（500文字以内、任意） |
-| `description` | text | | 説明（任意） |
-| `hashtags` | text | | ハッシュタグ（200文字以内、任意） |
+| `name` | string | NOT NULL | 100文字以内（文章アシスタントでも参照） |
+| `description` | text | | 説明（2,000文字以内、任意。文章アシスタントでも参照） |
+| `hashtags` | text | | ハッシュタグ（200文字以内、任意。文章アシスタントでも参照） |
 | `starts_at` | datetime | | 開始日時（任意。文章アシスタントでも参照） |
 | `ends_at` | datetime | | 終了日時（任意。開始日時以降。文章アシスタントでも参照） |
 | `venue` | string | | 場所（500文字以内、任意。文章アシスタントでも参照） |
@@ -303,7 +301,7 @@ class Project < ApplicationRecord
   has_many :related_urls, -> { order(:position, :id) }, class_name: "ProjectRelatedUrl", dependent: :destroy
 
   validates :name, presence: true, length: { maximum: 100 }
-  validates :summary, length: { maximum: 500 }, allow_blank: true
+  validates :description, length: { maximum: 2000 }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
   validates :venue, length: { maximum: 500 }, allow_blank: true
   validates :organizer, length: { maximum: 200 }, allow_blank: true

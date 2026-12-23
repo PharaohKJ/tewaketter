@@ -26,11 +26,8 @@
             <h2 class="text-lg font-bold text-gray-900">
               <%= link_to project.name, project_path(project), class: "text-blue-700 hover:underline" %>
             </h2>
-            <% if project.summary.present? %>
-              <p class="mt-1 text-sm font-medium text-gray-800"><%= project.summary %></p>
-            <% end %>
             <% if project.description.present? %>
-              <p class="mt-1 line-clamp-2 text-sm text-gray-600"><%= project.description %></p>
+              <p class="mt-1 line-clamp-3 whitespace-pre-line text-sm text-gray-600"><%= project.description %></p>
             <% end %>
             <% if project.hashtag_list.any? %>
               <div class="mt-3 flex flex-wrap gap-1.5">

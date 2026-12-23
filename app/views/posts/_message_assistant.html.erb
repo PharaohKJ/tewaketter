@@ -29,75 +29,81 @@
     <% end %>
   </div>
 
+  <div data-assistant-project-context class="rounded border border-indigo-100 bg-white/90 p-3 space-y-2 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="font-semibold text-gray-800"><%= t("draft_assistant.project_context.heading") %></p>
+      <% if project.admin?(current_user) %>
+        <%= link_to t("draft_assistant.project_context.edit_project_link"), edit_project_path(project), class: "font-medium text-indigo-700 hover:underline" %>
+      <% end %>
+    </div>
+    <p class="text-gray-600"><%= t("draft_assistant.project_context.description") %></p>
+    <dl class="grid gap-x-4 gap-y-1.5 border-t border-gray-100 pt-2 sm:grid-cols-2">
+      <div class="sm:col-span-2">
+        <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_name") %></dt>
+        <dd class="mt-0.5 text-gray-900"><%= project.name %></dd>
+      </div>
+      <% if project_summary.present? %>
+        <div class="sm:col-span-2">
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.summary") %></dt>
+          <dd class="mt-0.5 whitespace-pre-line text-gray-900"><%= project_summary %></dd>
+        </div>
+      <% end %>
+      <% if project.related_urls.any? %>
+        <div class="sm:col-span-2">
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.url") %></dt>
+          <dd class="mt-0.5 text-gray-900">
+            <ul class="space-y-0.5">
+              <% project.related_urls.each do |related| %>
+                <li class="break-all">
+                  <span class="font-medium text-gray-700"><%= related.label %>:</span>
+                  <span><%= related.url %></span>
+                </li>
+              <% end %>
+            </ul>
+          </dd>
+        </div>
+      <% end %>
+      <% if project.hashtag_list.any? %>
+        <div class="sm:col-span-2">
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.hashtags") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= project.hashtag_list.join(" ") %></dd>
+        </div>
+      <% end %>
+      <% if project.starts_at.present? %>
+        <div>
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.starts_at") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.starts_at, plain: true) %></dd>
+        </div>
+      <% end %>
+      <% if project.ends_at.present? %>
+        <div>
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.ends_at") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.ends_at, plain: true) %></dd>
+        </div>
+      <% end %>
+      <% if project.venue.present? %>
+        <div>
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.venue") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= project.venue %></dd>
+        </div>
+      <% end %>
+      <% if project.organizer.present? %>
+        <div>
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.organizer") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= project.organizer %></dd>
+        </div>
+      <% end %>
+      <% if project.audience.present? %>
+        <div class="sm:col-span-2">
+          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.audience") %></dt>
+          <dd class="mt-0.5 text-gray-900"><%= project.audience %></dd>
+        </div>
+      <% end %>
+    </dl>
+  </div>
+
   <!-- Tab 1: 告知情報から生成 (generate) -->
   <div data-message-assistant-target="panel" data-tab="generate" class="space-y-3">
-    <div data-assistant-project-context class="rounded border border-indigo-100 bg-white/90 p-3 space-y-2 text-xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <p class="font-semibold text-gray-800"><%= t("draft_assistant.project_context.heading") %></p>
-        <% if project.admin?(current_user) %>
-          <%= link_to t("draft_assistant.project_context.edit_project_link"), edit_project_path(project), class: "font-medium text-indigo-700 hover:underline" %>
-        <% end %>
-      </div>
-      <p class="text-gray-600"><%= t("draft_assistant.project_context.description") %></p>
-      <dl class="grid gap-x-4 gap-y-1.5 border-t border-gray-100 pt-2 sm:grid-cols-2">
-        <div class="sm:col-span-2">
-          <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.event_name") %></dt>
-          <dd class="mt-0.5 text-gray-900"><%= project.name %></dd>
-        </div>
-        <% if project_summary.present? %>
-          <div class="sm:col-span-2">
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.summary") %></dt>
-            <dd class="mt-0.5 whitespace-pre-line text-gray-900"><%= project_summary %></dd>
-          </div>
-        <% end %>
-        <% if project.related_urls.any? %>
-          <div class="sm:col-span-2">
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.url") %></dt>
-            <dd class="mt-0.5 text-gray-900">
-              <ul class="space-y-0.5">
-                <% project.related_urls.each do |related| %>
-                  <li class="break-all">
-                    <span class="font-medium text-gray-700"><%= related.label %>:</span>
-                    <span><%= related.url %></span>
-                  </li>
-                <% end %>
-              </ul>
-            </dd>
-          </div>
-        <% end %>
-        <% if project.starts_at.present? %>
-          <div>
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.starts_at") %></dt>
-            <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.starts_at, plain: true) %></dd>
-          </div>
-        <% end %>
-        <% if project.ends_at.present? %>
-          <div>
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.ends_at") %></dt>
-            <dd class="mt-0.5 text-gray-900"><%= format_datetime_tag(project.ends_at, plain: true) %></dd>
-          </div>
-        <% end %>
-        <% if project.venue.present? %>
-          <div>
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.venue") %></dt>
-            <dd class="mt-0.5 text-gray-900"><%= project.venue %></dd>
-          </div>
-        <% end %>
-        <% if project.organizer.present? %>
-          <div>
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.organizer") %></dt>
-            <dd class="mt-0.5 text-gray-900"><%= project.organizer %></dd>
-          </div>
-        <% end %>
-        <% if project.audience.present? %>
-          <div class="sm:col-span-2">
-            <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.audience") %></dt>
-            <dd class="mt-0.5 text-gray-900"><%= project.audience %></dd>
-          </div>
-        <% end %>
-      </dl>
-    </div>
-
     <div class="flex justify-end">
       <button type="button"
               <%= "disabled" unless configured %>
@@ -125,6 +131,7 @@
     <label class="flex items-center gap-2 text-xs text-gray-700">
       <input type="checkbox"
              id="<%= prefix %>_assistant_bullet_use_project_info"
+             checked
              data-message-assistant-target="bulletUseProjectInfo"
              class="rounded border-gray-300">
       <span><%= t("draft_assistant.fields.use_project_event_info") %></span>
@@ -163,6 +170,7 @@
     <label class="flex items-center gap-2 text-xs text-gray-700">
       <input type="checkbox"
              id="<%= prefix %>_assistant_proofread_use_project_info"
+             checked
              data-message-assistant-target="proofreadUseProjectInfo"
              class="rounded border-gray-300">
       <span><%= t("draft_assistant.fields.use_project_event_info") %></span>

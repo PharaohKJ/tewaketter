@@ -5,8 +5,7 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     @user = User.create!(x_uid: "mock:writer", username: "writer", name: "Writer")
     @project = Project.create!(
       name: "春の桜フェア",
-      summary: "桜ラテを期間限定で販売します",
-      description: "テイクアウト限定クーポンも配布します",
+      description: "桜ラテを期間限定で販売します\nテイクアウト限定クーポンも配布します",
       related_urls_attributes: [
         { label: "メインページ", url: "https://example.com/sakura" },
         { label: "クーポン案内", url: "https://example.com/coupon" }
@@ -42,6 +41,7 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_includes request[:event_info][:summary], "桜ラテを期間限定で販売します\nテイクアウト限定クーポンも配布します"
     assert_includes request[:event_info][:summary], "メインページ: https://example.com/sakura"
     assert_includes request[:event_info][:summary], "クーポン案内: https://example.com/coupon"
+    assert_includes request[:event_info][:summary], "#桜ラテ #限定"
     assert_equal "https://example.com/sakura", request[:event_info][:url]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]
@@ -95,6 +95,7 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "x", request[:platform]
     assert_equal "standard", request[:proofread_level]
     assert_equal "春の桜フェア", request[:event_info][:event_name]
+    assert_includes request[:event_info][:summary], "#桜ラテ #限定"
     assert_equal "https://example.com/sakura", request[:event_info][:url]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]

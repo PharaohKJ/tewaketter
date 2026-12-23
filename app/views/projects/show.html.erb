@@ -33,11 +33,8 @@
         <% end %>
         <div class="min-w-0 flex-1">
           <h1 class="text-xl font-bold text-gray-900"><%= @project.name %></h1>
-          <% if @project.summary.present? %>
-            <p class="mt-1 text-sm text-gray-700"><%= @project.summary %></p>
-          <% end %>
           <% if @project.description.present? %>
-            <p class="mt-1 text-xs text-gray-500"><%= @project.description %></p>
+            <p class="mt-1 whitespace-pre-line text-sm text-gray-700"><%= @project.description %></p>
           <% end %>
           <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
             <% if @project.related_urls.any? %>

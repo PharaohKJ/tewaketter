@@ -69,7 +69,6 @@ class ProjectsController < ApplicationController
     params.require(:project).permit(
       :name,
       :description,
-      :summary,
       :hashtags,
       :starts_at,
       :ends_at,

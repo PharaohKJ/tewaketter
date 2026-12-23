@@ -225,6 +225,9 @@ class DraftMessageAssistant
       url_lines = valid_urls.map { |label, url| label.present? ? "#{label}: #{url}" : url }
       summary_parts << "#{I18n.t("draft_assistant.fields.url")}:\n#{url_lines.join("\n")}"
     end
+    if @project.hashtag_list.any?
+      summary_parts << "#{I18n.t("draft_assistant.fields.hashtags")}: #{@project.hashtag_list.join(" ")}"
+    end
 
     summary = summary_parts.join("\n\n").presence
     venue = @project.venue.to_s.strip.presence

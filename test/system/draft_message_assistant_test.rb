@@ -7,7 +7,7 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     @user = User.create!(x_uid: "mock:writer", username: "writer", name: "Writer")
     @project = Project.create!(
       name: "春の桜ラテフェア",
-      summary: "桜のシロップを使った限定ラテを販売します。",
+      description: "桜のシロップを使った限定ラテを販売します。",
       related_urls_attributes: [
         { label: "メインページ", url: "https://example.com/sakura-fair" },
         { label: "アクセス案内", url: "https://example.com/access" }
@@ -49,6 +49,7 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
         assert_text "https://example.com/sakura-fair"
         assert_text "アクセス案内:"
         assert_text "https://example.com/access"
+        assert_text "#桜ラテ #春限定"
         assert_text "27/03/20(土) 10:00"
         assert_text "27/04/10(土) 20:00"
         assert_text "本店"
@@ -126,13 +127,17 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     end
     assert_equal 0, @project.posts.count
 
-    # Proofread entered body and apply result
+    # Proofread entered body and apply result (project consistency check defaults to checked)
     fill_in "post_body", with: "春の桜ラテフェアを   開催します！"
     within("[data-draft-composer] [data-message-assistant-panel]") do
+      assert find("#new_assistant_proofread_use_project_info").checked?
       click_button "現在の下書きを校正"
       assert_text "校正結果"
       assert_text "校正の変更箇所"
       assert_text "余分な連続スペースを整えました"
+      proof_request = MessageApi::MockClient.instance.requests.last
+      assert_equal "春の桜ラテフェア", proof_request.dig(:event_info, :event_name)
+      assert_includes proof_request.dig(:event_info, :summary), "#桜ラテ #春限定"
       click_button "本文に反映"
     end
     assert_equal "春の桜ラテフェアを 開催します！", find("#post_body").value
@@ -208,7 +213,7 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
       assert_text "X Post Writing Assistant (Generate & Proofread)"
       assert_no_selector "#new_assistant_event_name"
       within("[data-assistant-project-context]") do
-        assert_text "Referenced Project Settings"
+        assert_text "Project Settings Referenced for Generation & Proofread Checks"
         assert_text "春の桜ラテフェア"
         assert_text "本店"
       end

@@ -19,15 +19,15 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 1, project.memberships.admin.count
   end
 
-  test "validates summary, related_urls and hashtags length and url format" do
+  test "validates description, related_urls and hashtags length and url format" do
     creator = User.create!(x_uid: "x-admin", username: "admin", name: "Admin")
     project = Project.new(name: "Campaign", creator:)
 
-    project.summary = "a" * 501
+    project.description = "a" * (Project::MAX_DESCRIPTION_LENGTH + 1)
     assert_not project.valid?
-    assert_includes project.errors.attribute_names, :summary
+    assert_includes project.errors.attribute_names, :description
 
-    project.summary = "Valid summary"
+    project.description = "Valid description"
     project.related_urls.build(label: "メインページ", url: "not-a-valid-url")
     assert_not project.valid?
     assert_includes project.related_urls.first.errors.attribute_names, :url

@@ -3,19 +3,21 @@
     <p class="rounded border border-red-300 bg-red-50 p-3 text-red-700"><%= project.errors.full_messages.to_sentence %></p>
   <% end %>
 
+  <div data-assistant-reference-notice class="rounded border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-950 space-y-1">
+    <p class="font-semibold"><%= t("projects.form.assistant_reference_heading") %></p>
+    <p><%= t("projects.form.assistant_reference_body") %></p>
+    <p class="text-indigo-800"><%= t("projects.form.assistant_reference_excluded") %></p>
+  </div>
+
   <div>
     <%= form.label :name, t("projects.form.name"), class: "block font-medium text-gray-700" %>
     <%= form.text_field :name, required: true, maxlength: 100, class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :summary, t("projects.form.summary"), class: "block font-medium text-gray-700" %>
-    <%= form.text_field :summary, maxlength: 500, placeholder: t("projects.form.summary_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-  </div>
-
-  <div>
     <%= form.label :description, t("projects.form.description"), class: "block font-medium text-gray-700" %>
-    <%= form.text_area :description, rows: 3, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+    <%= form.text_area :description, rows: 4, maxlength: Project::MAX_DESCRIPTION_LENGTH, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+    <p class="mt-1 text-xs text-gray-500"><%= t("projects.form.description_hint") %></p>
   </div>
 
   <fieldset data-controller="related-urls"
