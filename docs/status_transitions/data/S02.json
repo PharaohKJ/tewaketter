@@ -1,0 +1,90 @@
+{
+  "id": "S02",
+  "title": "フロー②：時間指定で自動公開のステータス遷移",
+  "flow_badge": "時間指定で自動公開",
+  "summary": "予約日時を指定しレビュー条件オフで登録すると、指定時刻に自動で X へ投稿される 3 ステップフローになります。",
+  "transition_pattern": "下書き → 予約中 →（送信中）→ 投稿済み ／ 予約取消で①下書き復帰・送信エラー時は投稿失敗",
+  "recorded_at": "2026-12-24 06:27:23 JST",
+  "steps": [
+    {
+      "step_id": "S02-01",
+      "number": 1,
+      "title": "予約中（日時指定して作成）",
+      "from_status": "下書き",
+      "status_label": "予約中",
+      "actor": "ボブ（参加者）",
+      "trigger": "日時プリセット（「明日10時」）を選択し、レビュー条件オフのまま「投稿を作成」を押す。",
+      "checks": [
+        "フローラベルが「時間指定で自動公開」となり、3 ステップ（下書き → 予約中 → 投稿済み）が表示される",
+        "「予約中」が黄色の現在地となり、状態行に予定日時と予約操作者が表示される"
+      ],
+      "note": null,
+      "filename": "02_01_scheduled_waiting.png",
+      "screenshot": "screenshots/02_01_scheduled_waiting.png"
+    },
+    {
+      "step_id": "S02-02",
+      "number": 2,
+      "title": "予約を取り消す → 下書き（予約なしフロー）へ復帰",
+      "from_status": "予約中",
+      "status_label": "下書き",
+      "actor": "ボブ（参加者）",
+      "trigger": "詳細画面の「X への投稿」セクションで「予約を取り消す」を押下する。",
+      "checks": [
+        "予約日時がクリアされ、ステータスが「下書き」に戻る",
+        "予約設定が外れたため、進捗トラッカーも 2 ステップの「予約なし（手動公開）」へ切り替わる"
+      ],
+      "note": null,
+      "filename": "02_02_scheduled_canceled_draft.png",
+      "screenshot": "screenshots/02_02_scheduled_canceled_draft.png"
+    },
+    {
+      "step_id": "S02-03",
+      "number": 3,
+      "title": "予約時刻到来・送信中（投稿中）",
+      "from_status": "予約中",
+      "status_label": "投稿中",
+      "actor": "システム",
+      "trigger": "予約時刻になりバックグラウンドジョブが送信ロックを取得して X API へ送信している間の表示。",
+      "checks": [
+        "「下書き」「予約中」がいずれも完了になり、3 ステップ目の末尾がスピナー付き「投稿中」に変わる",
+        "送信中は編集・削除・予約取消ができなくなる"
+      ],
+      "note": "3 ステップ構成のフローでも「投稿中」は常設せず、実際に送信中の数秒間だけ末尾に表示されます。",
+      "filename": "02_03_scheduled_posting.png",
+      "screenshot": "screenshots/02_03_scheduled_posting.png"
+    },
+    {
+      "step_id": "S02-04",
+      "number": 4,
+      "title": "自動公開完了（投稿済み）",
+      "from_status": "予約中",
+      "status_label": "投稿済み",
+      "actor": "システム",
+      "trigger": "予約時刻にバックグラウンドジョブの X API 投稿が成功する。",
+      "checks": [
+        "「下書き → 予約中 → 投稿済み」の 3 ステップすべてが完了表示になる",
+        "「予約を経由して自動公開されたこと」が公開後もフロー表示から判別できる"
+      ],
+      "note": null,
+      "filename": "02_04_scheduled_published.png",
+      "screenshot": "screenshots/02_04_scheduled_published.png"
+    },
+    {
+      "step_id": "S02-05",
+      "number": 5,
+      "title": "自動公開失敗（投稿失敗）",
+      "from_status": "予約中",
+      "status_label": "投稿失敗",
+      "actor": "システム",
+      "trigger": "予約時刻の自動投稿ジョブ実行時に X API からエラー（例：重複投稿エラー）が返された場合。",
+      "checks": [
+        "「予約中」を通過した末尾ステップが赤色の「投稿失敗」になり、失敗原因が赤枠で表示される",
+        "本文を修正して保存すると下書きに戻り、再予約または即時投稿でリカバリできる"
+      ],
+      "note": null,
+      "filename": "02_05_scheduled_failed.png",
+      "screenshot": "screenshots/02_05_scheduled_failed.png"
+    }
+  ]
+}

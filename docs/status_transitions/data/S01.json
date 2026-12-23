@@ -1,0 +1,90 @@
+{
+  "id": "S01",
+  "title": "フロー①：予約なし（手動公開）のステータス遷移",
+  "flow_badge": "予約なし（手動公開）",
+  "summary": "予約日時を設定せず下書きとして作成し、準備が整ったタイミングで「今すぐ X に投稿」から手動公開する 2 ステップフローです。",
+  "transition_pattern": "下書き →（送信中）→ 投稿済み ／ 失敗時は 投稿失敗 → 編集保存で下書き復帰",
+  "recorded_at": "2026-12-24 06:27:09 JST",
+  "steps": [
+    {
+      "step_id": "S01-01",
+      "number": 1,
+      "title": "下書き（作成直後）",
+      "from_status": null,
+      "status_label": "下書き",
+      "actor": "ボブ（参加者）",
+      "trigger": "「予約せず保存」のまま「投稿を作成」を押し、投稿詳細画面を開く。",
+      "checks": [
+        "フローラベルに「予約なし（手動公開）」が表示される",
+        "進捗トラッカーは「下書き → 投稿済み」の 2 ステップで、「下書き」が現在地として強調される"
+      ],
+      "note": null,
+      "filename": "01_01_immediate_draft.png",
+      "screenshot": "screenshots/01_01_immediate_draft.png"
+    },
+    {
+      "step_id": "S01-02",
+      "number": 2,
+      "title": "送信中（投稿中・二重投稿防止ロック）",
+      "from_status": "下書き",
+      "status_label": "投稿中",
+      "actor": "システム",
+      "trigger": "「今すぐ X に投稿」実行直後、送信ロックを取得して X API へ送信している間の表示。",
+      "checks": [
+        "常設ステップに「投稿中」は出さず、実際に送信している瞬間だけ末尾ステップが青色のスピナー付き「投稿中」に変わる",
+        "二重送信・送信中の改変を防ぐため、削除ボタンおよび編集・投稿セクションが非表示になる"
+      ],
+      "note": "通常は数秒で「投稿済み」または「投稿失敗」へ遷移する内部状態のため、手動公開の操作中に目にする機会はほとんどありません。",
+      "filename": "01_02_immediate_posting.png",
+      "screenshot": "screenshots/01_02_immediate_posting.png"
+    },
+    {
+      "step_id": "S01-03",
+      "number": 3,
+      "title": "投稿済み（手動公開完了）",
+      "from_status": "下書き",
+      "status_label": "投稿済み",
+      "actor": "ボブ（参加者）",
+      "trigger": "詳細画面で「今すぐ X に投稿」を押し、確認ダイアログを承諾する。",
+      "checks": [
+        "「下書き」が完了（チェックマーク）となり、「投稿済み」が現在地（緑）で完了表示される",
+        "公開日時・投稿操作者・外部リンク「X で投稿を見る ↗」が表示され、削除や再編集はロックされる"
+      ],
+      "note": null,
+      "filename": "01_03_immediate_published.png",
+      "screenshot": "screenshots/01_03_immediate_published.png"
+    },
+    {
+      "step_id": "S01-04",
+      "number": 4,
+      "title": "投稿失敗（X API エラー時）",
+      "from_status": "下書き",
+      "status_label": "投稿失敗",
+      "actor": "ボブ（参加者） / システム",
+      "trigger": "「今すぐ X に投稿」を実行した際、X API からエラー（例：レート制限）が返された場合。",
+      "checks": [
+        "末尾ステップが赤色の「投稿失敗」に切り替わり、要対応であることが明示される",
+        "カード下部の赤枠に具体的なエラー原因が表示され、再投稿・編集が可能な状態に戻る"
+      ],
+      "note": null,
+      "filename": "01_04_immediate_failed.png",
+      "screenshot": "screenshots/01_04_immediate_failed.png"
+    },
+    {
+      "step_id": "S01-05",
+      "number": 5,
+      "title": "失敗後に本文を編集 → 下書きへ自動復帰",
+      "from_status": "投稿失敗",
+      "status_label": "下書き",
+      "actor": "ボブ（参加者）",
+      "trigger": "投稿失敗した原稿の本文またはタイトルを修正し、「保存」を押下する。",
+      "checks": [
+        "ステータスが自動的に「下書き」へ戻り、赤いエラーメッセージ枠も解消される",
+        "準備が整ったら再度「今すぐ X に投稿」または予約設定へ進める"
+      ],
+      "note": null,
+      "filename": "01_05_immediate_recovered_draft.png",
+      "screenshot": "screenshots/01_05_immediate_recovered_draft.png"
+    }
+  ]
+}

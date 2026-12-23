@@ -1,0 +1,75 @@
+{
+  "id": "S00",
+  "title": "公開設定の選び方と投稿一覧での見え方（全体像）",
+  "flow_badge": "3フロー比較",
+  "summary": "投稿作成・編集フォームの「公開設定」でどの項目を選ぶかによって、一覧カードと詳細画面に表示される進捗トラッカーのステップ構成が決まります。",
+  "transition_pattern": "① 予約なし（2ステップ） / ② 時間指定（3ステップ） / ③ レビュー付き予約（3ステップ＋NG判定表示）",
+  "recorded_at": "2026-12-24 06:27:14 JST",
+  "steps": [
+    {
+      "step_id": "S00-01",
+      "number": 1,
+      "title": "公開設定①：予約せず保存（手動公開）",
+      "from_status": null,
+      "status_label": "設定① 手動公開",
+      "actor": "アリス（管理者）",
+      "trigger": "「＋ 投稿を作成」を開いた初期状態（「予約せず保存」が選択済み）。",
+      "checks": [
+        "投稿日時とレビュー条件チェックボックスが無効化されている",
+        "このまま作成すると 2 ステップ（下書き → 投稿済み）のフローになる"
+      ],
+      "note": null,
+      "filename": "00_01_setting_immediate.png",
+      "screenshot": "screenshots/00_01_setting_immediate.png"
+    },
+    {
+      "step_id": "S00-02",
+      "number": 2,
+      "title": "公開設定②：日時指定（時間指定で自動公開）",
+      "from_status": null,
+      "status_label": "設定② 時間指定予約",
+      "actor": "アリス（管理者）",
+      "trigger": "日時プリセット（「明日10時」など）または「日時を指定して予約する」を押下し、レビュー条件はオフのままにする。",
+      "checks": [
+        "「予約して保存」バッジと有効化された投稿日時入力欄が表示される",
+        "このまま作成すると 3 ステップ（下書き → 予約中 → 投稿済み）のフローになる"
+      ],
+      "note": null,
+      "filename": "00_02_setting_scheduled.png",
+      "screenshot": "screenshots/00_02_setting_scheduled.png"
+    },
+    {
+      "step_id": "S00-03",
+      "number": 3,
+      "title": "公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）",
+      "from_status": null,
+      "status_label": "設定③ レビュー付き予約",
+      "actor": "アリス（管理者）",
+      "trigger": "予約日時を有効化した状態で「時間がきたとき、レビューOKなら投稿」にチェックを入れる。",
+      "checks": [
+        "「NGがなければ投稿されます。レビューが0件でも投稿されます。」のルール説明が表示される",
+        "このまま作成すると 3 ステップ（下書き → レビュー・予約中 → 投稿済み）のフローになる"
+      ],
+      "note": null,
+      "filename": "00_03_setting_review_scheduled.png",
+      "screenshot": "screenshots/00_03_setting_review_scheduled.png"
+    },
+    {
+      "step_id": "S00-04",
+      "number": 4,
+      "title": "投稿一覧での 3 フロー・全主要ステータス比較",
+      "from_status": null,
+      "status_label": "一覧比較",
+      "actor": "アリス（管理者）",
+      "trigger": "複数の公開設定・ステータスが混在するプロジェクト詳細画面を表示する。",
+      "checks": [
+        "1行目（①予約なし）は 2 ステップ、2行目（②時間指定）と 3〜4行目（③レビュー付き予約）は 3 ステップで表示される",
+        "レビュー付き予約は NG の有無によって「NGなし・公開予定（藍）」と「NGあり・時間切れ予定（橙）」が一目で区別できる",
+        "各カード下部で「最初のNG / NGなし」「自分の判定」「OK / NG ボタン」をそのまま確認・操作できる"
+      ],
+      "note": null,
+      "filename": "00_04_overview_post_list.png",
+      "screenshot": "screenshots/00_04_overview_post_list.png"
+    }
+  ]
+}
