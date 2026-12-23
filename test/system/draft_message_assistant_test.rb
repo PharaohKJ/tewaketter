@@ -8,7 +8,10 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     @project = Project.create!(
       name: "春の桜ラテフェア",
       summary: "桜のシロップを使った限定ラテを販売します。",
-      related_url: "https://example.com/sakura-fair",
+      related_urls_attributes: [
+        { label: "メインページ", url: "https://example.com/sakura-fair" },
+        { label: "アクセス案内", url: "https://example.com/access" }
+      ],
       hashtags: "#桜ラテ #春限定",
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
@@ -42,7 +45,10 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
       within("[data-assistant-project-context]") do
         assert_text "春の桜ラテフェア"
         assert_text "桜のシロップを使った限定ラテを販売します。"
+        assert_text "メインページ:"
         assert_text "https://example.com/sakura-fair"
+        assert_text "アクセス案内:"
+        assert_text "https://example.com/access"
         assert_text "27/03/20(土) 10:00"
         assert_text "27/04/10(土) 20:00"
         assert_text "本店"

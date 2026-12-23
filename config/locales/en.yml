@@ -38,15 +38,19 @@ en:
       post_version: "Post Version"
       proofreading: "Proofreading"
       chat_integration: "Chat Integration"
+      project_related_url: "Related URL"
     attributes:
       chat_integration:
         webhook_url: "Webhook URL"
         enabled: "Enabled"
+      project_related_url:
+        label: "Label"
+        url: "URL"
       project:
         name: "Project Name"
         summary: "Summary"
         description: "Description"
-        related_url: "Related URL"
+        related_urls: "Related URLs"
         hashtags: "Hashtags"
         starts_at: "Starts at (JST)"
         ends_at: "Ends at (JST)"
@@ -81,13 +85,17 @@ en:
               published_frozen: "cannot edit a post while publishing or after it is published"
         project:
           attributes:
-            related_url:
-              invalid_url: "must be a valid HTTP or HTTPS URL"
+            related_urls:
+              too_many: "must have at most %{count} entries"
             ends_at:
               before_starts_at: "must be on or after the start time"
             image:
               invalid_content_type: "must be a PNG, JPEG, WebP, or GIF image"
               file_size_too_large: "must be 10MB or smaller"
+        project_related_url:
+          attributes:
+            url:
+              invalid_url: "must be a valid HTTP or HTTPS URL"
         invitation:
           attributes:
             base:
@@ -156,8 +164,14 @@ en:
       summary_placeholder: "Project summary or tagline (optional)"
       description: "Description"
       description_placeholder: "Detailed description (optional)"
-      related_url: "Related URL"
-      related_url_placeholder: "https://example.com (optional)"
+      related_urls_heading: "Related URLs (Optional, multiple allowed)"
+      related_urls_hint: "Add label and URL pairs, such as \"Main Page\" and \"https://tewaketter.com\"."
+      related_url_label: "Label"
+      related_url_label_placeholder: "e.g. Main Page"
+      related_url_url: "URL"
+      related_url_url_placeholder: "https://tewaketter.com"
+      add_related_url: "+ Add Related URL"
+      remove_related_url: "Remove"
       hashtags: "Hashtags (multiple allowed)"
       hashtags_placeholder: "e.g. #tewaketter #release (comma/space-separated)"
       event_details_heading: "Announcement & Event Details (Optional)"

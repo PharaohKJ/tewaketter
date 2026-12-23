@@ -78,13 +78,16 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       fill_in "プロジェクト名", with: "春のリリース広報2026"
       fill_in "概要（サマリー）", with: "新機能リリースに向けたX広報キャンペーン"
       fill_in "説明", with: "広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。"
-      fill_in "関連URL", with: "https://example.com/spring-release"
+      within("[data-controller='related-urls']") do
+        fill_in "ラベル", with: "メインページ"
+        fill_in "URL", with: "https://example.com/spring-release"
+      end
       fill_in "ハッシュタグ（複数指定可能）", with: "#tewaketter #spring2026"
       attach_file "プロジェクト画像（任意）", file.path
       click_button "プロジェクトを作成"
+      assert_text "プロジェクトを作成しました。"
     end
 
-    assert_text "プロジェクトを作成しました。"
     assert_text "春のリリース広報2026"
     assert_text "投稿先の X アカウントが未連携です"
     capture_step(
@@ -757,7 +760,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       name: "春のリリース広報2026",
       summary: "新機能リリース＋春キャンペーン公式X運用",
       description: "広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。",
-      related_url: "https://example.com/spring-release",
+      related_urls_attributes: [ { label: "メインページ", url: "https://example.com/spring-release" } ],
       hashtags: "#tewaketter #spring2026",
       creator: creator,
       social_account: account

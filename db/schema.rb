@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_120000) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -168,6 +168,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
     t.index ["status", "scheduled_at"], name: "index_posts_on_status_and_scheduled_at"
   end
 
+  create_table "project_related_urls", force: :cascade do |t|
+    t.integer "project_id", null: false
+    t.string "label", null: false
+    t.string "url", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "position"], name: "index_project_related_urls_on_project_id_and_position"
+    t.index ["project_id"], name: "index_project_related_urls_on_project_id"
+  end
+
   create_table "projects", force: :cascade do |t|
     t.string "name", null: false
     t.text "description"
@@ -177,7 +188,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.text "summary"
-    t.string "related_url"
     t.text "hashtags"
     t.datetime "starts_at"
     t.datetime "ends_at"
@@ -270,6 +280,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_110000) do
   add_foreign_key "posts", "users", column: "assignee_id"
   add_foreign_key "posts", "users", column: "author_id"
   add_foreign_key "posts", "users", column: "publisher_id"
+  add_foreign_key "project_related_urls", "projects"
   add_foreign_key "projects", "social_accounts"
   add_foreign_key "projects", "users", column: "creator_id"
   add_foreign_key "proofreadings", "posts"

@@ -38,15 +38,19 @@ ja:
       post_version: "編集履歴"
       proofreading: "校正"
       chat_integration: "チャット連携設定"
+      project_related_url: "関連URL"
     attributes:
       chat_integration:
         webhook_url: "Webhook URL"
         enabled: "通知の有効化"
+      project_related_url:
+        label: "ラベル"
+        url: "URL"
       project:
         name: "プロジェクト名"
         summary: "概要"
         description: "説明"
-        related_url: "関連URL"
+        related_urls: "関連URL"
         hashtags: "ハッシュタグ"
         starts_at: "開始日時（JST）"
         ends_at: "終了日時（JST）"
@@ -81,13 +85,17 @@ ja:
               published_frozen: "公開中または公開済みの投稿は編集できません"
         project:
           attributes:
-            related_url:
-              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
+            related_urls:
+              too_many: "は%{count}件以内で登録してください"
             ends_at:
               before_starts_at: "は開始日時以降を指定してください"
             image:
               invalid_content_type: "はPNG・JPEG・WebP・GIF形式の画像を選択してください"
               file_size_too_large: "は10MB以下の画像を選択してください"
+        project_related_url:
+          attributes:
+            url:
+              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
         invitation:
           attributes:
             base:
@@ -156,8 +164,14 @@ ja:
       summary_placeholder: "プロジェクトの概要やキャッチコピー（任意）"
       description: "説明"
       description_placeholder: "詳細な説明（任意）"
-      related_url: "関連URL"
-      related_url_placeholder: "https://example.com（任意）"
+      related_urls_heading: "関連URL（任意・複数登録可）"
+      related_urls_hint: "「メインページ」と「https://tewaketter.com」のように、ラベルとURLのペアで複数登録できます。"
+      related_url_label: "ラベル"
+      related_url_label_placeholder: "例: メインページ"
+      related_url_url: "URL"
+      related_url_url_placeholder: "https://tewaketter.com"
+      add_related_url: "＋ 関連URLを追加"
+      remove_related_url: "削除"
       hashtags: "ハッシュタグ（複数指定可能）"
       hashtags_placeholder: "例: #tewaketter #release（カンマ・スペース区切り）"
       event_details_heading: "告知・イベント詳細（任意）"

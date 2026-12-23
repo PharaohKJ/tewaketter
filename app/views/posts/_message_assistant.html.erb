@@ -50,10 +50,19 @@
             <dd class="mt-0.5 whitespace-pre-line text-gray-900"><%= project_summary %></dd>
           </div>
         <% end %>
-        <% if project.related_url.present? %>
+        <% if project.related_urls.any? %>
           <div class="sm:col-span-2">
             <dt class="font-medium text-gray-500"><%= t("draft_assistant.fields.url") %></dt>
-            <dd class="mt-0.5 break-all text-gray-900"><%= project.related_url %></dd>
+            <dd class="mt-0.5 text-gray-900">
+              <ul class="space-y-0.5">
+                <% project.related_urls.each do |related| %>
+                  <li class="break-all">
+                    <span class="font-medium text-gray-700"><%= related.label %>:</span>
+                    <span><%= related.url %></span>
+                  </li>
+                <% end %>
+              </ul>
+            </dd>
           </div>
         <% end %>
         <% if project.starts_at.present? %>

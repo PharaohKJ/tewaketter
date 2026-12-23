@@ -8,7 +8,10 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     @project = Project.create!(
       name: "Campaign",
       summary: "Spring launch campaign",
-      related_url: "https://example.com/campaign",
+      related_urls_attributes: [
+        { label: "メインページ", url: "https://example.com/campaign" },
+        { label: "FAQ", url: "https://example.com/faq" }
+      ],
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
       venue: "Online",
@@ -67,7 +70,9 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
 
     gen_request = MessageApi::MockClient.instance.requests.last
     assert_equal "Campaign", gen_request.dig(:event_info, :event_name)
-    assert_equal "Spring launch campaign", gen_request.dig(:event_info, :summary)
+    assert_includes gen_request.dig(:event_info, :summary), "Spring launch campaign"
+    assert_includes gen_request.dig(:event_info, :summary), "メインページ: https://example.com/campaign"
+    assert_includes gen_request.dig(:event_info, :summary), "FAQ: https://example.com/faq"
     assert_equal "https://example.com/campaign", gen_request.dig(:event_info, :url)
     assert_equal "2027-03-20T10:00:00+09:00", gen_request.dig(:event_info, :starts_at)
     assert_equal "2027-04-10T20:00:00+09:00", gen_request.dig(:event_info, :ends_at)

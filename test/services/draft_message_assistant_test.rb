@@ -7,7 +7,10 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
       name: "春の桜フェア",
       summary: "桜ラテを期間限定で販売します",
       description: "テイクアウト限定クーポンも配布します",
-      related_url: "https://example.com/sakura",
+      related_urls_attributes: [
+        { label: "メインページ", url: "https://example.com/sakura" },
+        { label: "クーポン案内", url: "https://example.com/coupon" }
+      ],
       hashtags: "#桜ラテ #限定",
       starts_at: Time.zone.parse("2027-03-20T10:00"),
       ends_at: Time.zone.parse("2027-04-10T20:00"),
@@ -36,7 +39,9 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal "x", request[:platform]
     assert_equal "project-#{@project.id}", request[:event_info][:event_ref]
     assert_equal "春の桜フェア", request[:event_info][:event_name]
-    assert_equal "桜ラテを期間限定で販売します\nテイクアウト限定クーポンも配布します", request[:event_info][:summary]
+    assert_includes request[:event_info][:summary], "桜ラテを期間限定で販売します\nテイクアウト限定クーポンも配布します"
+    assert_includes request[:event_info][:summary], "メインページ: https://example.com/sakura"
+    assert_includes request[:event_info][:summary], "クーポン案内: https://example.com/coupon"
     assert_equal "https://example.com/sakura", request[:event_info][:url]
     assert_equal "2027-03-20T10:00:00+09:00", request[:event_info][:starts_at]
     assert_equal "2027-04-10T20:00:00+09:00", request[:event_info][:ends_at]
@@ -116,9 +121,11 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
   end
 
   test "validates project consistency, bullets, draft message, and style options" do
-    @project.update_column(:related_url, "http:/missing-host")
+    @project.related_urls.each { |entry| entry.update_column(:url, "http:/missing-host") }
+    @project.related_urls.reload
     @assistant.generate(generation_mode: "generate", candidate_count: 1)
     assert_nil MessageApi::MockClient.instance.requests.last[:event_info][:url]
+    assert_not_includes MessageApi::MockClient.instance.requests.last[:event_info][:summary], "missing-host"
 
     @project.update_columns(
       starts_at: Time.zone.parse("2027-04-10T10:00"),

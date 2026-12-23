@@ -39,8 +39,19 @@
           <% if @project.description.present? %>
             <p class="mt-1 text-xs text-gray-500"><%= @project.description %></p>
           <% end %>
-          <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <%= external_http_link_to @project.related_url, @project.related_url %>
+          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+            <% if @project.related_urls.any? %>
+              <ul data-project-related-urls class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <% @project.related_urls.each do |related| %>
+                  <% link = external_http_link_to(related.url, related.url) %>
+                  <% next unless link %>
+                  <li class="inline-flex flex-wrap items-center gap-1">
+                    <span class="font-medium text-gray-600"><%= related.label %>:</span>
+                    <%= link %>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
             <% if @project.hashtag_list.any? %>
               <div class="flex flex-wrap gap-1">
                 <% @project.hashtag_list.each do |tag| %>

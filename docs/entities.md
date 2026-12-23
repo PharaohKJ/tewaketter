@@ -11,7 +11,8 @@ Rails（8.1 / SQLite）の ActiveRecord モデルにそのまま落とせる粒�
 | :--- | :--- | :--- | :--- |
 | `User` | `users` | X アカウントでログインする利用者 | `Membership`, `Session` |
 | `Session` | `sessions` | ログインセッション（Rails 8 の認証ジェネレータと同じ形） | `User` |
-| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `AlbumImage`, `Tag`, `SocialAccount` |
+| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `AlbumImage`, `Tag`, `ProjectRelatedUrl`, `SocialAccount` |
+| `ProjectRelatedUrl` | `project_related_urls` | プロジェクトに紐づくラベル・URL ペアの関連 URL（複数登録可） | `Project` |
 | `Membership` | `memberships` | ユーザーとプロジェクトを結び、ロール（管理者 / 参加者）を持つ | `User`, `Project` |
 | `Invitation` | `invitations` | ロールを指定した招待リンク | `Project`, `User` |
 | `SocialAccount` | `social_accounts` | 投稿先の SNS アカウントと OAuth トークン → Q1 | `Project` |
@@ -48,6 +49,7 @@ erDiagram
 
     PROJECTS ||--o{ ALBUM_IMAGES : "has"
     PROJECTS ||--o{ TAGS : "has"
+    PROJECTS ||--o{ PROJECT_RELATED_URLS : "has"
 
     PROJECTS ||--o{ POSTS : "has"
     USERS ||--o{ POSTS : "authors / is assigned / publishes"
@@ -86,7 +88,6 @@ erDiagram
         string name "プロジェクト名"
         text summary "概要（最大500文字）"
         text description "説明"
-        string related_url "関連URL"
         text hashtags "ハッシュタグ"
         datetime starts_at "開始日時"
         datetime ends_at "終了日時"
@@ -96,6 +97,14 @@ erDiagram
         integer creator_id FK "作成者"
         integer social_account_id FK "投稿先（未連携ならNULL）"
         datetime archived_at "アーカイブ日時"
+    }
+
+    PROJECT_RELATED_URLS {
+        integer id PK
+        integer project_id FK
+        string label "ラベル（最大100文字）"
+        string url "URL（http/https、最大2000文字）"
+        integer position "表示順"
     }
 
     MEMBERSHIPS {
@@ -263,7 +272,6 @@ end
 | `name` | string | NOT NULL | 100文字以内 |
 | `summary` | text | | 概要（500文字以内、任意） |
 | `description` | text | | 説明（任意） |
-| `related_url` | string | | 関連 URL（http/https、2,000文字以内、任意） |
 | `hashtags` | text | | ハッシュタグ（200文字以内、任意） |
 | `starts_at` | datetime | | 開始日時（任意。文章アシスタントでも参照） |
 | `ends_at` | datetime | | 終了日時（任意。開始日時以降。文章アシスタントでも参照） |
@@ -292,20 +300,32 @@ class Project < ApplicationRecord
   has_many :posts, dependent: :destroy
   has_many :album_images, dependent: :destroy
   has_many :tags, dependent: :destroy
+  has_many :related_urls, -> { order(:position, :id) }, class_name: "ProjectRelatedUrl", dependent: :destroy
 
   validates :name, presence: true, length: { maximum: 100 }
   validates :summary, length: { maximum: 500 }, allow_blank: true
-  validates :related_url, length: { maximum: 2000 }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
   validates :venue, length: { maximum: 500 }, allow_blank: true
   validates :organizer, length: { maximum: 200 }, allow_blank: true
   validates :audience, length: { maximum: 500 }, allow_blank: true
+  validate :related_urls_count_within_limit
   validate :ends_at_not_before_starts_at
 
   scope :active, -> { where(archived_at: nil) }
   after_create :add_creator_as_admin
 end
 ```
+
+### 3.3.1 ProjectRelatedUrl
+
+プロジェクトに複数登録できるラベル・URL のペア（1 プロジェクトあたり最大 20 件）。
+
+| カラム | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `project_id` | references | NOT NULL, FK | |
+| `label` | string | NOT NULL | ラベル（100文字以内、例: メインページ） |
+| `url` | string | NOT NULL | URL（http/https かつホスト名必須、2,000文字以内） |
+| `position` | integer | NOT NULL, default 0 | 表示順 |
 
 ### 3.4 Membership
 

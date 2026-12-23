@@ -18,10 +18,30 @@
     <%= form.text_area :description, rows: 3, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
   </div>
 
-  <div>
-    <%= form.label :related_url, t("projects.form.related_url"), class: "block font-medium text-gray-700" %>
-    <%= form.url_field :related_url, maxlength: 2000, placeholder: t("projects.form.related_url_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-  </div>
+  <fieldset data-controller="related-urls"
+            data-related-urls-max-count-value="<%= Project::MAX_RELATED_URLS_COUNT %>"
+            class="rounded border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+    <legend class="px-1 text-sm font-semibold text-gray-800"><%= t("projects.form.related_urls_heading") %></legend>
+    <p class="text-xs text-gray-600"><%= t("projects.form.related_urls_hint") %></p>
+    <div data-related-urls-target="list" class="space-y-2">
+      <%= form.fields_for :related_urls, include_id: false do |url_form| %>
+        <%= render "projects/related_url_fields", url_form: url_form %>
+      <% end %>
+    </div>
+    <template data-related-urls-target="template">
+      <%= form.fields_for :related_urls, ProjectRelatedUrl.new, child_index: "NEW_RECORD", include_id: false do |url_form| %>
+        <%= render "projects/related_url_fields", url_form: url_form %>
+      <% end %>
+    </template>
+    <div>
+      <button type="button"
+              data-related-urls-target="addButton"
+              data-action="click->related-urls#add"
+              class="cursor-pointer rounded border border-blue-600 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">
+        <%= t("projects.form.add_related_url") %>
+      </button>
+    </div>
+  </fieldset>
 
   <div>
     <%= form.label :hashtags, t("projects.form.hashtags"), class: "block font-medium text-gray-700" %>

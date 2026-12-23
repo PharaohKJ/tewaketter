@@ -1,0 +1,29 @@
+<% destroyed = url_form.object.marked_for_destruction? %>
+<div data-related-urls-target="row" class="grid gap-2 rounded border border-gray-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-end" <%= "hidden" if destroyed %>>
+  <%= url_form.hidden_field :id if url_form.object.persisted? %>
+  <%= url_form.hidden_field :_destroy, value: destroyed ? "1" : "0" %>
+
+  <div>
+    <%= url_form.label :label, t("projects.form.related_url_label"), class: "block text-xs font-medium text-gray-700" %>
+    <%= url_form.text_field :label,
+                            maxlength: ProjectRelatedUrl::MAX_LABEL_LENGTH,
+                            placeholder: t("projects.form.related_url_label_placeholder"),
+                            class: "mt-1 w-full rounded border border-gray-300 bg-white p-2 text-sm" %>
+  </div>
+
+  <div>
+    <%= url_form.label :url, t("projects.form.related_url_url"), class: "block text-xs font-medium text-gray-700" %>
+    <%= url_form.url_field :url,
+                           maxlength: ProjectRelatedUrl::MAX_URL_LENGTH,
+                           placeholder: t("projects.form.related_url_url_placeholder"),
+                           class: "mt-1 w-full rounded border border-gray-300 bg-white p-2 text-sm" %>
+  </div>
+
+  <div>
+    <button type="button"
+            data-action="click->related-urls#remove"
+            class="cursor-pointer rounded border border-red-300 bg-white px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50">
+      <%= t("projects.form.remove_related_url") %>
+    </button>
+  </div>
+</div>

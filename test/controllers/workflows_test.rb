@@ -389,7 +389,7 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "span", text: /※ ハッシュタグではありません。投稿には含まれません。/
   end
 
-  test "project creation and editing with summary, related_url, hashtags and admin permissions" do
+  test "project creation and editing with summary, related_urls, hashtags and admin permissions" do
     post session_path, params: { username: "admin" }
 
     post projects_path, params: {
@@ -397,7 +397,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
         name: "New Product Launch",
         summary: "Launch campaign for Product X",
         description: "Full details about Product X",
-        related_url: "https://example.com/product-x",
+        related_urls_attributes: {
+          "0" => { label: "メインページ", url: "https://example.com/product-x" },
+          "1" => { label: "資料", url: "https://example.com/docs" }
+        },
         hashtags: "#ProductX #Launch",
         starts_at: "2027-03-01T09:00",
         venue: "Main Hall"
@@ -406,7 +409,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_response :redirect
     new_project = Project.find_by!(name: "New Product Launch")
     assert_equal "Launch campaign for Product X", new_project.summary
-    assert_equal "https://example.com/product-x", new_project.related_url
+    assert_equal [
+      [ "メインページ", "https://example.com/product-x" ],
+      [ "資料", "https://example.com/docs" ]
+    ], new_project.related_urls.pluck(:label, :url)
     assert_equal [ "#ProductX", "#Launch" ], new_project.hashtag_list
     assert_equal Time.utc(2027, 3, 1, 0, 0, 0), new_project.starts_at.utc
     assert_equal "Main Hall", new_project.venue
@@ -414,7 +420,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     get project_path(new_project)
     assert_response :success
     assert_select "p", text: "Launch campaign for Product X"
+    assert_select "[data-project-related-urls] li", text: /メインページ:/
     assert_select "a[href='https://example.com/product-x']", text: "https://example.com/product-x"
+    assert_select "[data-project-related-urls] li", text: /資料:/
+    assert_select "a[href='https://example.com/docs']", text: "https://example.com/docs"
     assert_select "span", text: "#ProductX"
     assert_select "a", text: "プロジェクト設定を編集"
 
@@ -428,12 +437,19 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "input[name='project[name]'][value='New Product Launch']"
     assert_select "input[name='project[summary]'][value='Launch campaign for Product X']"
+    assert_select "input[value='メインページ']"
+    assert_select "input[value='https://example.com/product-x']"
 
+    first_url, second_url = new_project.related_urls.to_a
     patch project_path(new_project), params: {
       project: {
         name: "New Product Launch v2",
         summary: "Updated Summary",
-        related_url: "https://example.com/v2",
+        related_urls_attributes: {
+          "0" => { id: first_url.id, label: "公式サイト", url: "https://example.com/v2", _destroy: "0" },
+          "1" => { id: second_url.id, _destroy: "1" },
+          "2" => { label: "参加登録", url: "https://example.com/register" }
+        },
         hashtags: "#V2 #Release",
         starts_at: "2027-03-20T10:00",
         ends_at: "2027-04-10T20:00",
@@ -446,7 +462,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     new_project.reload
     assert_equal "New Product Launch v2", new_project.name
     assert_equal "Updated Summary", new_project.summary
-    assert_equal "https://example.com/v2", new_project.related_url
+    assert_equal [
+      [ "公式サイト", "https://example.com/v2" ],
+      [ "参加登録", "https://example.com/register" ]
+    ], new_project.related_urls.pluck(:label, :url)
     assert_equal Time.utc(2027, 3, 20, 1, 0, 0), new_project.starts_at.utc
     assert_equal Time.utc(2027, 4, 10, 11, 0, 0), new_project.ends_at.utc
     assert_equal "オンライン開催", new_project.venue
@@ -455,6 +474,11 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
 
     get project_path(new_project)
     assert_response :success
+    assert_select "header", text: /公式サイト:/
+    assert_select "a[href='https://example.com/v2']"
+    assert_select "header", text: /参加登録:/
+    assert_select "a[href='https://example.com/register']"
+    assert_select "a[href='https://example.com/docs']", count: 0
     assert_select "header", text: /オンライン開催/
     assert_select "header", text: /開発チーム/
     assert_select "header", text: /エンジニア/
@@ -483,7 +507,8 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
   end
 
   test "a stored project URL without a host is not rendered as a link" do
-    @project.update_column(:related_url, "http:/missing-host")
+    entry = @project.related_urls.create!(label: "無効リンク", url: "https://example.com/valid")
+    entry.update_column(:url, "http:/missing-host")
     post session_path, params: { username: "admin" }
 
     get project_path(@project)

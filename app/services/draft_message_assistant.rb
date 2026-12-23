@@ -219,7 +219,14 @@ class DraftMessageAssistant
       raise ValidationError, I18n.t("draft_assistant.errors.ends_at_before_starts_at")
     end
 
-    summary = @project.assistant_summary.to_s.strip.presence
+    valid_urls = project_valid_related_urls
+    summary_parts = [ @project.assistant_summary.to_s.strip.presence ].compact
+    if valid_urls.any?
+      url_lines = valid_urls.map { |label, url| label.present? ? "#{label}: #{url}" : url }
+      summary_parts << "#{I18n.t("draft_assistant.fields.url")}:\n#{url_lines.join("\n")}"
+    end
+
+    summary = summary_parts.join("\n\n").presence
     venue = @project.venue.to_s.strip.presence
     organizer = @project.organizer.to_s.strip.presence
     audience = @project.audience.to_s.strip.presence
@@ -231,10 +238,19 @@ class DraftMessageAssistant
       ends_at: @project.ends_at&.in_time_zone&.iso8601,
       venue: venue&.truncate(MAX_VENUE_LENGTH, omission: ""),
       summary: summary&.truncate(MAX_SUMMARY_LENGTH, omission: ""),
-      url: valid_project_url(@project.related_url),
+      url: valid_urls.first&.last,
       audience: audience&.truncate(MAX_AUDIENCE_LENGTH, omission: ""),
       organizer: organizer&.truncate(MAX_ORGANIZER_LENGTH, omission: "")
     }.compact
+  end
+
+  def project_valid_related_urls
+    @project.related_urls.filter_map do |entry|
+      url = valid_project_url(entry.url)
+      next unless url
+
+      [ entry.label.to_s.strip.presence, url ]
+    end
   end
 
   def valid_project_url(raw_url)

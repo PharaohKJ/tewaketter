@@ -9,6 +9,7 @@ class ProjectsController < ApplicationController
 
   def new
     @project = Project.new
+    @project.related_urls.build
   end
 
   def create
@@ -35,6 +36,7 @@ class ProjectsController < ApplicationController
   end
 
   def edit
+    @project.related_urls.build if @project.related_urls.empty?
   end
 
   def update
@@ -68,7 +70,6 @@ class ProjectsController < ApplicationController
       :name,
       :description,
       :summary,
-      :related_url,
       :hashtags,
       :starts_at,
       :ends_at,
@@ -76,7 +77,8 @@ class ProjectsController < ApplicationController
       :organizer,
       :audience,
       :image,
-      :remove_image
+      :remove_image,
+      related_urls_attributes: %i[id label url position _destroy]
     )
   end
 end
