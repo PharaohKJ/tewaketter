@@ -277,7 +277,7 @@ end
 | `ends_at` | datetime | | 終了日時（任意。開始日時以降。文章アシスタントでも参照） |
 | `venue` | string | | 場所（500文字以内、任意。文章アシスタントでも参照） |
 | `organizer` | string | | 主催者（200文字以内、任意。文章アシスタントでも参照） |
-| `audience` | string | | 対象者（500文字以内、任意。文章アシスタントでも参照） |
+| `audience` | string | | 対象者（想定読者・参加対象者。500文字以内、任意。運営メンバーではなく X 告知を読む層・イベント参加対象層を指定し、文章アシスタントの表現調整や整合性チェックに利用） |
 | `creator_id` | references | NOT NULL, FK → users | 作成者（記録用。権限は `Membership` で判定する） |
 | `social_account_id` | references | FK → social_accounts | 投稿先。未連携なら NULL |
 | `archived_at` | datetime | | NULL でなければアーカイブ中（※アーカイブ操作 UI は未実装） |

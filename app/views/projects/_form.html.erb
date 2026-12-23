@@ -71,6 +71,13 @@
       <div class="sm:col-span-2">
         <%= form.label :audience, t("projects.form.audience"), class: "block text-sm font-medium text-gray-700" %>
         <%= form.text_field :audience, maxlength: Project::MAX_AUDIENCE_LENGTH, placeholder: t("projects.form.audience_placeholder"), class: "mt-1 w-full rounded border bg-white p-2" %>
+        <div data-audience-use-cases class="mt-1.5 rounded border border-blue-100 bg-blue-50/60 p-2.5 text-xs text-gray-700 space-y-1">
+          <p class="font-medium text-gray-800"><%= t("projects.form.audience_meaning") %></p>
+          <ul class="list-disc pl-4 space-y-0.5 text-gray-600">
+            <li><%= t("projects.form.audience_use_case_generate") %></li>
+            <li><%= t("projects.form.audience_use_case_proofread") %></li>
+          </ul>
+        </div>
       </div>
     </div>
   </fieldset>

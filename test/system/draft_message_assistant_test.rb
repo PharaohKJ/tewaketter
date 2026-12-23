@@ -162,9 +162,10 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
 
   test "updates in project settings are referenced by assistant and non-admins do not see edit link" do
     visit edit_project_path(@project, locale: :ja)
+    assert_selector "[data-audience-use-cases]", text: /プロジェクトの運営メンバーではなく/
     fill_in "場所", with: "渋谷ポップアップストア"
     fill_in "主催者", with: "イベント企画部"
-    fill_in "対象者", with: "コーヒー好き全般"
+    fill_in "対象者（想定読者・参加対象者）", with: "コーヒー好き全般"
     click_button "変更を保存"
     assert_text "プロジェクト情報を更新しました。"
 

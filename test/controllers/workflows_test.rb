@@ -439,6 +439,10 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     assert_select "input[name='project[summary]'][value='Launch campaign for Product X']"
     assert_select "input[value='メインページ']"
     assert_select "input[value='https://example.com/product-x']"
+    assert_select "label[for='project_audience']", text: "対象者（想定読者・参加対象者）"
+    assert_select "[data-audience-use-cases]", text: /プロジェクトの運営メンバーではなく/
+    assert_select "[data-audience-use-cases] li", text: /文章生成:/
+    assert_select "[data-audience-use-cases] li", text: /下書き校正:/
 
     first_url, second_url = new_project.related_urls.to_a
     patch project_path(new_project), params: {
@@ -504,6 +508,17 @@ class WorkflowsTest < ActionDispatch::IntegrationTest
     patch project_path(new_project), params: { project: { name: "Hacked" } }
     assert_redirected_to project_path(new_project)
     assert_equal "New Product Launch v2", new_project.reload.name
+  end
+
+  test "project form explains target audience meaning and use cases in English" do
+    post session_path, params: { username: "admin" }
+
+    get edit_project_path(@project, locale: :en)
+    assert_response :success
+    assert_select "label[for='project_audience']", text: "Target Audience (Intended Readers / Participants)"
+    assert_select "[data-audience-use-cases]", text: /not the internal project members/
+    assert_select "[data-audience-use-cases] li", text: /Draft generation:/
+    assert_select "[data-audience-use-cases] li", text: /Proofreading:/
   end
 
   test "a stored project URL without a host is not rendered as a link" do
