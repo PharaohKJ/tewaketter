@@ -188,7 +188,7 @@
       </label>
       <select id="<%= prefix %>_assistant_proofread_level"
               data-message-assistant-target="proofreadLevel"
-              class="mt-1 w-full rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs">
+              class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2.5 pr-8 text-xs">
         <% MessageApi::PROOFREAD_LEVELS.each do |level| %>
           <option value="<%= level %>" <%= "selected" if level == "standard" %>>
             <%= t("draft_assistant.fields.proofread_levels.#{level}") %>
@@ -225,7 +225,7 @@
         </label>
         <select id="<%= prefix %>_assistant_style_preset"
                 data-message-assistant-target="stylePreset"
-                class="mt-1 w-full rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs">
+                class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2.5 pr-8 text-xs">
           <option value=""><%= t("draft_assistant.fields.style_preset_default") %></option>
           <% presets.each do |preset| %>
             <option value="<%= preset.id %>">
@@ -241,7 +241,7 @@
         </label>
         <select id="<%= prefix %>_assistant_candidate_count"
                 data-message-assistant-target="candidateCount"
-                class="mt-1 w-full rounded border border-gray-300 bg-white px-2.5 py-1.5 text-xs">
+                class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2.5 pr-8 text-xs">
           <% DraftMessageAssistant::CANDIDATE_COUNT_RANGE.each do |count| %>
             <option value="<%= count %>" <%= "selected" if count == 3 %>>
               <%= t("draft_assistant.fields.candidate_count_option", count: count) %>
@@ -278,7 +278,7 @@
           <label for="<%= prefix %>_assistant_tone" class="block text-xs font-medium text-gray-700">
             <%= t("draft_assistant.fields.tone") %>
           </label>
-          <select id="<%= prefix %>_assistant_tone" data-message-assistant-target="tone" class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs">
+          <select id="<%= prefix %>_assistant_tone" data-message-assistant-target="tone" class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs">
             <option value=""><%= t("draft_assistant.fields.option_preset_default") %></option>
             <% MessageApi::TONES.each do |tone| %>
               <option value="<%= tone %>"><%= t("draft_assistant.fields.tones.#{tone}") %></option>
@@ -290,7 +290,7 @@
           <label for="<%= prefix %>_assistant_writing_style" class="block text-xs font-medium text-gray-700">
             <%= t("draft_assistant.fields.writing_style") %>
           </label>
-          <select id="<%= prefix %>_assistant_writing_style" data-message-assistant-target="writingStyle" class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs">
+          <select id="<%= prefix %>_assistant_writing_style" data-message-assistant-target="writingStyle" class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs">
             <option value=""><%= t("draft_assistant.fields.option_preset_default") %></option>
             <% MessageApi::WRITING_STYLES.each do |ws| %>
               <option value="<%= ws %>"><%= t("draft_assistant.fields.writing_styles.#{ws}") %></option>
@@ -302,7 +302,7 @@
           <label for="<%= prefix %>_assistant_length" class="block text-xs font-medium text-gray-700">
             <%= t("draft_assistant.fields.length") %>
           </label>
-          <select id="<%= prefix %>_assistant_length" data-message-assistant-target="length" class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs">
+          <select id="<%= prefix %>_assistant_length" data-message-assistant-target="length" class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs">
             <option value=""><%= t("draft_assistant.fields.option_preset_default") %></option>
             <% MessageApi::LENGTHS.each do |len| %>
               <option value="<%= len %>"><%= t("draft_assistant.fields.lengths.#{len}") %></option>
@@ -314,7 +314,7 @@
           <label for="<%= prefix %>_assistant_emoji_amount" class="block text-xs font-medium text-gray-700">
             <%= t("draft_assistant.fields.emoji_amount") %>
           </label>
-          <select id="<%= prefix %>_assistant_emoji_amount" data-message-assistant-target="emojiAmount" class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs">
+          <select id="<%= prefix %>_assistant_emoji_amount" data-message-assistant-target="emojiAmount" class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs">
             <option value=""><%= t("draft_assistant.fields.option_preset_default") %></option>
             <% MessageApi::EMOJI_AMOUNTS.each do |amount| %>
               <option value="<%= amount %>"><%= t("draft_assistant.fields.emoji_amounts.#{amount}") %></option>
@@ -340,7 +340,7 @@
           <label for="<%= prefix %>_assistant_output_language" class="block text-xs font-medium text-gray-700">
             <%= t("draft_assistant.fields.output_language") %>
           </label>
-          <select id="<%= prefix %>_assistant_output_language" data-message-assistant-target="outputLanguage" class="mt-1 w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-xs">
+          <select id="<%= prefix %>_assistant_output_language" data-message-assistant-target="outputLanguage" class="mt-1 w-full rounded border border-gray-300 bg-white py-1.5 pl-2 pr-8 text-xs">
             <option value=""><%= t("draft_assistant.fields.option_preset_default") %></option>
             <% MessageApi::OUTPUT_LANGUAGES.each do |lang| %>
               <option value="<%= lang %>"><%= t("draft_assistant.fields.output_languages.#{lang}") %></option>
