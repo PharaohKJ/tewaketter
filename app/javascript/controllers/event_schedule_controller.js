@@ -30,6 +30,10 @@ export default class extends Controller {
   startsAtChanged() {
     const newStartsAt = this.startsAtValue()
     if (parseDatetimeLocal(newStartsAt) === null) {
+      const isBadInput = this.hasStartsAtTarget && Boolean(this.startsAtTarget.validity?.badInput)
+      if (newStartsAt.trim() === "" && !isBadInput) {
+        this.previousStartsAt = null
+      }
       this.clearAutoNotice()
       this.updateState()
       return

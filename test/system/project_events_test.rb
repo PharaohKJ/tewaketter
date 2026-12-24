@@ -158,6 +158,50 @@ class ProjectEventsSystemTest < ActionDispatch::SystemTestCase
     assert_equal "2027-01-12T19:00", find("#project_event_ends_at").value
   end
 
+  test "clearing start datetime directly resets previousStartsAt so re-entering start keeps manual end datetime" do
+    visit new_project_event_path(@project, locale: :ja)
+
+    set_datetime_input("project_event_starts_at", "2027-01-09T10:00")
+    assert_equal "2027-01-09T18:00", find("#project_event_ends_at").value
+
+    # Clear start datetime directly without using the dedicated clear button
+    set_datetime_input("project_event_starts_at", "")
+    assert_equal "", find("#project_event_starts_at").value
+    assert find("[data-event-schedule-target='clearStartsAtButton']").disabled?
+
+    # Change end datetime, then enter a new start datetime -> end datetime must be kept
+    set_datetime_input("project_event_ends_at", "2027-01-11T20:00")
+    set_datetime_input("project_event_starts_at", "2027-01-11T10:00")
+    assert_equal "2027-01-11T20:00", find("#project_event_ends_at").value
+    assert_no_selector "[data-event-schedule-target='autoNotice']", visible: true
+  end
+
+  test "temporary badInput on start datetime preserves previousStartsAt" do
+    visit new_project_event_path(@project, locale: :ja)
+
+    set_datetime_input("project_event_starts_at", "2027-01-09T10:00")
+    set_datetime_input("project_event_ends_at", "2027-01-09T12:00")
+
+    # Simulate partial browser edit where datetime-local reports empty value with validity.badInput = true
+    page.execute_script(<<~JS)
+      const input = document.getElementById("project_event_starts_at")
+      Object.defineProperty(input, "validity", {
+        configurable: true,
+        get: () => ({ badInput: true })
+      })
+      try {
+        input.value = ""
+        input.dispatchEvent(new Event("input", { bubbles: true }))
+        input.dispatchEvent(new Event("change", { bubbles: true }))
+      } finally {
+        delete input.validity
+      }
+    JS
+
+    set_datetime_input("project_event_starts_at", "2027-01-10T15:00")
+    assert_equal "2027-01-10T17:00", find("#project_event_ends_at").value
+  end
+
   private
 
   def set_datetime_input(element_id, value)

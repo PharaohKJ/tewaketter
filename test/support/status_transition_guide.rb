@@ -816,10 +816,20 @@ module StatusTransitionGuide
               const lightbox = document.getElementById('lightbox');
               const img = document.getElementById('lightbox-img');
               const caption = document.getElementById('lightbox-caption');
+              const prevBtn = document.getElementById('lb-prev');
+              const nextBtn = document.getElementById('lb-next');
+              const closeBtn = document.getElementById('lb-close');
+              const focusableButtons = [prevBtn, nextBtn, closeBtn];
               let currentIndex = -1;
+              let lastTrigger = null;
 
-              function openAt(index) {
+              function openAt(index, triggerEl = null) {
                 if (index < 0 || index >= triggers.length) return;
+                const wasOpen = lightbox.classList.contains('open');
+                if (!wasOpen) {
+                  const active = document.activeElement;
+                  lastTrigger = triggerEl || (active instanceof HTMLElement && active !== document.body ? active : triggers[index]);
+                }
                 currentIndex = index;
                 const el = triggers[currentIndex];
                 img.src = el.dataset.lightboxSrc;
@@ -827,21 +837,46 @@ module StatusTransitionGuide
                 caption.textContent = el.dataset.lightboxCaption;
                 lightbox.classList.add('open');
                 document.body.style.overflow = 'hidden';
+                if (!wasOpen) {
+                  closeBtn.focus();
+                }
               }
 
               function close() {
+                if (!lightbox.classList.contains('open')) return;
                 lightbox.classList.remove('open');
                 document.body.style.overflow = '';
+                const restoreTarget = lastTrigger;
+                lastTrigger = null;
+                if (restoreTarget && typeof restoreTarget.focus === 'function') {
+                  restoreTarget.focus();
+                }
               }
 
-              triggers.forEach((el, index) => el.addEventListener('click', () => openAt(index)));
-              document.getElementById('lb-prev').addEventListener('click', () => openAt((currentIndex - 1 + triggers.length) % triggers.length));
-              document.getElementById('lb-next').addEventListener('click', () => openAt((currentIndex + 1) % triggers.length));
-              document.getElementById('lb-close').addEventListener('click', close);
+              function trapFocus(event) {
+                const first = focusableButtons[0];
+                const last = focusableButtons[focusableButtons.length - 1];
+                const active = document.activeElement;
+                if (event.shiftKey) {
+                  if (active === first || !lightbox.contains(active)) {
+                    event.preventDefault();
+                    last.focus();
+                  }
+                } else if (active === last || !lightbox.contains(active)) {
+                  event.preventDefault();
+                  first.focus();
+                }
+              }
+
+              triggers.forEach((el, index) => el.addEventListener('click', () => openAt(index, el)));
+              prevBtn.addEventListener('click', () => openAt((currentIndex - 1 + triggers.length) % triggers.length));
+              nextBtn.addEventListener('click', () => openAt((currentIndex + 1) % triggers.length));
+              closeBtn.addEventListener('click', close);
               lightbox.addEventListener('click', (event) => { if (event.target === lightbox) close(); });
               document.addEventListener('keydown', (event) => {
                 if (!lightbox.classList.contains('open')) return;
                 if (event.key === 'Escape') close();
+                if (event.key === 'Tab') trapFocus(event);
                 if (event.key === 'ArrowLeft') openAt((currentIndex - 1 + triggers.length) % triggers.length);
                 if (event.key === 'ArrowRight') openAt((currentIndex + 1) % triggers.length);
               });
