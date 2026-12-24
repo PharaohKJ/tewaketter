@@ -1,0 +1,111 @@
+@startuml
+<style>
+root {
+  FontName Helvetica
+  FontSize 12
+  FontColor #000000
+  BackGroundColor #FFFFFF
+  LineColor #000000
+  LineThickness 0.75
+  RoundCorner 0
+  Shadowing 0
+}
+
+title { FontSize 14; FontStyle bold; FontColor #000000; BackGroundColor transparent; LineColor transparent; LineThickness 0 }
+note { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+
+componentDiagram {
+  actor     { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  component { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  package   { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  node      { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  database  { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  cloud     { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  folder    { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  artifact  { BackGroundColor #FFFFFF; LineColor #000000; FontColor #000000 }
+  arrow     { LineColor #000000; LineThickness 0.75 }
+}
+</style>
+
+title tewaketter 配置図（本番構成・通信プロトコル）
+top to bottom direction
+
+node "利用者の端末" <<device>> as ClientDevice {
+  node "Web ブラウザ" <<execution environment>> as Browser {
+    component "フロントエンド\nHTML / Tailwind CSS\nHotwire (Turbo / Stimulus)\nImport Maps (ESM)" as Frontend
+  }
+}
+
+node "アプリケーションサーバー\n(Linux / Docker Host・Kamal 配置)" <<server>> as AppHost {
+  node "kamal-proxy" <<container>> as KamalProxy {
+    component "リバースプロキシ\nTLS 終端 (:443 / :80)" as ProxyComp
+  }
+
+  node "tewaketter コンテナ (Ruby 4.0 / Rails 8.1)" <<container>> as AppContainer {
+    component "Thruster (bin/thrust :80)\n圧縮・X-Sendfile・キャッシュ" as Thruster
+
+    node "Puma プロセス (:3000)" <<execution environment>> as Puma {
+      component "Rails Web アプリ\nOmniAuth / Active Storage\n同期投稿・文章アシスタント" as RailsWeb
+      component "Solid Queue Supervisor\nposting(2) / ai(1) ワーカー\n※SOLID_QUEUE_IN_PUMA=true" as SolidQueue
+      component "Action Cable (/cable)\nSolid Cable\n(0.1s ポーリング)" as Cable
+      RailsWeb -[hidden]right- SolidQueue
+      SolidQueue -[hidden]right- Cable
+    }
+  }
+
+  node "永続ボリューム\n(tewaketter_storage:/rails/storage)" <<storage>> as StorageVol {
+    folder "Active Storage Disk\n元画像・サムネイル\n(libvips 処理)" as LocalDisk
+    database "SQLite DB 群\nprimary / queue\ncable / cache" as SqliteDB
+    LocalDisk -[hidden]right- SqliteDB
+  }
+}
+
+cloud "X (Twitter)" as XCloud {
+  component "X OAuth 2.0 認可\n(PKCE)" as XOAuth
+  component "X API v2 (api.x.com)\n/2/tweets, /2/media/upload\n/2/oauth2/token" as XApi
+  XOAuth -[hidden]down- XApi
+}
+
+cloud "MEGA\n(Message Generator API)" as MegaCloud {
+  component "文章生成・校正 API\n/v1/generation-jobs\n/v1/style-presets" as MegaApi
+}
+
+cloud "チャットサービス" as ChatCloud {
+  component "Discord Webhook\ndiscord.com/api/webhooks/..." as Discord
+  component "Slack Incoming Webhook\nhooks.slack.com/services/..." as Slack
+  Discord -[hidden]down- Slack
+}
+
+XCloud -[hidden]right- MegaCloud
+MegaCloud -[hidden]right- ChatCloud
+
+Frontend -down-> ProxyComp : <<HTTPS (HTTP/1.1, HTTP/2)>>\n画面・フォーム・画像・fetch (JSON)\n[Session Cookie + CSRF]
+Frontend <-down-> ProxyComp : <<WSS (WebSocket over TLS)>>\nAction Cable (/cable) / Turbo Streams
+Frontend -down---> XOAuth : <<HTTPS / OAuth 2.0 (PKCE)>>\nログイン・投稿先連携リダイレクト
+
+ProxyComp <-down-> Thruster : <<HTTP / WebSocket>>\nコンテナ内部 (:80)
+Thruster <-down-> RailsWeb : <<HTTP/1.1>>\n127.0.0.1:3000
+Thruster <-down-> Cable : <<WebSocket>>\n127.0.0.1:3000/cable
+
+RailsWeb -down-> LocalDisk : <<POSIX File I/O>>\n画像保存・配信
+RailsWeb -down-> SqliteDB : <<SQLite C API>>\nprimary / queue / cache
+SolidQueue -down-> LocalDisk : <<POSIX File I/O / libvips>>\nサムネイル生成・削除
+SolidQueue <-down-> SqliteDB : <<SQLite C API>>\nqueue / primary / cable
+Cable <-down-> SqliteDB : <<SQLite C API>>\ncable (Pub/Sub)
+
+StorageVol -[hidden]down- MegaCloud
+
+RailsWeb -down--> XOAuth : <<HTTPS / OAuth 2.0>>\n認可コード交換・ユーザー取得
+RailsWeb -down--> XApi : <<HTTPS / REST (JSON)>>\n即時投稿・トークン更新\n[Bearer / Basic Auth]
+SolidQueue -down--> XApi : <<HTTPS / REST (JSON)>>\n予約投稿 (PublishPostJob)
+RailsWeb -down--> MegaApi : <<HTTPS / REST (JSON)>>\n文章生成・校正・再生成\n[Bearer Token]
+SolidQueue -down--> Discord : <<HTTPS / Webhook (JSON) :443>>\nイベント通知 (テストは Web 同期)
+SolidQueue -down--> Slack : <<HTTPS / Webhook (JSON) :443>>\nイベント通知 (テストは Web 同期)
+
+note bottom of MegaCloud
+  GraphQL・Redis・外部 RDBMS・SMTP は不使用。
+  開発環境 (bin/dev) は HTTP/WS (127.0.0.1:3000) で
+  Puma と Solid Queue (bin/jobs) を別プロセス起動。
+end note
+
+@enduml
