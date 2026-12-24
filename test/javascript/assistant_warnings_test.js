@@ -118,3 +118,54 @@ test("falls back cleanly for non-consistency warnings", () => {
     "length_exceeded: 登録済みハッシュタグを付与した結果、X の文字数上限（280）を超えています（現在 290）。"
   )
 })
+
+test("inserts literal placeholder-like and replacement-pattern characters without re-interpolating", () => {
+  const mismatchWarning = {
+    kind: "consistency",
+    message: "mismatch",
+    consistency: {
+      kind: "mismatch",
+      event_field: "url",
+      event_values: ["https://example.com/?cost=$&"],
+      value_type: "url",
+      matched_text: "%{expected} $&"
+    }
+  }
+  assert.equal(
+    formatAssistantWarning(mismatchWarning, JA_I18N),
+    "本文の「%{expected} $&」が設定されたURL（https://example.com/?cost=$&）と一致しません。"
+  )
+
+  const missingWithValueWarning = {
+    kind: "consistency",
+    message: "missing",
+    consistency: {
+      kind: "missing",
+      event_field: "%{expected}",
+      event_values: ["https://example.com/$&"],
+      value_type: null,
+      matched_text: null
+    }
+  }
+  assert.equal(
+    formatAssistantWarning(missingWithValueWarning, JA_I18N),
+    "設定された%{expected}（https://example.com/$&）が本文に記載されていません。"
+  )
+
+  const missingFieldOnlyWarning = {
+    kind: "consistency",
+    message: "missing",
+    consistency: {
+      kind: "missing",
+      event_field: "$& %{field}",
+      event_values: [],
+      value_type: null,
+      matched_text: null
+    }
+  }
+  const missingOnlyI18n = { ...JA_I18N, consistencyMissingWithValue: undefined }
+  assert.equal(
+    formatAssistantWarning(missingFieldOnlyWarning, missingOnlyI18n),
+    "設定された$& %{field}が本文に記載されていません。"
+  )
+})

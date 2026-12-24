@@ -33,6 +33,7 @@ class Project < ApplicationRecord
                                 reject_if: ->(attrs) { attrs["id"].blank? && attrs["label"].blank? && attrs["url"].blank? }
 
   validates :name, presence: true, length: { maximum: 100 }
+  # 既存データの互換維持は行わない前提（上限超過分はマイグレーション等で切り捨て許容）のため、常に上限を検証する。
   validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
   validate :related_urls_count_within_limit

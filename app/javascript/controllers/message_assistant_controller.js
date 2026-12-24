@@ -178,7 +178,7 @@ export default class extends Controller {
     await this.performRequest(this.proofreadUrlValue, payload, this.i18nValue.proofreading)
   }
 
-  async regenerateCandidate(jobId, candidateId, instructionInput, generationMode) {
+  async regenerateCandidate(jobId, candidateId, instructionInput, generationMode, context = {}) {
     if (!this.canExecute()) return
 
     const instruction = instructionInput.value.trim()
@@ -193,8 +193,11 @@ export default class extends Controller {
         job_id: jobId,
         candidate_id: candidateId,
         generation_mode: generationMode || "",
-        event_id: this.selectedEventId(),
+        event_id: context.eventId ?? "",
+        use_project_event_info: context.useProjectEventInfo === false ? "0" : "1",
         hashtag_mode: generationMode === "proofread" ? "" : this.selectedHashtagMode(),
+        source_hashtag_mode: generationMode === "proofread" ? "" : (context.hashtagMode || ""),
+        style_preset_id: context.stylePresetId || "",
         additional_instruction: instruction,
         candidate_count: this.hasCandidateCountTarget ? this.candidateCountTarget.value : "2",
         style_parameters: this.styleParametersPayload()
@@ -434,7 +437,7 @@ export default class extends Controller {
     }
 
     if (result.job_id) {
-      card.appendChild(this.buildRegenerateBox(result.job_id, candidate.candidate_id, result.generation_mode))
+      card.appendChild(this.buildRegenerateBox(result, candidate.candidate_id))
     }
 
     return card
@@ -524,7 +527,16 @@ export default class extends Controller {
     return box
   }
 
-  buildRegenerateBox(jobId, candidateId, generationMode) {
+  buildRegenerateBox(result, candidateId) {
+    const jobId = result.job_id
+    const generationMode = result.generation_mode
+    const context = {
+      eventId: result.event_id != null ? String(result.event_id) : "",
+      useProjectEventInfo: result.use_project_event_info !== false,
+      hashtagMode: result.hashtag_mode || "",
+      stylePresetId: result.style_preset_id || ""
+    }
+
     const details = document.createElement("details")
     details.className = "border-t border-gray-100 pt-2"
 
@@ -544,7 +556,7 @@ export default class extends Controller {
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault()
-        this.regenerateCandidate(jobId, candidateId, input, generationMode)
+        this.regenerateCandidate(jobId, candidateId, input, generationMode, context)
       }
     })
 
@@ -553,7 +565,7 @@ export default class extends Controller {
     button.dataset.assistantDynamicButton = "true"
     button.className = "cursor-pointer rounded border border-indigo-600 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
     button.textContent = this.i18nValue.regenerateSubmit
-    button.addEventListener("click", () => this.regenerateCandidate(jobId, candidateId, input, generationMode))
+    button.addEventListener("click", () => this.regenerateCandidate(jobId, candidateId, input, generationMode, context))
 
     row.appendChild(input)
     row.appendChild(button)

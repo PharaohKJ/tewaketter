@@ -95,7 +95,10 @@ class DraftAssistantsController < ApplicationController
       :candidate_id,
       :generation_mode,
       :event_id,
+      :use_project_event_info,
       :hashtag_mode,
+      :source_hashtag_mode,
+      :style_preset_id,
       :additional_instruction,
       :candidate_count,
       style_parameters: %i[tone writing_style length emoji_amount hashtag_count output_language]

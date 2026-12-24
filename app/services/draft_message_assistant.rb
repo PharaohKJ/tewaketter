@@ -22,6 +22,7 @@ class DraftMessageAssistant
   X_URL_FIXED_LENGTH = 23
   HASHTAG_MODES = %w[registered_only none ai].freeze
   DEFAULT_HASHTAG_MODE = "registered_only"
+  DEFAULT_AI_HASHTAG_COUNT = 3
   JAPANESE_WDAYS = %w[日 月 火 水 木 金 土].freeze
   X_WEIGHT_ONE_RANGES = [
     (0x0000..0x10FF),
@@ -29,7 +30,28 @@ class DraftMessageAssistant
     (0x2010..0x201F),
     (0x2032..0x2037)
   ].freeze
-  URL_PATTERN = %r{https?://[\x21-\x7e]*}i
+  EMOJI_PATTERN = /\A(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F|\p{Extended_Pictographic}\p{Emoji_Modifier}|\p{Extended_Pictographic}\u200D|[\u{1F1E6}-\u{1F1FF}]{2}|[0-9#*]\uFE0F?\u20E3|\p{Emoji}\uFE0F)/
+  SCHEME_LESS_TLDS = %w[
+    com net org edu gov mil int info biz name pro coop museum aero jobs travel mobi cat tel asia post xxx
+    app dev io ai co me tv fm ly gg sh cc to so vc is it de fr uk us ca au nz kr cn tw hk sg in br ru nl se
+    no fi dk es pt pl ch at be eu jp
+    tech page link live cloud site online shop store club xyz social media news blog design studio works tools
+    space world events event community academy digital email games group guide help host hub inc life love
+    marketing network one open plus press pub run services solutions stream support systems team tips today
+    top training video web website wiki zone
+  ].freeze
+  URL_PATTERN = %r{
+    https?://[\x21-\x7e]+
+    |
+    (?<![A-Za-z0-9_\/\\@.#\-])
+    (?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?\.)+
+    (?:#{SCHEME_LESS_TLDS.join("|")})
+    (?![a-z0-9\-_])
+    (?::\d+)?
+    (?:[\/?#][\x21-\x7e]*)?
+  }ix
+  HASHTAG_PATTERN = /(?<![\p{L}\p{M}\p{N}_\/&])[#＃]([\p{L}\p{M}\p{N}_]+)/
+  DIGITS_ONLY_PATTERN = /\A\p{N}+\z/
   CANDIDATE_COUNT_RANGE = (1..5)
   STYLE_PRESETS_CACHE_KEY = "message_api/style_presets/v1"
   STYLE_PRESETS_CACHE_TTL = 10.minutes
@@ -131,9 +153,12 @@ class DraftMessageAssistant
       raise ValidationError, I18n.t("draft_assistant.errors.invalid_proofread_level")
     end
 
-    event_info = if ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
-      project_event_info(event: resolve_event(params[:event_id]), include_hashtags: true)
+    use_project_info = ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
+    event = use_project_info ? resolve_event(params[:event_id]) : nil
+    event_info = if use_project_info
+      project_event_info(event: event, include_hashtags: true)
     end
+    style_preset_id = extract_style_preset_id(params)
 
     result = @client.proofread(
       owner_id: owner_id,
@@ -141,13 +166,18 @@ class DraftMessageAssistant
       draft_message: draft_message,
       proofread_level: level,
       event_info: event_info,
-      style_preset_id: extract_style_preset_id(params),
+      style_preset_id: style_preset_id,
       style_parameters: extract_style_parameters(params),
       style_instruction: extract_style_instruction(params),
       correlation_id: @correlation_id
     )
 
-    serialize_result(result)
+    serialize_result(
+      result,
+      event_id: event&.id,
+      use_project_event_info: use_project_info,
+      style_preset_id: style_preset_id
+    )
   end
 
   def regenerate(params)
@@ -162,11 +192,23 @@ class DraftMessageAssistant
 
     candidate_id = params[:candidate_id].to_s.strip.presence
     candidate_count = extract_candidate_count(params[:candidate_count], default: 2)
-    event = resolve_event(params[:event_id])
+    use_project_info = params.key?(:use_project_event_info) ? ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info]) : true
+    event = use_project_info ? resolve_event(params[:event_id]) : nil
     raw_style_parameters = extract_style_parameters(params)
     proofread_regen = params[:generation_mode].to_s == "proofread"
     hashtag_mode = proofread_regen ? "ai" : resolve_hashtag_mode(params, raw_style_parameters)
-    effective_style_parameters = proofread_regen ? raw_style_parameters : effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode)
+    source_hashtag_mode = params[:source_hashtag_mode].to_s.strip.presence
+    style_preset_id = extract_style_preset_id(params)
+    effective_style_parameters = if proofread_regen
+      raw_style_parameters
+    else
+      effective_style_parameters_for_generation(
+        raw_style_parameters,
+        hashtag_mode,
+        resolve_ai_default: source_hashtag_mode != "ai",
+        style_preset_id: style_preset_id
+      )
+    end
 
     result = @client.regenerate(
       job_id: job_id,
@@ -178,12 +220,19 @@ class DraftMessageAssistant
       correlation_id: @correlation_id
     )
 
-    append_hashtags = if result.generation_mode != "proofread" && hashtag_mode == "registered_only"
+    append_hashtags = if use_project_info && result.generation_mode != "proofread" && hashtag_mode == "registered_only"
       registered_hashtags(event)
     else
       []
     end
-    serialize_result(result, append_hashtags: append_hashtags)
+    serialize_result(
+      result,
+      append_hashtags: append_hashtags,
+      event_id: event&.id,
+      use_project_event_info: use_project_info,
+      hashtag_mode: result.generation_mode == "proofread" ? nil : hashtag_mode,
+      style_preset_id: style_preset_id
+    )
   end
 
   private
@@ -217,20 +266,28 @@ class DraftMessageAssistant
       announcement_instruction: announcement_instruction
     )
     candidate_count = extract_candidate_count(params[:candidate_count], default: 3)
+    style_preset_id = extract_style_preset_id(params)
 
     result = @client.generate(
       owner_id: owner_id,
       platform: MessageApi::DEFAULT_PLATFORM,
       event_info: event_info,
       candidate_count: candidate_count,
-      style_preset_id: extract_style_preset_id(params),
+      style_preset_id: style_preset_id,
       style_parameters: effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode),
       style_instruction: extract_style_instruction(params),
       correlation_id: @correlation_id
     )
 
     append_hashtags = hashtag_mode == "registered_only" ? registered_hashtags(event) : []
-    serialize_result(result, append_hashtags: append_hashtags)
+    serialize_result(
+      result,
+      append_hashtags: append_hashtags,
+      event_id: event&.id,
+      use_project_event_info: true,
+      hashtag_mode: hashtag_mode,
+      style_preset_id: style_preset_id
+    )
   end
 
   def generate_from_bullets(params)
@@ -239,15 +296,11 @@ class DraftMessageAssistant
     raw_style_parameters = extract_style_parameters(params)
     hashtag_mode = resolve_hashtag_mode(params, raw_style_parameters)
     use_project_info = ActiveModel::Type::Boolean.new.cast(params[:use_project_event_info])
-    event = resolve_event(params[:event_id]) if use_project_info || params[:event_id].present?
+    event = use_project_info ? resolve_event(params[:event_id]) : nil
     event_info = if use_project_info
       project_event_info(event: event, include_hashtags: hashtag_mode == "ai")
-    else
-      {
-        event_ref: event_ref(event: event),
-        event_name: (event&.name || @project.name).to_s.truncate(MAX_EVENT_NAME_LENGTH, omission: "")
-      }
     end
+    style_preset_id = extract_style_preset_id(params)
 
     result = @client.generate_from_bullets(
       owner_id: owner_id,
@@ -255,14 +308,22 @@ class DraftMessageAssistant
       bullet_points: bullets,
       event_info: event_info,
       candidate_count: candidate_count,
-      style_preset_id: extract_style_preset_id(params),
+      style_preset_id: style_preset_id,
       style_parameters: effective_style_parameters_for_generation(raw_style_parameters, hashtag_mode),
       style_instruction: extract_style_instruction(params),
       correlation_id: @correlation_id
     )
 
-    append_hashtags = hashtag_mode == "registered_only" ? registered_hashtags(event) : []
-    serialize_result(result, bullet_points: bullets, append_hashtags: append_hashtags)
+    append_hashtags = use_project_info && hashtag_mode == "registered_only" ? registered_hashtags(event) : []
+    serialize_result(
+      result,
+      bullet_points: bullets,
+      append_hashtags: append_hashtags,
+      event_id: event&.id,
+      use_project_event_info: use_project_info,
+      hashtag_mode: hashtag_mode,
+      style_preset_id: style_preset_id
+    )
   end
 
   def project_event_info(event: nil, include_hashtags: true, announcement_instruction: nil)
@@ -317,6 +378,9 @@ class DraftMessageAssistant
     end
 
     valid_urls.each do |label, url|
+      # event_info.url に完全なURLが既に収まる場合は、extra_fields の500文字制限による切り詰めを避けて重複送信しない
+      next if event_url.nil? && url == valid_urls.first&.last && url.length > MAX_EXTRA_VALUE_LENGTH
+
       key = label.present? ? "#{I18n.t("draft_assistant.fields.url")}（#{label}）" : I18n.t("draft_assistant.fields.url")
       add_extra_field(extra_fields, key, url)
     end
@@ -431,25 +495,45 @@ class DraftMessageAssistant
     DEFAULT_HASHTAG_MODE
   end
 
-  def effective_style_parameters_for_generation(style_parameters, hashtag_mode)
+  def effective_style_parameters_for_generation(style_parameters, hashtag_mode, resolve_ai_default: false, style_preset_id: nil)
     params_hash = (style_parameters || {}).dup
     case hashtag_mode
     when "registered_only", "none"
       params_hash[:hashtag_count] = 0
+    when "ai"
+      if resolve_ai_default && !params_hash.key?(:hashtag_count)
+        params_hash[:hashtag_count] = resolve_default_ai_hashtag_count(style_preset_id)
+      end
     end
     params_hash.empty? ? nil : params_hash
   end
 
+  def resolve_default_ai_hashtag_count(style_preset_id)
+    presets = @client.respond_to?(:style_presets) ? self.class.style_presets(client: @client) : MessageApi::DEFAULT_STYLE_PRESETS
+    preset = presets.find { |item| item.id == style_preset_id.to_s } ||
+      presets.find(&:is_default) ||
+      MessageApi::DEFAULT_STYLE_PRESETS.first
+    raw = preset&.style_parameters&.dig("hashtag_count") || preset&.style_parameters&.dig(:hashtag_count)
+    count = raw.to_i
+    count.positive? ? count : DEFAULT_AI_HASHTAG_COUNT
+  end
+
   def registered_hashtags(event)
-    (@project.hashtag_list + (event ? event.hashtag_list : [])).uniq
+    (@project.hashtag_list + (event ? event.hashtag_list : [])).uniq(&:downcase)
   end
 
   def add_extra_field(list, key, value)
-    return if list.size >= MAX_EXTRA_FIELDS_COUNT
-
     clean_key = key.to_s.strip.truncate(MAX_EXTRA_KEY_LENGTH, omission: "")
-    clean_value = value.to_s.strip.truncate(MAX_EXTRA_VALUE_LENGTH, omission: "")
+    clean_value = value.to_s.strip
     return if clean_key.blank? || clean_value.blank?
+
+    if list.size >= MAX_EXTRA_FIELDS_COUNT
+      raise ValidationError, I18n.t("draft_assistant.errors.too_many_extra_fields", max: MAX_EXTRA_FIELDS_COUNT)
+    end
+
+    if clean_value.length > MAX_EXTRA_VALUE_LENGTH
+      raise ValidationError, I18n.t("draft_assistant.errors.extra_field_value_too_long", field: clean_key, max: MAX_EXTRA_VALUE_LENGTH)
+    end
 
     list << { key: clean_key, value: clean_value }
   end
@@ -522,7 +606,7 @@ class DraftMessageAssistant
     raise ValidationError, I18n.t("draft_assistant.errors.invalid_style_option", field: field)
   end
 
-  def serialize_result(result, bullet_points: nil, append_hashtags: [])
+  def serialize_result(result, bullet_points: nil, append_hashtags: [], event_id: nil, use_project_event_info: true, hashtag_mode: nil, style_preset_id: nil)
     {
       job_id: result.job_id,
       parent_job_id: result.parent_job_id,
@@ -531,6 +615,10 @@ class DraftMessageAssistant
       platform: result.platform,
       proofread_level: result.proofread_level,
       style_parameters: result.style_parameters,
+      event_id: event_id,
+      use_project_event_info: use_project_event_info,
+      hashtag_mode: hashtag_mode,
+      style_preset_id: style_preset_id,
       warnings: serialize_warnings(result.warnings),
       candidates: result.candidates.map do |candidate|
         serialized = {
@@ -548,7 +636,7 @@ class DraftMessageAssistant
   end
 
   def apply_registered_hashtags(candidate, hashtags)
-    tags = Array(hashtags).map(&:to_s).reject(&:blank?).uniq
+    tags = Array(hashtags).map(&:to_s).reject(&:blank?).uniq(&:downcase)
     return candidate if tags.empty?
 
     body = candidate[:body].to_s
@@ -579,27 +667,71 @@ class DraftMessageAssistant
   end
 
   def extract_hashtags(text)
-    masked = text.to_s.gsub(URL_PATTERN) { |url| " " * url.length }
-    masked.scan(/(?<![[:alnum:]_\/&])#[^\s#]+/)
+    masked = mask_urls(text.to_s)
+    masked.scan(HASHTAG_PATTERN).filter_map do |(tag_body)|
+      "##{tag_body}" unless tag_body.match?(DIGITS_ONLY_PATTERN)
+    end
   end
 
   def weighted_x_length(text)
-    str = text.to_s
+    str = text.to_s.unicode_normalize(:nfc)
     total = 0
     position = 0
-    str.scan(URL_PATTERN) do
-      match = Regexp.last_match
-      total += weighted_chunk_length(str[position...match.begin(0)])
+    url_spans(str).each do |span_start, span_end|
+      total += weighted_chunk_length(str[position...span_start])
       total += X_URL_FIXED_LENGTH
-      position = match.end(0)
+      position = span_end
     end
     total + weighted_chunk_length(str[position..].to_s)
   end
 
   def weighted_chunk_length(chunk)
-    chunk.each_codepoint.sum do |code|
-      X_WEIGHT_ONE_RANGES.any? { |range| range.cover?(code) } ? 1 : 2
+    chunk.scan(/\X/).sum do |grapheme|
+      if emoji_grapheme?(grapheme)
+        2
+      else
+        grapheme.each_codepoint.sum { |code| X_WEIGHT_ONE_RANGES.any? { |range| range.cover?(code) } ? 1 : 2 }
+      end
     end
+  end
+
+  def emoji_grapheme?(grapheme)
+    grapheme.match?(EMOJI_PATTERN)
+  end
+
+  def mask_urls(text)
+    masked = text.dup
+    url_spans(text).each do |span_start, span_end|
+      masked[span_start...span_end] = " " * (span_end - span_start)
+    end
+    masked
+  end
+
+  def url_spans(str)
+    spans = []
+    str.scan(URL_PATTERN) do
+      match = Regexp.last_match
+      trimmed = trim_trailing_url_punctuation(match[0])
+      next if trimmed.empty?
+
+      spans << [ match.begin(0), match.begin(0) + trimmed.length ]
+    end
+    spans
+  end
+
+  def trim_trailing_url_punctuation(url)
+    trimmed = url.dup
+    while !trimmed.empty?
+      last = trimmed[-1]
+      if ".,!?;:'\"]}>".include?(last)
+        trimmed.chop!
+      elsif last == ")" && trimmed.count(")") > trimmed.count("(")
+        trimmed.chop!
+      else
+        break
+      end
+    end
+    trimmed
   end
 
   def serialize_warnings(warnings)

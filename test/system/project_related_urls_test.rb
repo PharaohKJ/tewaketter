@@ -79,6 +79,38 @@ class ProjectRelatedUrlsSystemTest < ActionDispatch::SystemTestCase
     end
   end
 
+  test "removing a saved row with an invalid edited URL does not block form submission" do
+    project = Project.create!(
+      name: "削除テストプロジェクト",
+      creator: @user,
+      related_urls_attributes: [
+        { label: "残すURL", url: "https://tewaketter.com/keep" },
+        { label: "消すURL", url: "https://tewaketter.com/remove" }
+      ]
+    )
+
+    visit edit_project_path(project, locale: :ja)
+
+    within("[data-controller='related-urls']") do
+      rows = all("[data-related-urls-target='row']")
+      assert_equal 2, rows.size
+
+      within(rows[1]) do
+        fill_in "URL", with: "not-a-valid-url"
+        click_button "削除"
+      end
+    end
+
+    click_button "変更を保存"
+    assert_text "プロジェクト情報を更新しました。"
+
+    within("[data-project-related-urls]") do
+      assert_text "残すURL:"
+      assert_link "https://tewaketter.com/keep", href: "https://tewaketter.com/keep"
+      assert_no_text "消すURL:"
+    end
+  end
+
   private
 
   def after_teardown

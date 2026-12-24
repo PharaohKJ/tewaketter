@@ -144,6 +144,27 @@ class DraftAssistantsTest < ActionDispatch::IntegrationTest
     assert_equal job_id, regen_body.dig("result", "parent_job_id")
     assert_equal 1, regen_body.dig("result", "candidates").size
     assert_equal [ "#Campaign", "#Spring", "#LaunchMeetup" ], regen_body.dig("result", "candidates", 0, "hashtags")
+
+    post regenerate_project_draft_assistant_path(@project),
+         params: {
+           assistant: {
+             job_id: job_id,
+             candidate_id: candidate_id,
+             event_id: @event.id,
+             use_project_event_info: "0",
+             hashtag_mode: "ai",
+             source_hashtag_mode: "registered_only",
+             style_preset_id: "polite",
+             additional_instruction: "AIタグを付けて短く",
+             candidate_count: 1
+           }
+         },
+         as: :json
+    assert_response :success
+    ai_regen_body = JSON.parse(response.body)
+    assert_equal false, ai_regen_body.dig("result", "use_project_event_info")
+    assert_nil ai_regen_body.dig("result", "event_id")
+    assert_equal({ hashtag_count: 2 }, MessageApi::MockClient.instance.requests.last[:style_parameters])
   end
 
   test "returns 422 JSON for validation errors, invalid event_id, and maps API errors" do

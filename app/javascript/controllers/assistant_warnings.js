@@ -34,6 +34,12 @@ function valueTypeLabel(valueType, i18n) {
   return labels[valueType] || ""
 }
 
+function interpolateTemplate(template, replacements) {
+  return template.replace(/%\{(\w+)\}/g, (match, key) => (
+    Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : match
+  ))
+}
+
 function formatExpectedPairs(eventField, eventValues, locale, i18n) {
   const fields = typeof eventField === "string"
     ? eventField.split(",").map((item) => item.trim()).filter(Boolean)
@@ -82,22 +88,26 @@ export function formatAssistantWarning(warning, i18n = {}) {
         ? i18n.consistencyMismatchWithType
         : i18n.consistencyMismatch
       if (template) {
-        return template
-          .replace("%{matched}", consistency.matched_text)
-          .replace("%{type}", typeLabel)
-          .replace("%{expected}", expected)
+        return interpolateTemplate(template, {
+          matched: consistency.matched_text,
+          type: typeLabel,
+          expected
+        })
       }
     }
 
     if (consistency.kind === "missing") {
       const fieldText = fieldLabel(consistency.event_field || "", i18n)
       if (expected && i18n.consistencyMissingWithValue) {
-        return i18n.consistencyMissingWithValue
-          .replace("%{field}", fieldText)
-          .replace("%{expected}", expected)
+        return interpolateTemplate(i18n.consistencyMissingWithValue, {
+          field: fieldText,
+          expected
+        })
       }
       if (fieldText && i18n.consistencyMissing) {
-        return i18n.consistencyMissing.replace("%{field}", fieldText)
+        return interpolateTemplate(i18n.consistencyMissing, {
+          field: fieldText
+        })
       }
     }
   }

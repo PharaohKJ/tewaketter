@@ -727,6 +727,8 @@ ja:
       invalid_candidate_count: "案の数は1〜5の間で指定してください。"
       invalid_style_option: "文体パラメータ（%{field}）の値が正しくありません。"
       invalid_hashtag_count: "ハッシュタグ数は0以上の整数で指定してください。"
+      too_many_extra_fields: "アシスタント連携項目（今回の案内内容・開催日時・関連URL・ハッシュタグ等）がAPIの上限（%{max}件）を超えています。関連URLの件数を減らして再度お試しください。"
+      extra_field_value_too_long: "「%{field}」の値がアシスタント連携の上限（%{max}文字）を超えているため送信できません。%{max}文字以内に調整してください。"
       quota_exceeded_with_reset: "1日あたりの作成数の上限に達しました。%{reset_at} 以降にやり直してください。"
       quota_exceeded: "1日あたりの作成数の上限に達しました。時間をおいてやり直してください。"
       rate_limited: "リクエストが集中しています。少し待ってから再度お試しください。"

@@ -1,3 +1,4 @@
+# 既存データ（publishing_path 未設定の非下書き投稿）の互換・保全は不要とし、切り捨ててよい前提のマイグレーション。
 class DiscardLegacyPostsWithoutPublishingPath < ActiveRecord::Migration[8.1]
   def up
     legacy_post_ids = select_values("SELECT id FROM posts WHERE status != 0 AND publishing_path IS NULL")
@@ -14,6 +15,6 @@ class DiscardLegacyPostsWithoutPublishingPath < ActiveRecord::Migration[8.1]
   end
 
   def down
-    # Discarded legacy pre-launch records cannot be restored.
+    # 既存データは切り捨て許容のため、削除済みレコードの復元は行わない。
   end
 end

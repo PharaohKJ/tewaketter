@@ -342,6 +342,71 @@ class DraftMessageAssistantSystemTest < ActionDispatch::SystemTestCase
     assert find("#post_body").value.present?
   end
 
+  test "regenerating preserves original event context after switching event and resolves AI hashtag count" do
+    @second_event.update!(hashtags: "#夜桜限定")
+
+    visit project_path(@project, locale: :ja)
+    find("[data-draft-composer] summary").click
+
+    within("[data-draft-composer] [data-message-assistant-panel]") do
+      select "オープニング試飲会（27/03/20(土) 10:00）", from: "参照するイベント（任意）"
+      select "1案", from: "生成する案の数"
+      click_button "X用の文章を生成"
+      assert_text "【オープニング試飲会】ご案内（案1）"
+      assert_text "#桜ラテ #春限定 #オープニング試飲会"
+
+      # Switch referenced event to B, then regenerate candidate from A
+      select "夜桜テイクアウトフェア（27/04/05(月) 18:00）", from: "参照するイベント（任意）"
+      first("[data-assistant-candidate-card]").find("details summary", text: "追加指示で作り直す").click
+      within(first("[data-assistant-candidate-card] details")) do
+        find("input[type='text']").set("少しだけ短く")
+        click_button "この案を作り直す"
+      end
+
+      within("[data-message-assistant-target='results']") do
+        assert_text "【再生成案1】少しだけ短く を反映したX投稿文です。 #桜ラテ #春限定 #オープニング試飲会"
+        assert_no_text "#夜桜限定"
+      end
+
+      # Switch hashtag mode from registered_only to ai with blank count and regenerate
+      select "AIにもハッシュタグ生成を任せる", from: "ハッシュタグの扱い"
+      first("[data-assistant-candidate-card]").find("details summary", text: "追加指示で作り直す").click
+      within(first("[data-assistant-candidate-card] details")) do
+        find("input[type='text']").set("タグも付けて")
+        click_button "この案を作り直す"
+      end
+
+      within("[data-message-assistant-target='results']") do
+        assert_text "#tewaketter"
+      end
+      regen_request = MessageApi::MockClient.instance.requests.last
+      assert_equal({ hashtag_count: 3 }, regen_request[:style_parameters])
+    end
+  end
+
+  test "bullet generation omits project/event context and hashtags when checkbox is unchecked" do
+    visit project_path(@project, locale: :ja)
+    find("[data-draft-composer] summary").click
+
+    within("[data-draft-composer] [data-message-assistant-panel]") do
+      select "オープニング試飲会（27/03/20(土) 10:00）", from: "参照するイベント（任意）"
+      click_button "箇条書きから生成"
+      fill_in "new_assistant_bullet_points", with: "新商品発売"
+      uncheck "new_assistant_bullet_use_project_info"
+      select "1案", from: "生成する案の数"
+      click_button "箇条書きから文章を生成"
+
+      within("[data-message-assistant-target='results']") do
+        assert_text "生成結果（1案）"
+        assert_no_text "#桜ラテ"
+        assert_no_text "#オープニング試飲会"
+      end
+
+      request = MessageApi::MockClient.instance.requests.last
+      assert_nil request[:event_info]
+    end
+  end
+
   private
 
   def after_teardown

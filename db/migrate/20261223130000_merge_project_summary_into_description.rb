@@ -1,4 +1,7 @@
+# 既存データの互換・保全は不要とし、統合後に上限を超える既存データは切り捨てる前提のマイグレーション。
 class MergeProjectSummaryIntoDescription < ActiveRecord::Migration[8.1]
+  MAX_DESCRIPTION_LENGTH = 2000
+
   class MigrationProject < ApplicationRecord
     self.table_name = "projects"
   end
@@ -19,13 +22,14 @@ class MergeProjectSummaryIntoDescription < ActiveRecord::Migration[8.1]
         "#{summary_text}\n#{description_text}"
       end
 
-      project.update_columns(description: merged)
+      project.update_columns(description: merged.truncate(MAX_DESCRIPTION_LENGTH, omission: ""))
     end
 
     remove_column :projects, :summary, :text
   end
 
   def down
+    # 既存データは切り捨て許容のため、summary の内容復元は行わない。
     add_column :projects, :summary, :text
   end
 end

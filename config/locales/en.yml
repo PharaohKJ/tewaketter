@@ -727,6 +727,8 @@ en:
       invalid_candidate_count: "Number of options must be between 1 and 5."
       invalid_style_option: "Invalid style parameter value for %{field}."
       invalid_hashtag_count: "Hashtag count must be an integer of 0 or greater."
+      too_many_extra_fields: "Assistant context fields (announcement focus, schedule, related URLs, hashtags, etc.) exceed the API limit (%{max}). Please reduce the number of related URLs and try again."
+      extra_field_value_too_long: "\"%{field}\" exceeds the assistant transport limit of %{max} characters and cannot be sent. Please shorten it to %{max} characters or fewer."
       quota_exceeded_with_reset: "Daily generation quota reached. Please try again after %{reset_at}."
       quota_exceeded: "Daily generation quota reached. Please try again later."
       rate_limited: "Too many requests. Please wait a moment and try again."

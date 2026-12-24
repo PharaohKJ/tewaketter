@@ -8,6 +8,9 @@ export default class extends Controller {
 
   connect() {
     this.sequence = 0
+    this.rowTargets.forEach((row) => {
+      if (row.hidden) this.disableRowInputs(row)
+    })
     this.updateAddButtonState()
   }
 
@@ -36,11 +39,19 @@ export default class extends Controller {
     if (idInput && idInput.value && destroyInput) {
       destroyInput.value = "1"
       row.hidden = true
+      this.disableRowInputs(row)
     } else {
       row.remove()
     }
 
     this.updateAddButtonState()
+  }
+
+  disableRowInputs(row) {
+    row.querySelectorAll("input, select, textarea").forEach((field) => {
+      if (field.type === "hidden") return
+      field.disabled = true
+    })
   }
 
   visibleRows() {

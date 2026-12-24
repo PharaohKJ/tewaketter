@@ -306,4 +306,220 @@ class DraftMessageAssistantTest < ActiveSupport::TestCase
     assert_equal :too_many_requests, status
     assert_includes message, "12/21 00:00"
   end
+
+  test "generate_from_bullets ignores event and registered hashtags when use_project_event_info is false" do
+    result = @assistant.generate(
+      generation_mode: "from_bullets",
+      event_id: @event.id,
+      bullet_points: "要点A\n要点B",
+      use_project_event_info: "0",
+      hashtag_mode: "registered_only",
+      candidate_count: "1"
+    )
+
+    request = MessageApi::MockClient.instance.requests.last
+    assert_nil request[:event_info]
+    assert_equal false, result[:use_project_event_info]
+    assert_nil result[:event_id]
+    candidate = result[:candidates].first
+    assert_empty candidate[:hashtags]
+    assert_not_includes candidate[:body], "#桜ラテ"
+    assert_not_includes candidate[:body], "#試飲会"
+
+    regen_result = @assistant.regenerate(
+      job_id: result[:job_id],
+      candidate_id: candidate[:candidate_id],
+      event_id: @event.id,
+      use_project_event_info: "0",
+      hashtag_mode: "registered_only",
+      additional_instruction: "簡潔にして",
+      candidate_count: "1"
+    )
+    assert_equal false, regen_result[:use_project_event_info]
+    assert_nil regen_result[:event_id]
+    assert_empty regen_result[:candidates].first[:hashtags]
+    assert_not_includes regen_result[:candidates].first[:body], "#桜ラテ"
+    assert_not_includes regen_result[:candidates].first[:body], "#試飲会"
+  end
+
+  test "regenerate resolves preset default hashtag_count when switching from registered_only to ai mode" do
+    generated = @assistant.generate(
+      generation_mode: "generate",
+      event_id: @event.id,
+      hashtag_mode: "registered_only",
+      style_preset_id: "polite",
+      candidate_count: 1
+    )
+    assert_equal @event.id, generated[:event_id]
+    assert_equal true, generated[:use_project_event_info]
+    assert_equal "registered_only", generated[:hashtag_mode]
+    assert_equal "polite", generated[:style_preset_id]
+
+    ai_regen = @assistant.regenerate(
+      job_id: generated[:job_id],
+      candidate_id: generated[:candidates].first[:candidate_id],
+      event_id: @event.id,
+      hashtag_mode: "ai",
+      source_hashtag_mode: generated[:hashtag_mode],
+      style_preset_id: generated[:style_preset_id],
+      additional_instruction: "ハッシュタグも提案してほしい",
+      candidate_count: "1"
+    )
+    regen_request = MessageApi::MockClient.instance.requests.last
+    assert_equal({ hashtag_count: 2 }, regen_request[:style_parameters])
+    assert_includes ai_regen[:candidates].first[:body], "#tewaketter"
+
+    # When source job was already in ai mode and count is blank, do not override parent job's hashtag_count
+    ai_source = @assistant.generate(
+      generation_mode: "generate",
+      event_id: @event.id,
+      hashtag_mode: "ai",
+      style_preset_id: "standard",
+      style_parameters: { hashtag_count: "1" },
+      candidate_count: 1
+    )
+    @assistant.regenerate(
+      job_id: ai_source[:job_id],
+      candidate_id: ai_source[:candidates].first[:candidate_id],
+      event_id: @event.id,
+      hashtag_mode: "ai",
+      source_hashtag_mode: ai_source[:hashtag_mode],
+      style_preset_id: ai_source[:style_preset_id],
+      additional_instruction: "別案にして",
+      candidate_count: "1"
+    )
+    keep_request = MessageApi::MockClient.instance.requests.last
+    assert_nil keep_request[:style_parameters]
+  end
+
+  test "merges project and event hashtags case-insensitively and ignores trailing punctuation when detecting existing hashtags" do
+    @project.update!(hashtags: "#Ruby #Rails")
+    @event.update!(hashtags: "#ruby #Conf")
+
+    stub_client = Object.new
+    stub_client.define_singleton_method(:generate) do |**_|
+      MessageApi::GenerationJobResult.new(
+        job_id: "job_tags",
+        parent_job_id: nil,
+        status: "succeeded",
+        message_type: "sns_post",
+        generation_mode: "generate",
+        platform: "x",
+        style_parameters: { "hashtag_count" => 0 },
+        proofread_level: nil,
+        reference_messages: [],
+        candidates: [
+          MessageApi::Candidate.new(
+            candidate_id: "cand_tags",
+            body: "開催します！詳しくは #Rails。参考 https://example.com/p#Ruby",
+            hashtags: [],
+            length: 40,
+            warnings: [],
+            bullet_reflections: nil,
+            changes: nil
+          )
+        ],
+        warnings: [],
+        error: nil,
+        correlation_id: nil,
+        created_at: Time.current.iso8601,
+        updated_at: Time.current.iso8601
+      )
+    end
+
+    result = DraftMessageAssistant.new(project: @project, user: @user, client: stub_client)
+                                  .generate(generation_mode: "generate", event_id: @event.id)
+    candidate = result[:candidates].first
+    assert_equal "開催します！詳しくは #Rails。参考 https://example.com/p#Ruby #Ruby #Conf", candidate[:body]
+    assert_equal [ "#Rails", "#Ruby", "#Conf" ], candidate[:hashtags]
+  end
+
+  test "rejects extra_fields overflow and secondary related URLs exceeding 500 characters instead of silently truncating" do
+    @project.related_urls.destroy_all
+    Project::MAX_RELATED_URLS_COUNT.times do |i|
+      @project.related_urls.create!(label: "リンク#{i + 1}", url: "https://example.com/#{i + 1}", position: i)
+    end
+    @project.related_urls.reload
+
+    assert_raises(DraftMessageAssistant::ValidationError) do
+      @assistant.generate(
+        generation_mode: "generate",
+        event_id: @event.id,
+        announcement_instruction: "20件URL＋日程＋案内内容で上限超過"
+      )
+    end
+
+    # Secondary related URL over 500 chars raises ValidationError instead of truncating in extra_fields
+    @project.related_urls.destroy_all
+    long_url = "https://example.com/" + ("a" * 580)
+    @project.related_urls.create!(label: "メイン", url: "https://example.com/main", position: 0)
+    @project.related_urls.create!(label: "長大URL", url: long_url, position: 1)
+    @project.related_urls.reload
+
+    assert_raises(DraftMessageAssistant::ValidationError) do
+      @assistant.generate(generation_mode: "generate", candidate_count: 1)
+    end
+
+    # Single long URL sent directly via event_info.url (without duplicating into extra_fields) succeeds intact
+    @project.related_urls.destroy_all
+    @project.related_urls.create!(label: "長大メイン", url: long_url, position: 0)
+    @project.related_urls.reload
+
+    @assistant.generate(generation_mode: "generate", candidate_count: 1)
+    request = MessageApi::MockClient.instance.requests.last
+    assert_equal long_url, request.dig(:event_info, :url)
+    assert_not Array(request.dig(:event_info, :extra_fields)).any? { |entry| entry[:value].to_s.start_with?("https://example.com/aaa") }
+  end
+
+  test "counts ZWJ emojis, scheme-less URLs, and NFC normalization using X rules when appending hashtags" do
+    @project.update!(hashtags: "#X")
+
+    stub_client = Object.new
+    stub_client.define_singleton_method(:generate) do |**_|
+      MessageApi::GenerationJobResult.new(
+        job_id: "job_count",
+        parent_job_id: nil,
+        status: "succeeded",
+        message_type: "sns_post",
+        generation_mode: "generate",
+        platform: "x",
+        style_parameters: { "hashtag_count" => 0 },
+        proofread_level: nil,
+        reference_messages: [],
+        candidates: [
+          MessageApi::Candidate.new(
+            candidate_id: "cand_count",
+            body: "👩‍💻 example.com cafe\u0301",
+            hashtags: [],
+            length: 0,
+            warnings: [],
+            bullet_reflections: nil,
+            changes: nil
+          )
+        ],
+        warnings: [],
+        error: nil,
+        correlation_id: nil,
+        created_at: Time.current.iso8601,
+        updated_at: Time.current.iso8601
+      )
+    end
+
+    result = DraftMessageAssistant.new(project: @project, user: @user, client: stub_client)
+                                  .generate(generation_mode: "generate")
+    candidate = result[:candidates].first
+    # "👩‍💻"(2) + " "(1) + "example.com"(23) + " "(1) + "café"(4) + " "(1) + "#X"(2) = 34
+    assert_equal 34, candidate[:length]
+
+    # Additional X-rule boundary cases for emojis, URLs, and hashtags
+    assert_equal 2, @assistant.send(:weighted_x_length, "👨‍👩‍👧‍👦")
+    assert_equal 2, @assistant.send(:weighted_x_length, "🙋🏽")
+    assert_equal 2, @assistant.send(:weighted_x_length, "🇯🇵")
+    assert_equal 2, @assistant.send(:weighted_x_length, "1️⃣")
+    assert_equal 2, @assistant.send(:weighted_x_length, "❤️")
+    assert_equal 25, @assistant.send(:weighted_x_length, "https://example.com。")
+    assert_equal 25, @assistant.send(:weighted_x_length, "(https://example.com)")
+    assert_equal 16, @assistant.send(:weighted_x_length, "user@example.com")
+    assert_equal [ "#Rails", "#オープン" ], @assistant.send(:extract_hashtags, "＃Rails、#オープン！ #123 example.com/#Skip")
+  end
 end
