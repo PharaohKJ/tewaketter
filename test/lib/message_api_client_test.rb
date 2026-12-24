@@ -164,7 +164,12 @@ class MessageApiClientTest < ActiveSupport::TestCase
 
     result = build_client.generate(
       owner_id: "tewaketter-project-1",
-      event_info: { event_name: "春フェア", url: "https://example.com/fair", venue: "" },
+      event_info: {
+        event_name: "春フェア",
+        url: "https://example.com/fair",
+        venue: "",
+        extra_fields: [ { key: "今回の案内内容", value: "早めの申込を呼びかける" } ]
+      },
       candidate_count: 2,
       style_preset_id: "casual",
       style_parameters: { emoji_amount: "none", hashtag_count: 0 },
@@ -175,7 +180,14 @@ class MessageApiClientTest < ActiveSupport::TestCase
     assert_requested stub, times: 1
     assert_equal "generate", captured_body["generation_mode"]
     assert_equal "x", captured_body["platform"]
-    assert_equal({ "event_name" => "春フェア", "url" => "https://example.com/fair" }, captured_body["event_info"])
+    assert_equal(
+      {
+        "event_name" => "春フェア",
+        "url" => "https://example.com/fair",
+        "extra_fields" => [ { "key" => "今回の案内内容", "value" => "早めの申込を呼びかける" } ]
+      },
+      captured_body["event_info"]
+    )
     assert_equal({ "emoji_amount" => "none", "hashtag_count" => 0 }, captured_body["style_parameters"])
     assert_equal "短くまとめる", captured_body["style_instruction"]
     assert captured_body["idempotency_key"].present?

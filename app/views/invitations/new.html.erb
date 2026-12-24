@@ -16,7 +16,7 @@
     <%= form_with model: [@project, @invitation], html: { autocomplete: "off", class: "mt-5 space-y-5" } do |form| %>
       <div>
         <%= form.label :role, t("invitations.new.role_label"), class: "block text-sm font-medium" %>
-        <%= form.select :role, [[t("invitations.roles.participant"), "participant"], [t("invitations.roles.admin"), "admin"]], {}, class: "mt-2 block w-full rounded border border-gray-300 bg-white p-3" %>
+        <%= form.select :role, [[t("invitations.roles.participant"), "participant"], [t("invitations.roles.admin"), "admin"]], {}, class: "mt-2 block w-full rounded border border-gray-300 bg-white py-3 pl-3 pr-9" %>
       </div>
       <div>
         <%= label_tag "invitation_recipient_handle", t("invitations.new.recipient_handle_label"), class: "block text-sm font-medium" %>

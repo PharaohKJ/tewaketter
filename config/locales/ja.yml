@@ -38,15 +38,28 @@ ja:
       post_version: "編集履歴"
       proofreading: "校正"
       chat_integration: "チャット連携設定"
+      project_related_url: "関連URL"
+      project_event: "イベント"
     attributes:
       chat_integration:
         webhook_url: "Webhook URL"
         enabled: "通知の有効化"
+      project_related_url:
+        label: "ラベル"
+        url: "URL"
+      project_event:
+        name: "イベント名"
+        description: "イベントの説明"
+        starts_at: "開始日時（JST）"
+        ends_at: "終了日時（JST）"
+        venue: "場所"
+        organizer: "主催者"
+        audience: "対象者（想定読者・参加対象者）"
+        url: "イベント個別URL"
       project:
         name: "プロジェクト名"
-        summary: "概要"
         description: "説明"
-        related_url: "関連URL"
+        related_urls: "関連URL"
         hashtags: "ハッシュタグ"
         image: "プロジェクト画像"
       post:
@@ -76,11 +89,21 @@ ja:
               published_frozen: "公開中または公開済みの投稿は編集できません"
         project:
           attributes:
-            related_url:
-              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
+            related_urls:
+              too_many: "は%{count}件以内で登録してください"
             image:
               invalid_content_type: "はPNG・JPEG・WebP・GIF形式の画像を選択してください"
               file_size_too_large: "は10MB以下の画像を選択してください"
+        project_related_url:
+          attributes:
+            url:
+              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
+        project_event:
+          attributes:
+            ends_at:
+              before_starts_at: "は開始日時以降を指定してください"
+            url:
+              invalid_url: "は有効なHTTPまたはHTTPSのURLを入力してください"
         invitation:
           attributes:
             base:
@@ -144,17 +167,28 @@ ja:
       title: "プロジェクト設定を編集 · %{name} · tewaketter"
       heading: "プロジェクト設定を編集"
     form:
+      assistant_reference_heading: "文章アシスタント（生成・校正チェック）で参照される項目"
+      assistant_reference_body: "プロジェクト画像を除くすべての項目（プロジェクト名・説明・関連URL・ハッシュタグ）は、X用文章アシスタントの文章生成や下書き校正チェックへ自動的に送信されます。"
+      assistant_reference_excluded: "※ プロジェクト画像のみ画面表示専用のため、文章チェックには送信されません。"
       name: "プロジェクト名"
-      summary: "概要（サマリー）"
-      summary_placeholder: "プロジェクトの概要やキャッチコピー（任意）"
       description: "説明"
-      description_placeholder: "詳細な説明（任意）"
-      related_url: "関連URL"
-      related_url_placeholder: "https://example.com（任意）"
+      description_placeholder: "プロジェクトの概要・背景・伝えたい内容（任意）"
+      description_hint: "プロジェクト一覧カードや詳細ヘッダーに表示され、文章アシスタントの生成・校正チェックでも参照されます。"
+      related_urls_heading: "関連URL（任意・複数登録可）"
+      related_urls_hint: "「メインページ」と「https://tewaketter.com」のように、ラベルとURLのペアで複数登録できます。"
+      related_url_label: "ラベル"
+      related_url_label_placeholder: "例: メインページ"
+      related_url_url: "URL"
+      related_url_url_placeholder: "https://tewaketter.com"
+      add_related_url: "＋ 関連URLを追加"
+      remove_related_url: "削除"
       hashtags: "ハッシュタグ（複数指定可能）"
       hashtags_placeholder: "例: #tewaketter #release（カンマ・スペース区切り）"
-      image: "プロジェクト画像（任意）"
-      image_hint: "PNG・JPEG・WebP・GIF（最大10MB）。一覧では 16:9（640×360）、詳細では正方形（160×160）に自動でトリミング・リサイズされます。"
+      events_guide_heading: "イベントの登録（複数登録可）"
+      events_guide_body: "開催日時・場所・主催者・対象者（想定読者・参加対象者）などの告知イベント詳細は、1つのプロジェクトに対して複数登録できます。プロジェクト画面の「イベント」セクションからメンバー全員が追加・編集できます。"
+      manage_events_link: "このプロジェクトのイベント一覧・管理を開く →"
+      image: "プロジェクト画像（任意・画面表示専用）"
+      image_hint: "PNG・JPEG・WebP・GIF（最大10MB）。一覧では 16:9（640×360）、詳細では正方形（160×160）に自動でトリミング・リサイズされます。※ 画面表示専用のため、文章アシスタントの生成・校正チェックには送信されません。"
       current_image: "現在の画像"
       remove_image: "現在の画像を削除する"
       submit_create: "プロジェクトを作成"
@@ -168,6 +202,9 @@ ja:
       invite_member: "メンバーを招待"
       discord_setting: "Discord連携設定"
       slack_setting: "Slack連携設定"
+      events_heading: "イベント"
+      events_subheading: "このプロジェクトで告知するイベントを複数登録し、文章アシスタントで切り替えて参照できます"
+      events_empty: "まだイベントが登録されていません。「＋ イベントを追加」から日時・場所・主催者・対象者などを登録できます。"
       members_count: "メンバー (%{count}):"
       role_admin: "管理者"
       role_participant: "参加者"
@@ -205,6 +242,76 @@ ja:
     errors:
       not_member: "このプロジェクトのメンバーではありません。"
       admin_required: "管理者権限が必要です。"
+
+  project_events:
+    index:
+      title: "イベント一覧 · %{project_name} · tewaketter"
+      heading: "イベント一覧"
+      description: "登録したイベントは、投稿作成・編集画面の X用文章アシスタントで切り替えて参照できます。"
+      empty: "まだイベントが登録されていません。"
+    new:
+      title: "イベントを追加 · %{project_name} · tewaketter"
+      heading: "イベントを追加"
+    edit:
+      title: "イベントを編集 · %{name} · %{project_name} · tewaketter"
+      heading: "イベントを編集"
+    form:
+      assistant_notice: "ここで入力したすべての項目は、X用文章アシスタントでこのイベントを選択した際に文章生成・下書き校正チェックへ自動的に送信されます。"
+      name: "イベント名"
+      name_placeholder: "例: キックオフ勉強会 / 春の桜フェア"
+      description: "イベントの説明（任意）"
+      description_placeholder: "イベントの内容・見どころ・参加条件など"
+      schedule_heading: "開催日時（任意）"
+      starts_at: "開始日時（JST）"
+      ends_at: "終了日時（JST）"
+      clear_datetime: "未設定にする"
+      clear_starts_at_aria: "開始日時を未設定にする"
+      clear_ends_at_aria: "終了日時を未設定にする"
+      clear_schedule_all: "日時を未設定にする"
+      schedule_tentative: "仮決めの日時（予定・変更の可能性あり）として登録する"
+      schedule_hint: "開始日時を入力すると、終了日時が未設定なら +8 時間、設定済みなら元の間隔を保って自動更新されます。終了日時の手動入力では開始日時は変わりません。"
+      schedule_auto_updated_default: "開始日時に合わせて終了日時を +8 時間に自動設定しました。"
+      schedule_auto_updated_offset: "開始日時の変更に合わせて、元の間隔を保って終了日時を自動更新しました。"
+      ends_at_before_starts_at_warning: "終了日時が開始日時より前になっています。日時を確認するか「未設定にする」で調整してください。"
+      venue: "場所（任意）"
+      venue_placeholder: "例: オンライン / 本店"
+      organizer: "主催者（任意）"
+      organizer_placeholder: "例: 運営チーム"
+      audience: "対象者（想定読者・参加対象者・任意）"
+      audience_placeholder: "例: 初めて参加する方向け / Ruby・Rails 開発者 / 小学生と保護者"
+      audience_meaning: "プロジェクトの運営メンバーではなく、X の告知投稿を読む想定読者やイベント・キャンペーンの参加対象者を指定します。"
+      audience_use_case_generate: "文章生成: 専門用語の加減や呼びかけ方・訴求ポイントを、指定した対象者に合わせて調整します。"
+      audience_use_case_proofread: "下書き校正: 設定（例「高校生以上限定」）と下書き（例「どなたでも参加可能」）の食い違いを警告します。"
+      url: "イベント個別URL（任意）"
+      url_placeholder: "https://example.com/events/kickoff"
+      url_hint: "未入力の場合は、プロジェクト設定の先頭の関連URLが文章アシスタントで参照されます。"
+      hashtags: "イベントのハッシュタグ（任意）"
+      hashtags_placeholder: "例: #BuriKaigi懇親会 #勉強会"
+      hashtags_hint: "スペースまたはカンマ区切り。文章アシスタントで既定のハッシュタグとしてプロジェクト設定のハッシュタグと合わせて付与されます。"
+      submit_create: "イベントを追加"
+      submit_update: "変更を保存"
+      cancel: "キャンセル"
+    labels:
+      schedule: "日時"
+      schedule_unset: "未設定"
+      tentative_badge: "仮決め"
+      venue: "場所"
+      organizer: "主催者"
+      audience: "対象者（想定読者）"
+      url: "個別URL"
+      hashtags: "ハッシュタグ"
+    actions:
+      new: "＋ イベントを追加"
+      manage: "イベント一覧・管理"
+      edit: "編集"
+      delete: "削除"
+    create:
+      success: "イベントを追加しました。"
+    update:
+      success: "イベントを更新しました。"
+    destroy:
+      confirm: "イベント「%{name}」を削除しますか？"
+      success: "イベントを削除しました。"
 
   social_accounts:
     status:
@@ -290,10 +397,23 @@ ja:
       expired: "時間切れ"
     status_tracker:
       aria_label: "投稿ステータス進捗"
+      flows:
+        immediate: "予約なし（手動公開）"
+        scheduled: "時間指定で自動公開"
+        review_scheduled:
+          no_ng: "レビュー付き予約（NGなしで自動公開）"
+          no_ng_compact: "レビュー付き予約（NGなしで公開）"
+          require_ok: "レビュー付き予約（OK 1件以上で自動公開）"
+          require_ok_compact: "レビュー付き予約（OK 1件以上）"
+      steps:
+        review_scheduled: "レビュー・予約中"
+      review_states:
+        ready_no_ng: "NGなし・公開予定"
+        ready_require_ok: "OK済・公開予定"
+        blocked_ng: "NGあり・時間切れ予定"
+        awaiting_ok: "OK待ち・未承認"
       states:
         completed: "完了"
-        skipped: "スキップ"
-        unknown: "記録なし"
         current: "現在"
         warning: "停止（要対応）"
         error: "失敗（要対応）"
@@ -301,12 +421,18 @@ ja:
       tooltips:
         draft: "下書きを作成・編集します"
         scheduled: "指定日時での自動投稿を待機しています"
-        scheduled_skipped: "即時投稿のため予約待機はスキップされました"
-        scheduled_unknown: "この投稿で予約待機を経由したかの記録はありません"
+        review_scheduled:
+          completed: "レビュー条件を満たし、予約時刻での送信へ進みました"
+          upcoming: "指定日時までレビューを受け付け、条件を満たせば自動投稿します"
+          ready_no_ng: "NGレビューがないため、このまま予約時刻に自動投稿されます（レビュー0件でも投稿）"
+          ready_require_ok: "OKレビューが揃っているため、このまま予約時刻に自動投稿されます"
+          blocked_ng: "NGレビューがあるため、このまま予約時刻を迎えると自動投稿されず時間切れになります"
+          awaiting_ok: "OKレビューが1件以上必要なため、承認されるまで予約時刻になっても公開されません"
         posting: "X へ投稿を送信しています"
         published: "X への公開が完了しました"
         failed: "X への投稿に失敗しました。内容や連携状況を確認してください"
         expired: "NGレビューがあったため予約時刻の投稿が中止されました"
+        expired_require_ok: "レビュー条件（OK 1件以上・NGなし）を満たさなかったため予約時刻の投稿が中止されました"
     post:
       scheduled_at: "予定: %{time}"
       posted_at: "公開: %{time}"
@@ -458,22 +584,41 @@ ja:
       generate: "告知情報から生成"
       from_bullets: "箇条書きから生成"
       proofread: "下書きを校正"
+    project_context:
+      heading: "生成・校正チェックで参照される設定"
+      description: "以下のプロジェクト設定（画像以外の全項目）と選択したイベント情報をもとに、X 用の文章生成や下書きの整合性チェックを行います。個別の調整や上書きは下の「追加の文体指示」で指定してください。"
+      manage_events_link: "イベントを管理"
+      edit_project_link: "プロジェクト設定を編集"
+      selected_event_heading: "選択中のイベント詳細"
     fields:
-      event_name: "テーマ / イベント名"
-      event_name_placeholder: "例: 春の新機能リリースキャンペーン"
-      summary: "概要・伝えたい内容"
-      summary_placeholder: "告知したい内容やアピールポイントを入力してください"
-      url: "関連URL（任意）"
-      url_placeholder: "https://example.com"
-      event_details_toggle: "詳細情報（日時・場所・主催・対象者・任意）"
+      target_event: "参照するイベント（任意）"
+      target_event_none: "指定なし（プロジェクト基本情報のみ）"
+      target_event_option_with_date: "%{name}（%{starts_at}）"
+      target_event_option_with_date_tentative: "%{name}（%{starts_at}・仮決め）"
+      target_event_option_tentative: "%{name}（日時仮決め）"
+      schedule_tentative_context: "※ 開催日時は仮決め（予定・変更の可能性あり）"
+      project_name: "プロジェクト名"
+      event_name: "イベント名"
+      event_description: "イベントの説明"
+      event_url: "イベント個別URL"
+      event_hashtags: "イベントのハッシュタグ"
+      summary: "プロジェクトの説明"
+      url: "関連URL"
+      hashtags: "ハッシュタグ"
       starts_at: "開始日時（JST）"
       ends_at: "終了日時（JST）"
       venue: "場所"
-      venue_placeholder: "例: オンライン / 本店"
       organizer: "主催者"
-      organizer_placeholder: "例: 運営チーム"
-      audience: "対象者"
-      audience_placeholder: "例: 開発者、一般の方"
+      audience: "対象者（想定読者・参加対象者）"
+      announcement_instruction: "案内したい内容・今回の投稿で伝えたいこと（任意）"
+      announcement_instruction_placeholder: "例: 懇親会の参加募集が始まったことを案内し、早めの申込を呼びかけてほしい / 申込締切が明日までであることをリマインドしたい"
+      announcement_instruction_hint: "選択中のイベントやプロジェクト設定をもとに、今回の投稿で何を案内したいか・どの切り口で書きたいかを指示できます（空欄のままでも生成できます）。"
+      hashtag_mode: "ハッシュタグの扱い"
+      hashtag_modes:
+        registered_only: "イベント・プロジェクト登録済みのみ（既定・AIの追加生成なし）"
+        none: "ハッシュタグを付けない（0個）"
+        ai: "AIにもハッシュタグ生成を任せる"
+      hashtag_mode_hint: "既定では AI による余計なハッシュタグ生成を抑止し（ハッシュタグ 0 で本文生成）、プロジェクトおよびイベントに登録済みのハッシュタグだけを末尾に付与します。"
       bullet_points: "伝えたい要点（1行に1項目・最大20件）"
       bullet_points_placeholder: "3月20日から4月10日まで開催\n新機能を本日リリース\n初回登録は無料"
       proofread_hint: "上の「本文の下書き」欄に入力中の文章を X 向けに校正します。必要に応じて校正水準や文体を選んで実行してください。"
@@ -482,7 +627,7 @@ ja:
         minimal: "最小限（誤字脱字・文法・表記ゆれのみ）"
         standard: "標準（文体統一・文字数調整を含む）"
         rewrite: "リライト（文の組み立てから書き直し）"
-      use_project_event_info: "プロジェクト情報（名前・概要・関連URL）との整合性もチェックする"
+      use_project_event_info: "上のプロジェクト設定・選択中イベント（名前・説明・関連URL・ハッシュタグ・イベント詳細）との整合性もチェックする"
       style_preset: "文体プリセット"
       style_preset_default: "既定（APIのデフォルト）"
       candidate_count: "生成する案の数"
@@ -495,7 +640,7 @@ ja:
       writing_style: "文体"
       length: "長さ"
       emoji_amount: "絵文字の量"
-      hashtag_count: "ハッシュタグ数"
+      hashtag_count: "AI生成ハッシュタグ数"
       output_language: "出力言語"
       option_preset_default: "プリセットに従う"
       tones:
@@ -519,6 +664,24 @@ ja:
         ja: "日本語 (ja)"
         en: "英語 (en)"
       regenerate_instruction_placeholder: "例: もう少しカジュアルにして、日付を先頭に入れて"
+    api_fields:
+      announcement_instruction: "今回の案内内容"
+      schedule_with_weekday: "開催日時（曜日）"
+      schedule_status: "日時の確定状況"
+    warnings:
+      length_exceeded_with_hashtags: "登録済みハッシュタグを付与した結果、X の文字数上限（%{max}）を超えています（現在 %{actual}）。本文を短く調整してください。"
+      consistency_mismatch: "本文の「%{matched}」が設定値（%{expected}）と一致しません。"
+      consistency_mismatch_with_type: "本文の「%{matched}」が設定された%{type}（%{expected}）と一致しません。"
+      consistency_missing: "設定された%{field}が本文に記載されていません。"
+      consistency_missing_with_value: "設定された%{field}（%{expected}）が本文に記載されていません。"
+      fields:
+        start_at: "開始日時"
+        end_at: "終了日時"
+        url: "URL"
+      value_types:
+        date: "日付・曜日"
+        time: "時刻"
+        url: "URL"
     actions:
       generate: "X用の文章を生成"
       generate_from_bullets: "箇条書きから文章を生成"
@@ -546,11 +709,11 @@ ja:
     errors:
       not_configured: "Message Generator API が設定されていません。管理者にお問い合わせください。"
       invalid_generation_mode: "生成モードの指定が正しくありません。"
+      invalid_hashtag_mode: "ハッシュタグの扱いの指定が正しくありません。"
+      announcement_instruction_too_long: "案内したい内容は%{max}文字以内で入力してください。"
+      invalid_event: "指定されたイベントが見つかりませんでした。イベント一覧を確認してやり直してください。"
       event_name_required: "テーマ / イベント名を入力してください。"
       ends_at_before_starts_at: "終了日時は開始日時以降を指定してください。"
-      invalid_datetime: "%{field}の日時形式が正しくありません。"
-      invalid_url: "関連URLは http:// または https:// で始まる有効なURLを入力してください。"
-      field_too_long: "%{field}は%{max}文字以内で入力してください。"
       bullet_points_required: "箇条書きの要点を1件以上入力してください。"
       too_many_bullet_points: "箇条書きは%{max}件以内で入力してください。"
       bullet_point_too_long: "箇条書きの各項目は%{max}文字以内で入力してください。"
@@ -564,6 +727,8 @@ ja:
       invalid_candidate_count: "案の数は1〜5の間で指定してください。"
       invalid_style_option: "文体パラメータ（%{field}）の値が正しくありません。"
       invalid_hashtag_count: "ハッシュタグ数は0以上の整数で指定してください。"
+      too_many_extra_fields: "アシスタント連携項目（今回の案内内容・開催日時・関連URL・ハッシュタグ等）がAPIの上限（%{max}件）を超えています。関連URLの件数を減らして再度お試しください。"
+      extra_field_value_too_long: "「%{field}」の値がアシスタント連携の上限（%{max}文字）を超えているため送信できません。%{max}文字以内に調整してください。"
       quota_exceeded_with_reset: "1日あたりの作成数の上限に達しました。%{reset_at} 以降にやり直してください。"
       quota_exceeded: "1日あたりの作成数の上限に達しました。時間をおいてやり直してください。"
       rate_limited: "リクエストが集中しています。少し待ってから再度お試しください。"

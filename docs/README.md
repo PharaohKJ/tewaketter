@@ -18,8 +18,10 @@
 | :--- | :--- |
 | [use_cases.md](./use_cases.md) | アクター、権限表、ユースケース一覧と主要ユースケースの詳細フロー |
 | [user_stories.md](./user_stories.md) | チーム運用に沿ったユーザーストーリー一覧と画面遷移・E2E テスト手順 |
+| [status_transitions/README.md](./status_transitions/README.md) | 公開設定 3 フローごとの投稿ステータス遷移ガイド（E2E 自動撮影スクリーンショット集・[HTML 版](./status_transitions/index.html)） |
 | [entities.md](./entities.md) | エンティティ一覧、ER図、Rails モデル定義（カラム・関連・バリデーション・Enum）、状態遷移、モデル生成コマンド案 |
 | [system_architecture.md](./system_architecture.md) | 投稿・予約投稿ジョブ、リアルタイム画面更新、AI校正、X トークン管理の処理方式 |
+| [mega_api_requirements.md](./mega_api_requirements.md) | 文章アシスタント連携先 MEGA (Message Generator API) の現行実装との乖離分析および改善要求仕様 |
 | [inferences_and_questions.md](./inferences_and_questions.md) | 要求仕様から推測して置いた前提と、確認したい事項（暫定の回答つき） |
 | [x_api_setup.md](./x_api_setup.md) | X の開発者登録、契約、認証情報の取得手順と現行実装の制約 |
 

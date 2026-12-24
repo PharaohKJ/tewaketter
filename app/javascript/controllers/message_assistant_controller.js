@@ -1,18 +1,14 @@
 import { Controller } from "@hotwired/stimulus"
+import { formatAssistantWarning } from "controllers/assistant_warnings"
 
 export default class extends Controller {
   static targets = [
     "body",
     "tabButton",
     "panel",
-    "eventName",
-    "summary",
-    "url",
-    "startsAt",
-    "endsAt",
-    "venue",
-    "organizer",
-    "audience",
+    "eventSelect",
+    "eventDetails",
+    "announcementInstruction",
     "bulletPoints",
     "bulletUseProjectInfo",
     "proofreadLevel",
@@ -20,6 +16,8 @@ export default class extends Controller {
     "stylePreset",
     "candidateCount",
     "candidateCountGroup",
+    "hashtagMode",
+    "hashtagModeGroup",
     "styleInstruction",
     "tone",
     "writingStyle",
@@ -45,6 +43,39 @@ export default class extends Controller {
   connect() {
     this.busy = false
     this.activateTab(this.defaultTabValue || "generate")
+    this.syncSelectedEventDetails()
+    this.syncHashtagMode()
+  }
+
+  selectEvent() {
+    this.syncSelectedEventDetails()
+  }
+
+  hashtagModeChanged() {
+    this.syncHashtagMode()
+  }
+
+  syncHashtagMode() {
+    if (!this.hasHashtagCountTarget) return
+
+    const mode = this.selectedHashtagMode()
+    const enableCount = this.activeTab === "proofread" || mode === "ai"
+    this.hashtagCountTarget.disabled = !enableCount
+  }
+
+  selectedHashtagMode() {
+    return this.hasHashtagModeTarget ? this.hashtagModeTarget.value : "registered_only"
+  }
+
+  syncSelectedEventDetails() {
+    const selectedId = this.selectedEventId()
+    this.eventDetailsTargets.forEach((panel) => {
+      panel.hidden = !selectedId || panel.dataset.eventId !== selectedId
+    })
+  }
+
+  selectedEventId() {
+    return this.hasEventSelectTarget ? this.eventSelectTarget.value : ""
   }
 
   preventFormSubmit(event) {
@@ -78,29 +109,21 @@ export default class extends Controller {
     if (this.hasCandidateCountGroupTarget) {
       this.candidateCountGroupTarget.hidden = tab === "proofread"
     }
+    if (this.hasHashtagModeGroupTarget) {
+      this.hashtagModeGroupTarget.hidden = tab === "proofread"
+    }
+    this.syncHashtagMode()
   }
 
   async generateFromEvent() {
     if (!this.canExecute()) return
 
-    const eventName = this.hasEventNameTarget ? this.eventNameTarget.value.trim() : ""
-    if (!eventName) {
-      this.showError(this.i18nValue.eventNameRequired)
-      if (this.hasEventNameTarget) this.eventNameTarget.focus()
-      return
-    }
-
     const payload = {
       assistant: {
         generation_mode: "generate",
-        event_name: eventName,
-        summary: this.hasSummaryTarget ? this.summaryTarget.value : "",
-        url: this.hasUrlTarget ? this.urlTarget.value : "",
-        starts_at: this.hasStartsAtTarget ? this.startsAtTarget.value : "",
-        ends_at: this.hasEndsAtTarget ? this.endsAtTarget.value : "",
-        venue: this.hasVenueTarget ? this.venueTarget.value : "",
-        organizer: this.hasOrganizerTarget ? this.organizerTarget.value : "",
-        audience: this.hasAudienceTarget ? this.audienceTarget.value : "",
+        event_id: this.selectedEventId(),
+        announcement_instruction: this.hasAnnouncementInstructionTarget ? this.announcementInstructionTarget.value : "",
+        hashtag_mode: this.selectedHashtagMode(),
         ...this.commonStylePayload(true)
       }
     }
@@ -121,6 +144,8 @@ export default class extends Controller {
     const payload = {
       assistant: {
         generation_mode: "from_bullets",
+        event_id: this.selectedEventId(),
+        hashtag_mode: this.selectedHashtagMode(),
         bullet_points: this.bulletPointsTarget.value,
         use_project_event_info: this.hasBulletUseProjectInfoTarget && this.bulletUseProjectInfoTarget.checked ? "1" : "0",
         ...this.commonStylePayload(true)
@@ -144,6 +169,7 @@ export default class extends Controller {
       assistant: {
         draft_message: this.bodyTarget.value,
         proofread_level: this.hasProofreadLevelTarget ? this.proofreadLevelTarget.value : "standard",
+        event_id: this.selectedEventId(),
         use_project_event_info: this.hasProofreadUseProjectInfoTarget && this.proofreadUseProjectInfoTarget.checked ? "1" : "0",
         ...this.commonStylePayload(false)
       }
@@ -152,7 +178,7 @@ export default class extends Controller {
     await this.performRequest(this.proofreadUrlValue, payload, this.i18nValue.proofreading)
   }
 
-  async regenerateCandidate(jobId, candidateId, instructionInput) {
+  async regenerateCandidate(jobId, candidateId, instructionInput, generationMode, context = {}) {
     if (!this.canExecute()) return
 
     const instruction = instructionInput.value.trim()
@@ -166,6 +192,12 @@ export default class extends Controller {
       assistant: {
         job_id: jobId,
         candidate_id: candidateId,
+        generation_mode: generationMode || "",
+        event_id: context.eventId ?? "",
+        use_project_event_info: context.useProjectEventInfo === false ? "0" : "1",
+        hashtag_mode: generationMode === "proofread" ? "" : this.selectedHashtagMode(),
+        source_hashtag_mode: generationMode === "proofread" ? "" : (context.hashtagMode || ""),
+        style_preset_id: context.stylePresetId || "",
         additional_instruction: instruction,
         candidate_count: this.hasCandidateCountTarget ? this.candidateCountTarget.value : "2",
         style_parameters: this.styleParametersPayload()
@@ -207,12 +239,15 @@ export default class extends Controller {
   }
 
   styleParametersPayload() {
+    const hashtagCount = this.hasHashtagCountTarget && !this.hashtagCountTarget.disabled
+      ? this.hashtagCountTarget.value
+      : ""
     return {
       tone: this.hasToneTarget ? this.toneTarget.value : "",
       writing_style: this.hasWritingStyleTarget ? this.writingStyleTarget.value : "",
       length: this.hasLengthTarget ? this.lengthTarget.value : "",
       emoji_amount: this.hasEmojiAmountTarget ? this.emojiAmountTarget.value : "",
-      hashtag_count: this.hasHashtagCountTarget ? this.hashtagCountTarget.value : "",
+      hashtag_count: hashtagCount,
       output_language: this.hasOutputLanguageTarget ? this.outputLanguageTarget.value : ""
     }
   }
@@ -402,7 +437,7 @@ export default class extends Controller {
     }
 
     if (result.job_id) {
-      card.appendChild(this.buildRegenerateBox(result.job_id, candidate.candidate_id))
+      card.appendChild(this.buildRegenerateBox(result, candidate.candidate_id))
     }
 
     return card
@@ -421,12 +456,7 @@ export default class extends Controller {
     list.className = "list-disc pl-4 space-y-0.5"
     warnings.forEach((warning) => {
       const li = document.createElement("li")
-      const parts = [warning.kind, warning.message].filter(Boolean)
-      if (warning.consistency) {
-        const detail = [warning.consistency.kind, warning.consistency.event_field].filter(Boolean).join(" / ")
-        if (detail) parts.push(`(${detail})`)
-      }
-      li.textContent = parts.join(": ")
+      li.textContent = formatAssistantWarning(warning, this.i18nValue)
       list.appendChild(li)
     })
     box.appendChild(list)
@@ -497,7 +527,16 @@ export default class extends Controller {
     return box
   }
 
-  buildRegenerateBox(jobId, candidateId) {
+  buildRegenerateBox(result, candidateId) {
+    const jobId = result.job_id
+    const generationMode = result.generation_mode
+    const context = {
+      eventId: result.event_id != null ? String(result.event_id) : "",
+      useProjectEventInfo: result.use_project_event_info !== false,
+      hashtagMode: result.hashtag_mode || "",
+      stylePresetId: result.style_preset_id || ""
+    }
+
     const details = document.createElement("details")
     details.className = "border-t border-gray-100 pt-2"
 
@@ -517,7 +556,7 @@ export default class extends Controller {
     input.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault()
-        this.regenerateCandidate(jobId, candidateId, input)
+        this.regenerateCandidate(jobId, candidateId, input, generationMode, context)
       }
     })
 
@@ -526,7 +565,7 @@ export default class extends Controller {
     button.dataset.assistantDynamicButton = "true"
     button.className = "cursor-pointer rounded border border-indigo-600 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
     button.textContent = this.i18nValue.regenerateSubmit
-    button.addEventListener("click", () => this.regenerateCandidate(jobId, candidateId, input))
+    button.addEventListener("click", () => this.regenerateCandidate(jobId, candidateId, input, generationMode, context))
 
     row.appendChild(input)
     row.appendChild(button)

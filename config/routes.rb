@@ -20,6 +20,7 @@ Rails.application.routes.draw do
       post :regenerate
     end
     resources :album_images, only: %i[index create edit update destroy]
+    resources :events, controller: "project_events", only: %i[index new create edit update destroy]
     resources :posts, only: %i[create show update destroy] do
       resource :review, only: :create, controller: "post_reviews"
       member do

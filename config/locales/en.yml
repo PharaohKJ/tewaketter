@@ -38,15 +38,28 @@ en:
       post_version: "Post Version"
       proofreading: "Proofreading"
       chat_integration: "Chat Integration"
+      project_related_url: "Related URL"
+      project_event: "Event"
     attributes:
       chat_integration:
         webhook_url: "Webhook URL"
         enabled: "Enabled"
+      project_related_url:
+        label: "Label"
+        url: "URL"
+      project_event:
+        name: "Event Name"
+        description: "Event Description"
+        starts_at: "Starts at (JST)"
+        ends_at: "Ends at (JST)"
+        venue: "Venue"
+        organizer: "Organizer"
+        audience: "Target Audience (Intended Readers / Participants)"
+        url: "Event URL"
       project:
         name: "Project Name"
-        summary: "Summary"
         description: "Description"
-        related_url: "Related URL"
+        related_urls: "Related URLs"
         hashtags: "Hashtags"
         image: "Project Image"
       post:
@@ -76,11 +89,21 @@ en:
               published_frozen: "cannot edit a post while publishing or after it is published"
         project:
           attributes:
-            related_url:
-              invalid_url: "must be a valid HTTP or HTTPS URL"
+            related_urls:
+              too_many: "must have at most %{count} entries"
             image:
               invalid_content_type: "must be a PNG, JPEG, WebP, or GIF image"
               file_size_too_large: "must be 10MB or smaller"
+        project_related_url:
+          attributes:
+            url:
+              invalid_url: "must be a valid HTTP or HTTPS URL"
+        project_event:
+          attributes:
+            ends_at:
+              before_starts_at: "must be on or after the start time"
+            url:
+              invalid_url: "must be a valid HTTP or HTTPS URL"
         invitation:
           attributes:
             base:
@@ -144,17 +167,28 @@ en:
       title: "Edit Project Settings · %{name} · tewaketter"
       heading: "Edit Project Settings"
     form:
+      assistant_reference_heading: "Fields Sent to the Writing Assistant (Generation & Proofread Checks)"
+      assistant_reference_body: "All settings except Project Image (project name, description, related URLs, and hashtags) are automatically sent to the X Post Writing Assistant for generation and consistency checks."
+      assistant_reference_excluded: "* Project Image is for display only and is not sent to text checks."
       name: "Project Name"
-      summary: "Summary"
-      summary_placeholder: "Project summary or tagline (optional)"
       description: "Description"
-      description_placeholder: "Detailed description (optional)"
-      related_url: "Related URL"
-      related_url_placeholder: "https://example.com (optional)"
+      description_placeholder: "Project overview, background, and key details (optional)"
+      description_hint: "Displayed on project cards and headers, and referenced by the X Post Writing Assistant for generation and consistency checks."
+      related_urls_heading: "Related URLs (Optional, multiple allowed)"
+      related_urls_hint: "Add label and URL pairs, such as \"Main Page\" and \"https://tewaketter.com\"."
+      related_url_label: "Label"
+      related_url_label_placeholder: "e.g. Main Page"
+      related_url_url: "URL"
+      related_url_url_placeholder: "https://tewaketter.com"
+      add_related_url: "+ Add Related URL"
+      remove_related_url: "Remove"
       hashtags: "Hashtags (multiple allowed)"
       hashtags_placeholder: "e.g. #tewaketter #release (comma/space-separated)"
-      image: "Project Image (optional)"
-      image_hint: "PNG, JPEG, WebP, or GIF (up to 10MB). Automatically cropped and resized to 16:9 (640x360) for cards and square (160x160) for headers."
+      events_guide_heading: "Events (Multiple Allowed)"
+      events_guide_body: "You can register multiple events (with schedule, venue, organizer, and target audience) for a project. Any project member can add or edit events from the Events section on the project page."
+      manage_events_link: "Open Events List & Management →"
+      image: "Project Image (optional, display only)"
+      image_hint: "PNG, JPEG, WebP, or GIF (up to 10MB). Automatically cropped and resized to 16:9 (640x360) for cards and square (160x160) for headers. * For display only; not sent to the Writing Assistant."
       current_image: "Current image"
       remove_image: "Remove current image"
       submit_create: "Create Project"
@@ -168,6 +202,9 @@ en:
       invite_member: "Invite Member"
       discord_setting: "Discord Integration"
       slack_setting: "Slack Integration"
+      events_heading: "Events"
+      events_subheading: "Register multiple events for this project and switch between them in the Writing Assistant"
+      events_empty: "No events registered yet. Click \"+ Add Event\" to register schedule, venue, organizer, and target audience."
       members_count: "Members (%{count}):"
       role_admin: "Admin"
       role_participant: "Participant"
@@ -205,6 +242,76 @@ en:
     errors:
       not_member: "You are not a member of this project."
       admin_required: "Admin privileges required."
+
+  project_events:
+    index:
+      title: "Events · %{project_name} · tewaketter"
+      heading: "Events"
+      description: "Registered events can be selected in the X Post Writing Assistant when creating or editing drafts."
+      empty: "No events registered yet."
+    new:
+      title: "Add Event · %{project_name} · tewaketter"
+      heading: "Add Event"
+    edit:
+      title: "Edit Event · %{name} · %{project_name} · tewaketter"
+      heading: "Edit Event"
+    form:
+      assistant_notice: "All fields entered here are automatically sent to the X Post Writing Assistant for generation and consistency checks when this event is selected."
+      name: "Event Name"
+      name_placeholder: "e.g. Kickoff Meetup / Spring Fair"
+      description: "Event Description (Optional)"
+      description_placeholder: "Highlights, agenda, or participation notes"
+      schedule_heading: "Event Schedule (Optional)"
+      starts_at: "Starts at (JST)"
+      ends_at: "Ends at (JST)"
+      clear_datetime: "Clear"
+      clear_starts_at_aria: "Clear start datetime"
+      clear_ends_at_aria: "Clear end datetime"
+      clear_schedule_all: "Clear Schedule"
+      schedule_tentative: "Mark this schedule as tentative (subject to change)"
+      schedule_hint: "Entering a start time automatically sets the end time to +8 hours if empty, or keeps the previous duration if already set. Editing the end time manually does not change the start time."
+      schedule_auto_updated_default: "End time was automatically set to 8 hours after the start time."
+      schedule_auto_updated_offset: "End time was automatically adjusted to preserve the previous duration."
+      ends_at_before_starts_at_warning: "End time is earlier than start time. Please adjust the schedule or clear the field."
+      venue: "Venue (Optional)"
+      venue_placeholder: "e.g. Online / Main Store"
+      organizer: "Organizer (Optional)"
+      organizer_placeholder: "e.g. Product Team"
+      audience: "Target Audience (Intended Readers / Participants, Optional)"
+      audience_placeholder: "e.g. First-time attendees / Ruby & Rails developers / Elementary schoolers and parents"
+      audience_meaning: "Specify who your X posts and announcements are aimed at (intended readers or event participants), not the internal project members."
+      audience_use_case_generate: "Draft generation: Adjusts wording, jargon level, and call-to-action to fit the specified audience."
+      audience_use_case_proofread: "Proofreading: Flags mismatches between the configured audience (e.g. 'Ages 16+') and the draft text (e.g. 'Open to everyone')."
+      url: "Event URL (Optional)"
+      url_placeholder: "https://example.com/events/kickoff"
+      url_hint: "If left blank, the project's first related URL is referenced by the Writing Assistant."
+      hashtags: "Event Hashtags (Optional)"
+      hashtags_placeholder: "e.g. #BuriKaigiParty #Meetup"
+      hashtags_hint: "Space- or comma-separated. Appended together with project hashtags by default in the Writing Assistant."
+      submit_create: "Add Event"
+      submit_update: "Save Changes"
+      cancel: "Cancel"
+    labels:
+      schedule: "Schedule"
+      schedule_unset: "Not set"
+      tentative_badge: "Tentative"
+      venue: "Venue"
+      organizer: "Organizer"
+      audience: "Target Audience"
+      url: "Event URL"
+      hashtags: "Hashtags"
+    actions:
+      new: "+ Add Event"
+      manage: "Manage Events"
+      edit: "Edit"
+      delete: "Delete"
+    create:
+      success: "Event added."
+    update:
+      success: "Event updated."
+    destroy:
+      confirm: "Delete event \"%{name}\"?"
+      success: "Event deleted."
 
   social_accounts:
     status:
@@ -290,10 +397,23 @@ en:
       expired: "Expired"
     status_tracker:
       aria_label: "Post status progress"
+      flows:
+        immediate: "Manual publish"
+        scheduled: "Scheduled auto-publish"
+        review_scheduled:
+          no_ng: "Review-gated schedule (auto-publishes without NG)"
+          no_ng_compact: "Review-gated (no NG)"
+          require_ok: "Review-gated schedule (requires 1+ OK)"
+          require_ok_compact: "Review-gated (1+ OK)"
+      steps:
+        review_scheduled: "Review & Scheduled"
+      review_states:
+        ready_no_ng: "No NG · Ready"
+        ready_require_ok: "OK · Ready"
+        blocked_ng: "Has NG · Will expire"
+        awaiting_ok: "Awaiting OK"
       states:
         completed: "Completed"
-        skipped: "Skipped"
-        unknown: "Not recorded"
         current: "Current"
         warning: "Stopped (action needed)"
         error: "Failed (action needed)"
@@ -301,12 +421,18 @@ en:
       tooltips:
         draft: "Draft and edit the post content"
         scheduled: "Waiting to auto-publish at the scheduled time"
-        scheduled_skipped: "Scheduling was skipped for immediate publishing"
-        scheduled_unknown: "Whether this post used scheduling was not recorded"
+        review_scheduled:
+          completed: "Passed review conditions and moved to publishing at the scheduled time"
+          upcoming: "Accepts reviews until the scheduled time and auto-publishes if conditions are met"
+          ready_no_ng: "No NG reviews—will auto-publish at the scheduled time (even with 0 reviews)"
+          ready_require_ok: "Approved with an OK review—will auto-publish at the scheduled time"
+          blocked_ng: "An NG review is present—auto-publishing will expire at the scheduled time unless resolved"
+          awaiting_ok: "At least one OK review is required before this post can auto-publish"
         posting: "Sending the post to X"
         published: "Published on X"
         failed: "Publishing to X failed. Check the content or connection"
         expired: "Auto-publishing was skipped due to an NG review"
+        expired_require_ok: "Auto-publishing was skipped because review requirements (1+ OK and no NG) were not met"
     post:
       scheduled_at: "Scheduled: %{time}"
       posted_at: "Published: %{time}"
@@ -458,22 +584,41 @@ en:
       generate: "Generate from Details"
       from_bullets: "Generate from Bullets"
       proofread: "Proofread Draft"
+    project_context:
+      heading: "Settings Referenced for Generation & Proofread Checks"
+      description: "The project settings below (all fields except the project image) and the selected event are referenced for X post generation and draft consistency checks. Use \"Extra Style Instruction\" below to customize or override details for a specific post."
+      manage_events_link: "Manage Events"
+      edit_project_link: "Edit Project Settings"
+      selected_event_heading: "Selected Event Details"
     fields:
-      event_name: "Topic / Event Name"
-      event_name_placeholder: "e.g. Spring Release Campaign"
-      summary: "Summary / Key Message"
-      summary_placeholder: "Describe what you want to announce"
-      url: "Related URL (Optional)"
-      url_placeholder: "https://example.com"
-      event_details_toggle: "Additional Details (Date/Time, Venue, Organizer, Audience)"
+      target_event: "Referenced Event (Optional)"
+      target_event_none: "None (Project info only)"
+      target_event_option_with_date: "%{name} (%{starts_at})"
+      target_event_option_with_date_tentative: "%{name} (%{starts_at} · Tentative)"
+      target_event_option_tentative: "%{name} (Schedule Tentative)"
+      schedule_tentative_context: "Note: The event schedule is tentative and subject to change."
+      project_name: "Project Name"
+      event_name: "Event Name"
+      event_description: "Event Description"
+      event_url: "Event URL"
+      event_hashtags: "Event Hashtags"
+      summary: "Project Description"
+      url: "Related URL"
+      hashtags: "Hashtags"
       starts_at: "Starts at (JST)"
       ends_at: "Ends at (JST)"
       venue: "Venue"
-      venue_placeholder: "e.g. Online / Main Store"
       organizer: "Organizer"
-      organizer_placeholder: "e.g. Product Team"
-      audience: "Target Audience"
-      audience_placeholder: "e.g. Developers, general public"
+      audience: "Target Audience (Intended Readers / Participants)"
+      announcement_instruction: "What to Announce / Focus for This Post (Optional)"
+      announcement_instruction_placeholder: "e.g. Announce that registration for the party is now open and encourage early sign-ups / Remind followers that registration closes tomorrow"
+      announcement_instruction_hint: "Describe what you want to announce or emphasize in this specific post based on the project and selected event (leave blank for a general announcement)."
+      hashtag_mode: "Hashtag Handling"
+      hashtag_modes:
+        registered_only: "Registered project/event hashtags only (Default · no AI-generated tags)"
+        none: "No hashtags (0)"
+        ai: "Let AI generate hashtags"
+      hashtag_mode_hint: "By default, AI generates the body text with zero hashtags and only the hashtags registered on your project and selected event are appended."
       bullet_points: "Bullet Points (one item per line, up to 20)"
       bullet_points_placeholder: "Runs from March 20 to April 10\nNew features launching today\nFree sign-up"
       proofread_hint: "Proofreads the text currently entered in the \"Draft Body\" box above for X."
@@ -482,7 +627,7 @@ en:
         minimal: "Minimal (typos, grammar, notation only)"
         standard: "Standard (includes style consistency & length)"
         rewrite: "Rewrite (restructure sentences)"
-      use_project_event_info: "Check consistency with project info (name, summary, URL)"
+      use_project_event_info: "Check consistency with the project settings and selected event above (name, description, related URLs, hashtags, event details)"
       style_preset: "Style Preset"
       style_preset_default: "Default (API preset)"
       candidate_count: "Number of Options"
@@ -495,7 +640,7 @@ en:
       writing_style: "Writing Style"
       length: "Length"
       emoji_amount: "Emoji Amount"
-      hashtag_count: "Hashtag Count"
+      hashtag_count: "AI Hashtag Count"
       output_language: "Output Language"
       option_preset_default: "Use preset default"
       tones:
@@ -519,6 +664,24 @@ en:
         ja: "Japanese (ja)"
         en: "English (en)"
       regenerate_instruction_placeholder: "e.g. Make it more casual and lead with the date"
+    api_fields:
+      announcement_instruction: "Announcement focus"
+      schedule_with_weekday: "Schedule with weekday"
+      schedule_status: "Schedule certainty"
+    warnings:
+      length_exceeded_with_hashtags: "Appending registered hashtags exceeded the X character limit (%{max}, currently %{actual}). Please shorten the body."
+      consistency_mismatch: "Text \"%{matched}\" does not match configured value (%{expected})."
+      consistency_mismatch_with_type: "Text \"%{matched}\" does not match configured %{type} (%{expected})."
+      consistency_missing: "Configured %{field} is missing from the post body."
+      consistency_missing_with_value: "Configured %{field} (%{expected}) is missing from the post body."
+      fields:
+        start_at: "Start time"
+        end_at: "End time"
+        url: "URL"
+      value_types:
+        date: "date/weekday"
+        time: "time"
+        url: "URL"
     actions:
       generate: "Generate X Post"
       generate_from_bullets: "Generate Post from Bullets"
@@ -546,11 +709,11 @@ en:
     errors:
       not_configured: "Message Generator API is not configured. Please contact an administrator."
       invalid_generation_mode: "Invalid generation mode."
+      invalid_hashtag_mode: "Invalid hashtag handling mode."
+      announcement_instruction_too_long: "Announcement focus must be %{max} characters or fewer."
+      invalid_event: "Selected event could not be found. Please check the event list and try again."
       event_name_required: "Please enter a topic or event name."
       ends_at_before_starts_at: "End time must be on or after the start time."
-      invalid_datetime: "Invalid date/time format for %{field}."
-      invalid_url: "URL must start with http:// or https://."
-      field_too_long: "%{field} must be %{max} characters or fewer."
       bullet_points_required: "Please enter at least one bullet point."
       too_many_bullet_points: "Please enter %{max} bullet points or fewer."
       bullet_point_too_long: "Each bullet point must be %{max} characters or fewer."
@@ -564,6 +727,8 @@ en:
       invalid_candidate_count: "Number of options must be between 1 and 5."
       invalid_style_option: "Invalid style parameter value for %{field}."
       invalid_hashtag_count: "Hashtag count must be an integer of 0 or greater."
+      too_many_extra_fields: "Assistant context fields (announcement focus, schedule, related URLs, hashtags, etc.) exceed the API limit (%{max}). Please reduce the number of related URLs and try again."
+      extra_field_value_too_long: "\"%{field}\" exceeds the assistant transport limit of %{max} characters and cannot be sent. Please shorten it to %{max} characters or fewer."
       quota_exceeded_with_reset: "Daily generation quota reached. Please try again after %{reset_at}."
       quota_exceeded: "Daily generation quota reached. Please try again later."
       rate_limited: "Too many requests. Please wait a moment and try again."

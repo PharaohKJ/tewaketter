@@ -11,7 +11,9 @@ Rails（8.1 / SQLite）の ActiveRecord モデルにそのまま落とせる粒�
 | :--- | :--- | :--- | :--- |
 | `User` | `users` | X アカウントでログインする利用者 | `Membership`, `Session` |
 | `Session` | `sessions` | ログインセッション（Rails 8 の認証ジェネレータと同じ形） | `User` |
-| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `AlbumImage`, `Tag`, `SocialAccount` |
+| `Project` | `projects` | 投稿を手分けする単位 | `Membership`, `Invitation`, `Post`, `AlbumImage`, `Tag`, `ProjectRelatedUrl`, `ProjectEvent`, `SocialAccount` |
+| `ProjectRelatedUrl` | `project_related_urls` | プロジェクトに紐づくラベル・URL ペアの関連 URL（複数登録可） | `Project` |
+| `ProjectEvent` | `project_events` | プロジェクトに紐づく告知・イベント情報（複数登録可、文章アシスタントで選択参照） | `Project` |
 | `Membership` | `memberships` | ユーザーとプロジェクトを結び、ロール（管理者 / 参加者）を持つ | `User`, `Project` |
 | `Invitation` | `invitations` | ロールを指定した招待リンク | `Project`, `User` |
 | `SocialAccount` | `social_accounts` | 投稿先の SNS アカウントと OAuth トークン → Q1 | `Project` |
@@ -48,6 +50,8 @@ erDiagram
 
     PROJECTS ||--o{ ALBUM_IMAGES : "has"
     PROJECTS ||--o{ TAGS : "has"
+    PROJECTS ||--o{ PROJECT_RELATED_URLS : "has"
+    PROJECTS ||--o{ PROJECT_EVENTS : "has"
 
     PROJECTS ||--o{ POSTS : "has"
     USERS ||--o{ POSTS : "authors / is assigned / publishes"
@@ -84,13 +88,34 @@ erDiagram
     PROJECTS {
         integer id PK
         string name "プロジェクト名"
-        text summary "概要（最大500文字）"
-        text description "説明"
-        string related_url "関連URL"
+        text description "説明（最大2000文字）"
         text hashtags "ハッシュタグ"
         integer creator_id FK "作成者"
         integer social_account_id FK "投稿先（未連携ならNULL）"
         datetime archived_at "アーカイブ日時"
+    }
+
+    PROJECT_RELATED_URLS {
+        integer id PK
+        integer project_id FK
+        string label "ラベル（最大100文字）"
+        string url "URL（http/https、最大2000文字）"
+        integer position "表示順"
+    }
+
+    PROJECT_EVENTS {
+        integer id PK
+        integer project_id FK
+        string name "イベント名（最大200文字）"
+        text description "イベントの説明（最大2000文字）"
+        datetime starts_at "開始日時"
+        datetime ends_at "終了日時"
+        boolean schedule_tentative "日時は仮決めか"
+        string venue "場所"
+        string organizer "主催者"
+        string audience "対象者（想定読者・参加対象者）"
+        string url "イベント個別URL"
+        text hashtags "イベントのハッシュタグ"
     }
 
     MEMBERSHIPS {
@@ -255,11 +280,9 @@ end
 
 | カラム | 型 | 制約 | 説明 |
 | :--- | :--- | :--- | :--- |
-| `name` | string | NOT NULL | 100文字以内 |
-| `summary` | text | | 概要（500文字以内、任意） |
-| `description` | text | | 説明（任意） |
-| `related_url` | string | | 関連 URL（http/https、2,000文字以内、任意） |
-| `hashtags` | text | | ハッシュタグ（200文字以内、任意） |
+| `name` | string | NOT NULL | 100文字以内（文章アシスタントでも参照） |
+| `description` | text | | 説明（2,000文字以内、任意。文章アシスタントでも参照） |
+| `hashtags` | text | | ハッシュタグ（200文字以内、任意。文章アシスタントでも参照） |
 | `creator_id` | references | NOT NULL, FK → users | 作成者（記録用。権限は `Membership` で判定する） |
 | `social_account_id` | references | FK → social_accounts | 投稿先。未連携なら NULL |
 | `archived_at` | datetime | | NULL でなければアーカイブ中（※アーカイブ操作 UI は未実装） |
@@ -282,16 +305,47 @@ class Project < ApplicationRecord
   has_many :posts, dependent: :destroy
   has_many :album_images, dependent: :destroy
   has_many :tags, dependent: :destroy
+  has_many :related_urls, -> { order(:position, :id) }, class_name: "ProjectRelatedUrl", dependent: :destroy
+  has_many :events, -> { ordered }, class_name: "ProjectEvent", dependent: :destroy
 
   validates :name, presence: true, length: { maximum: 100 }
-  validates :summary, length: { maximum: 500 }, allow_blank: true
-  validates :related_url, length: { maximum: 2000 }, allow_blank: true
+  validates :description, length: { maximum: 2000 }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
+  validate :related_urls_count_within_limit
 
   scope :active, -> { where(archived_at: nil) }
   after_create :add_creator_as_admin
 end
 ```
+
+### 3.3.1 ProjectRelatedUrl
+
+プロジェクトに複数登録できるラベル・URL のペア（1 プロジェクトあたり最大 20 件）。
+
+| カラム | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `project_id` | references | NOT NULL, FK | |
+| `label` | string | NOT NULL | ラベル（100文字以内、例: メインページ） |
+| `url` | string | NOT NULL | URL（http/https かつホスト名必須、2,000文字以内） |
+| `position` | integer | NOT NULL, default 0 | 表示順 |
+
+### 3.3.2 ProjectEvent
+
+1 プロジェクトに対して複数登録できる告知・イベント情報。プロジェクトメンバー全員が登録・編集・削除でき、X 用文章アシスタントで参照対象として選択できる。
+
+| カラム | 型 | 制約 | 説明 |
+| :--- | :--- | :--- | :--- |
+| `project_id` | references | NOT NULL, FK | |
+| `name` | string | NOT NULL | イベント名（200文字以内） |
+| `description` | text | | イベントの説明（2,000文字以内、任意） |
+| `starts_at` | datetime | | 開始日時（任意） |
+| `ends_at` | datetime | | 終了日時（任意。開始日時以降） |
+| `schedule_tentative` | boolean | NOT NULL, default false | 日時が仮決め（予定・変更の可能性あり）かどうか |
+| `venue` | string | | 場所（500文字以内、任意） |
+| `organizer` | string | | 主催者（200文字以内、任意） |
+| `audience` | string | | 対象者（想定読者・参加対象者。500文字以内、任意。運営メンバーではなく X 告知を読む層・イベント参加対象層を指定し、文章アシスタントの表現調整や整合性チェックに利用） |
+| `url` | string | | イベント個別 URL（http/https かつホスト名必須、2,000文字以内、任意） |
+| `hashtags` | text | | イベント固有のハッシュタグ（200文字以内、任意。文章アシスタントの既定ハッシュタグとしてプロジェクト設定と合わせて利用） |
 
 ### 3.4 Membership
 

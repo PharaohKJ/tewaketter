@@ -18,6 +18,7 @@ class PostsController < ApplicationController
       @posts = @project.posts.includes(:tags, :author, post_reviews: :user).with_attached_images.order(created_at: :desc)
       @memberships = @project.memberships.includes(:user).order(:created_at)
       @tags = @project.tags.order(:name)
+      @events = @project.events.ordered
       @invitation = @project.invitations.new
       @message_style_presets = DraftMessageAssistant.style_presets
       render "projects/show", status: :unprocessable_entity

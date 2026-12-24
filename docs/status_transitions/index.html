@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>tewaketter 投稿ステータス遷移ガイド（E2E スクリーンショット集）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --subtle: #64748b;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --indigo: #4338ca;
+      --indigo-soft: #eef2ff;
+      --emerald: #047857;
+      --emerald-soft: #ecfdf5;
+      --amber: #b45309;
+      --amber-soft: #fffbeb;
+      --orange: #c2410c;
+      --orange-soft: #fff7ed;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --slate-soft: #f1f5f9;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 0 0 4px;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--subtle);
+      margin: 0 0 20px;
+    }
+    .nav-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--subtle);
+      margin: 18px 0 8px;
+    }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 13px;
+      border: 1px solid transparent;
+    }
+    .nav-link:hover {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+    .nav-id {
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+      font-size: 12px;
+    }
+    .nav-title {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    .count-pill {
+      flex-shrink: 0;
+      background: var(--slate-soft);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .main {
+      padding: 32px 40px 80px;
+      max-width: 1220px;
+      width: 100%;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: var(--shadow-md);
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 25px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    .stats {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #cbd5e1;
+      display: block;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 2px;
+      display: block;
+    }
+    .overview-grid {
+      margin-top: 24px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .overview-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .overview-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: var(--text);
+    }
+    .overview-card p {
+      margin: 4px 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .overview-steps {
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--slate-soft);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .guide-section {
+      margin-top: 36px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    }
+    .section-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .section-id {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .flow-pill {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .section-header h2 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+    .section-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .section-pattern {
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+    .flow-track-box {
+      padding: 18px 28px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .flow-track-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    .flow-track {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .flow-node {
+      flex: 0 0 185px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .flow-node:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-sm);
+    }
+    .flow-step-id {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .flow-node-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .flow-arrow {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .steps-list {
+      padding: 24px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .step-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+    .step-head {
+      padding: 14px 20px;
+      background: #fcfdff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .step-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-id-badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .step-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .status-transition {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .chip-draft { background: var(--slate-soft); color: #334155; border-color: #cbd5e1; }
+    .chip-scheduled { background: var(--amber-soft); color: var(--amber); border-color: #fcd34d; }
+    .chip-review { background: var(--indigo-soft); color: var(--indigo); border-color: #c7d2fe; }
+    .chip-posting { background: var(--primary-soft); color: var(--primary); border-color: #bfdbfe; }
+    .chip-published { background: var(--emerald-soft); color: var(--emerald); border-color: #a7f3d0; }
+    .chip-expired { background: var(--orange-soft); color: var(--orange); border-color: #fdba74; }
+    .chip-failed { background: var(--red-soft); color: var(--red); border-color: #fca5a5; }
+    .step-body {
+      padding: 18px 20px 20px;
+      display: grid;
+      grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .detail-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--subtle);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 12px 0 4px;
+    }
+    .detail-label:first-child { margin-top: 0; }
+    .detail-text {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .checks-list {
+      margin: 4px 0 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .checks-list li { margin-bottom: 4px; }
+    .note-box {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      font-size: 12px;
+    }
+    .asset-path {
+      margin-top: 12px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--slate-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #334155;
+      word-break: break-all;
+    }
+    .shot-frame {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f9fafb;
+      box-shadow: var(--shadow-sm);
+    }
+    .shot-button {
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #f9fafb;
+      cursor: zoom-in;
+    }
+    .shot-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #f9fafb;
+    }
+    .shot-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      font-size: 11px;
+      color: var(--subtle);
+      background: #ffffff;
+      border-top: 1px solid var(--border);
+    }
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-bar {
+      width: min(1240px, 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #ffffff;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+    .lightbox-caption { font-size: 14px; font-weight: 700; }
+    .lightbox-actions { display: flex; gap: 8px; }
+    .lb-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .lb-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .lightbox-body {
+      max-width: min(1240px, 100%);
+      max-height: calc(100vh - 96px);
+      overflow: auto;
+      border-radius: 10px;
+      background: #f9fafb;
+      padding: 8px;
+    }
+    .lightbox-body img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+    @media (max-width: 1024px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .main { padding: 20px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .step-body { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <p class="brand">tewaketter</p>
+      <p class="brand-sub">投稿ステータス遷移ガイド（E2E 撮影）</p>
+      <p class="nav-heading">フロー・セクション</p>
+      <ul class="nav-list">
+        <li>
+  <a class="nav-link" href="#S00">
+    <span>
+      <span class="nav-id">S00</span>
+      <span class="nav-title">公開設定の選び方と投稿一覧での見え方（全体像）</span>
+    </span>
+    <span class="count-pill">4</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#S01">
+    <span>
+      <span class="nav-id">S01</span>
+      <span class="nav-title">フロー①：予約なし（手動公開）のステータス遷移</span>
+    </span>
+    <span class="count-pill">5</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#S02">
+    <span>
+      <span class="nav-id">S02</span>
+      <span class="nav-title">フロー②：時間指定で自動公開のステータス遷移</span>
+    </span>
+    <span class="count-pill">5</span>
+  </a>
+</li>
+
+<li>
+  <a class="nav-link" href="#S03">
+    <span>
+      <span class="nav-id">S03</span>
+      <span class="nav-title">フロー③：レビュー付き予約（NGなしで自動公開）のステータス遷移</span>
+    </span>
+    <span class="count-pill">7</span>
+  </a>
+</li>
+
+      </ul>
+      <p class="nav-heading">マニュアル用ファイル</p>
+      <ul class="nav-list">
+        <li><a class="nav-link" href="./README.md"><span class="nav-title">README.md（Markdown 版マニュアル）</span></a></li>
+        <li><a class="nav-link" href="../e2e_report/index.html"><span class="nav-title">e2e_report（全機能 E2E レポート）</span></a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <h1>投稿ステータス遷移ガイド（E2E スクリーンショット集）</h1>
+        <p>公開設定（予約なし・時間指定予約・レビュー付き予約）ごとのステータス進捗トラッカーの変化を、Headless Chrome の E2E 自動テストで操作しながら Retina 2x 解像度で切り抜き撮影しました。各 PNG 画像はそのままマニュアル素材として利用できます。</p>
+        <div class="stats">
+          <div class="stat-card">
+            <span class="stat-label">公開設定フロー</span>
+            <span class="stat-value">3 種類</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">収録スクリーンショット</span>
+            <span class="stat-value">21 枚</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">出力形式</span>
+            <span class="stat-value">PNG (2x) + MD / HTML</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">自動撮影日時</span>
+            <span class="stat-value" style="font-size:14px;">2026-12-24 16:11:12 JST</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="overview-grid" aria-label="公開設定ごとの 3 つのフロー">
+        <article class="overview-card">
+  <h3>① 予約なし（手動公開）</h3>
+  <p><strong>設定:</strong> 「予約せず保存」で作成、または予約中から「今すぐ X に投稿」</p>
+  <p><strong>取消・異常系:</strong> 投稿失敗（送信エラー時）／ 編集保存で下書き復帰</p>
+  <div class="overview-steps">下書き → 投稿済み（2ステップ）</div>
+</article>
+
+<article class="overview-card">
+  <h3>② 時間指定で自動公開</h3>
+  <p><strong>設定:</strong> 予約日時を指定し、レビュー条件チェックをオフ</p>
+  <p><strong>取消・異常系:</strong> 予約取消で下書き（①）へ復帰 ／ 送信エラー時は投稿失敗</p>
+  <div class="overview-steps">下書き → 予約中 → 投稿済み（3ステップ）</div>
+</article>
+
+<article class="overview-card">
+  <h3>③ レビュー付き予約（NGなしで自動公開）</h3>
+  <p><strong>設定:</strong> 予約日時を指定し、「時間がきたとき、レビューOKなら投稿」をオン</p>
+  <p><strong>取消・異常系:</strong> NGありで時刻到来すると時間切れ ／ 本文修正・再予約でNG自動解除</p>
+  <div class="overview-steps">下書き → レビュー・予約中 → 投稿済み（3ステップ）</div>
+</article>
+
+      </section>
+
+      <section id="S00" class="guide-section">
+  <div class="section-header">
+    <div class="section-top">
+      <span class="section-id">S00</span>
+      <span class="flow-pill">3フロー比較</span>
+    </div>
+    <h2>公開設定の選び方と投稿一覧での見え方（全体像）</h2>
+    <p class="section-summary">投稿作成・編集フォームの「公開設定」でどの項目を選ぶかによって、一覧カードと詳細画面に表示される進捗トラッカーのステップ構成が決まります。</p>
+    <p class="section-pattern"><strong>主な状態遷移:</strong> ① 予約なし（2ステップ） / ② 時間指定（3ステップ） / ③ レビュー付き予約（3ステップ＋NG判定表示）</p>
+  </div>
+
+  <div class="flow-track-box">
+    <p class="flow-track-title">収録ステップ（クリックで該当スクリーンショットへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#S00-01">
+  <span class="flow-step-id">S00-01</span>
+  <span class="flow-node-title">公開設定①：予約せず保存（手動公開）</span>
+  <span class="status-chip chip-draft">設定① 手動公開</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S00-02">
+  <span class="flow-step-id">S00-02</span>
+  <span class="flow-node-title">公開設定②：日時指定（時間指定で自動公開）</span>
+  <span class="status-chip chip-scheduled">設定② 時間指定予約</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S00-03">
+  <span class="flow-step-id">S00-03</span>
+  <span class="flow-node-title">公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）</span>
+  <span class="status-chip chip-review">設定③ レビュー付き予約</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S00-04">
+  <span class="flow-step-id">S00-04</span>
+  <span class="flow-node-title">投稿一覧での 3 フロー・全主要ステータス比較</span>
+  <span class="status-chip chip-draft">一覧比較</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    <article id="S00-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S00-01</span>
+      <h3 class="step-title">公開設定①：予約せず保存（手動公開）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">設定① 手動公開</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">「＋ 投稿を作成」を開いた初期状態（「予約せず保存」が選択済み）。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>投稿日時とレビュー条件チェックボックスが無効化されている</li>
+<li>このまま作成すると 2 ステップ（下書き → 投稿済み）のフローになる</li></ul>
+      
+      <div class="asset-path">![公開設定①：予約せず保存（手動公開）](screenshots/00_01_setting_immediate.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/00_01_setting_immediate.png" data-lightbox-caption="S00-01 公開設定①：予約せず保存（手動公開）（設定① 手動公開）">
+        <img class="shot-img" src="screenshots/00_01_setting_immediate.png" alt="S00-01 公開設定①：予約せず保存（手動公開）（設定① 手動公開）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>00_01_setting_immediate.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S00-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S00-02</span>
+      <h3 class="step-title">公開設定②：日時指定（時間指定で自動公開）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-scheduled">設定② 時間指定予約</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">日時プリセット（「明日10時」など）または「日時を指定して予約する」を押下し、レビュー条件はオフのままにする。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「予約して保存」バッジと有効化された投稿日時入力欄が表示される</li>
+<li>このまま作成すると 3 ステップ（下書き → 予約中 → 投稿済み）のフローになる</li></ul>
+      
+      <div class="asset-path">![公開設定②：日時指定（時間指定で自動公開）](screenshots/00_02_setting_scheduled.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/00_02_setting_scheduled.png" data-lightbox-caption="S00-02 公開設定②：日時指定（時間指定で自動公開）（設定② 時間指定予約）">
+        <img class="shot-img" src="screenshots/00_02_setting_scheduled.png" alt="S00-02 公開設定②：日時指定（時間指定で自動公開）（設定② 時間指定予約）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>00_02_setting_scheduled.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S00-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S00-03</span>
+      <h3 class="step-title">公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-review">設定③ レビュー付き予約</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">予約日時を有効化した状態で「時間がきたとき、レビューOKなら投稿」にチェックを入れる。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「NGがなければ投稿されます。レビューが0件でも投稿されます。」のルール説明が表示される</li>
+<li>このまま作成すると 3 ステップ（下書き → レビュー・予約中 → 投稿済み）のフローになる</li></ul>
+      
+      <div class="asset-path">![公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）](screenshots/00_03_setting_review_scheduled.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/00_03_setting_review_scheduled.png" data-lightbox-caption="S00-03 公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）（設定③ レビュー付き予約）">
+        <img class="shot-img" src="screenshots/00_03_setting_review_scheduled.png" alt="S00-03 公開設定③：日時指定＋レビュー条件オン（レビュー付き予約）（設定③ レビュー付き予約）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>00_03_setting_review_scheduled.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S00-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S00-04</span>
+      <h3 class="step-title">投稿一覧での 3 フロー・全主要ステータス比較</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">一覧比較</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">複数の公開設定・ステータスが混在するプロジェクト詳細画面を表示する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>1行目（①予約なし）は 2 ステップ、2行目（②時間指定）と 3〜4行目（③レビュー付き予約）は 3 ステップで表示される</li>
+<li>レビュー付き予約は NG の有無によって「NGなし・公開予定（藍）」と「NGあり・時間切れ予定（橙）」が一目で区別できる</li>
+<li>各カード下部で「最初のNG / NGなし」「自分の判定」「OK / NG ボタン」をそのまま確認・操作できる</li></ul>
+      
+      <div class="asset-path">![投稿一覧での 3 フロー・全主要ステータス比較](screenshots/00_04_overview_post_list.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/00_04_overview_post_list.png" data-lightbox-caption="S00-04 投稿一覧での 3 フロー・全主要ステータス比較（一覧比較）">
+        <img class="shot-img" src="screenshots/00_04_overview_post_list.png" alt="S00-04 投稿一覧での 3 フロー・全主要ステータス比較（一覧比較）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>00_04_overview_post_list.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="S01" class="guide-section">
+  <div class="section-header">
+    <div class="section-top">
+      <span class="section-id">S01</span>
+      <span class="flow-pill">予約なし（手動公開）</span>
+    </div>
+    <h2>フロー①：予約なし（手動公開）のステータス遷移</h2>
+    <p class="section-summary">予約日時を設定せず下書きとして作成し、準備が整ったタイミングで「今すぐ X に投稿」から手動公開する 2 ステップフローです。</p>
+    <p class="section-pattern"><strong>主な状態遷移:</strong> 下書き →（送信中）→ 投稿済み ／ 失敗時は 投稿失敗 → 編集保存で下書き復帰</p>
+  </div>
+
+  <div class="flow-track-box">
+    <p class="flow-track-title">収録ステップ（クリックで該当スクリーンショットへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#S01-01">
+  <span class="flow-step-id">S01-01</span>
+  <span class="flow-node-title">下書き（作成直後）</span>
+  <span class="status-chip chip-draft">下書き</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S01-02">
+  <span class="flow-step-id">S01-02</span>
+  <span class="flow-node-title">送信中（投稿中・二重投稿防止ロック）</span>
+  <span class="status-chip chip-posting">投稿中</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S01-03">
+  <span class="flow-step-id">S01-03</span>
+  <span class="flow-node-title">投稿済み（手動公開完了）</span>
+  <span class="status-chip chip-published">投稿済み</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S01-04">
+  <span class="flow-step-id">S01-04</span>
+  <span class="flow-node-title">投稿失敗（X API エラー時）</span>
+  <span class="status-chip chip-failed">投稿失敗</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S01-05">
+  <span class="flow-step-id">S01-05</span>
+  <span class="flow-node-title">失敗後に本文を編集 → 下書きへ自動復帰</span>
+  <span class="status-chip chip-draft">下書き</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    <article id="S01-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S01-01</span>
+      <h3 class="step-title">下書き（作成直後）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">「予約せず保存」のまま「投稿を作成」を押し、投稿詳細画面を開く。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>フローラベルに「予約なし（手動公開）」が表示される</li>
+<li>進捗トラッカーは「下書き → 投稿済み」の 2 ステップで、「下書き」が現在地として強調される</li></ul>
+      
+      <div class="asset-path">![下書き（作成直後）](screenshots/01_01_immediate_draft.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/01_01_immediate_draft.png" data-lightbox-caption="S01-01 下書き（作成直後）（下書き）">
+        <img class="shot-img" src="screenshots/01_01_immediate_draft.png" alt="S01-01 下書き（作成直後）（下書き）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>01_01_immediate_draft.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S01-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S01-02</span>
+      <h3 class="step-title">送信中（投稿中・二重投稿防止ロック）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span><span aria-hidden="true">→</span><span class="status-chip chip-posting">投稿中</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">「今すぐ X に投稿」実行直後、送信ロックを取得して X API へ送信している間の表示。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>常設ステップに「投稿中」は出さず、実際に送信している瞬間だけ末尾ステップが青色のスピナー付き「投稿中」に変わる</li>
+<li>二重送信・送信中の改変を防ぐため、削除ボタンおよび編集・投稿セクションが非表示になる</li></ul>
+      <div class="note-box">通常は数秒で「投稿済み」または「投稿失敗」へ遷移する内部状態のため、手動公開の操作中に目にする機会はほとんどありません。</div>
+      <div class="asset-path">![送信中（投稿中・二重投稿防止ロック）](screenshots/01_02_immediate_posting.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/01_02_immediate_posting.png" data-lightbox-caption="S01-02 送信中（投稿中・二重投稿防止ロック）（投稿中）">
+        <img class="shot-img" src="screenshots/01_02_immediate_posting.png" alt="S01-02 送信中（投稿中・二重投稿防止ロック）（投稿中）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>01_02_immediate_posting.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S01-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S01-03</span>
+      <h3 class="step-title">投稿済み（手動公開完了）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span><span aria-hidden="true">→</span><span class="status-chip chip-published">投稿済み</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">詳細画面で「今すぐ X に投稿」を押し、確認ダイアログを承諾する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「下書き」が完了（チェックマーク）となり、「投稿済み」が現在地（緑）で完了表示される</li>
+<li>公開日時・投稿操作者・外部リンク「X で投稿を見る ↗」が表示され、削除や再編集はロックされる</li></ul>
+      
+      <div class="asset-path">![投稿済み（手動公開完了）](screenshots/01_03_immediate_published.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/01_03_immediate_published.png" data-lightbox-caption="S01-03 投稿済み（手動公開完了）（投稿済み）">
+        <img class="shot-img" src="screenshots/01_03_immediate_published.png" alt="S01-03 投稿済み（手動公開完了）（投稿済み）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>01_03_immediate_published.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S01-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S01-04</span>
+      <h3 class="step-title">投稿失敗（X API エラー時）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span><span aria-hidden="true">→</span><span class="status-chip chip-failed">投稿失敗</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者） / システム）</p>
+      <p class="detail-text">「今すぐ X に投稿」を実行した際、X API からエラー（例：レート制限）が返された場合。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>末尾ステップが赤色の「投稿失敗」に切り替わり、要対応であることが明示される</li>
+<li>カード下部の赤枠に具体的なエラー原因が表示され、再投稿・編集が可能な状態に戻る</li></ul>
+      
+      <div class="asset-path">![投稿失敗（X API エラー時）](screenshots/01_04_immediate_failed.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/01_04_immediate_failed.png" data-lightbox-caption="S01-04 投稿失敗（X API エラー時）（投稿失敗）">
+        <img class="shot-img" src="screenshots/01_04_immediate_failed.png" alt="S01-04 投稿失敗（X API エラー時）（投稿失敗）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>01_04_immediate_failed.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S01-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S01-05</span>
+      <h3 class="step-title">失敗後に本文を編集 → 下書きへ自動復帰</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-failed">投稿失敗</span><span aria-hidden="true">→</span><span class="status-chip chip-draft">下書き</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">投稿失敗した原稿の本文またはタイトルを修正し、「保存」を押下する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>ステータスが自動的に「下書き」へ戻り、赤いエラーメッセージ枠も解消される</li>
+<li>準備が整ったら再度「今すぐ X に投稿」または予約設定へ進める</li></ul>
+      
+      <div class="asset-path">![失敗後に本文を編集 → 下書きへ自動復帰](screenshots/01_05_immediate_recovered_draft.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/01_05_immediate_recovered_draft.png" data-lightbox-caption="S01-05 失敗後に本文を編集 → 下書きへ自動復帰（下書き）">
+        <img class="shot-img" src="screenshots/01_05_immediate_recovered_draft.png" alt="S01-05 失敗後に本文を編集 → 下書きへ自動復帰（下書き）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>01_05_immediate_recovered_draft.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="S02" class="guide-section">
+  <div class="section-header">
+    <div class="section-top">
+      <span class="section-id">S02</span>
+      <span class="flow-pill">時間指定で自動公開</span>
+    </div>
+    <h2>フロー②：時間指定で自動公開のステータス遷移</h2>
+    <p class="section-summary">予約日時を指定しレビュー条件オフで登録すると、指定時刻に自動で X へ投稿される 3 ステップフローになります。</p>
+    <p class="section-pattern"><strong>主な状態遷移:</strong> 下書き → 予約中 →（送信中）→ 投稿済み ／ 予約取消で①下書き復帰・送信エラー時は投稿失敗</p>
+  </div>
+
+  <div class="flow-track-box">
+    <p class="flow-track-title">収録ステップ（クリックで該当スクリーンショットへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#S02-01">
+  <span class="flow-step-id">S02-01</span>
+  <span class="flow-node-title">予約中（日時指定して作成）</span>
+  <span class="status-chip chip-scheduled">予約中</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S02-02">
+  <span class="flow-step-id">S02-02</span>
+  <span class="flow-node-title">予約を取り消す → 下書き（予約なしフロー）へ復帰</span>
+  <span class="status-chip chip-draft">下書き</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S02-03">
+  <span class="flow-step-id">S02-03</span>
+  <span class="flow-node-title">予約時刻到来・送信中（投稿中）</span>
+  <span class="status-chip chip-posting">投稿中</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S02-04">
+  <span class="flow-step-id">S02-04</span>
+  <span class="flow-node-title">自動公開完了（投稿済み）</span>
+  <span class="status-chip chip-published">投稿済み</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S02-05">
+  <span class="flow-step-id">S02-05</span>
+  <span class="flow-node-title">自動公開失敗（投稿失敗）</span>
+  <span class="status-chip chip-failed">投稿失敗</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    <article id="S02-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S02-01</span>
+      <h3 class="step-title">予約中（日時指定して作成）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span><span aria-hidden="true">→</span><span class="status-chip chip-scheduled">予約中</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">日時プリセット（「明日10時」）を選択し、レビュー条件オフのまま「投稿を作成」を押す。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>フローラベルが「時間指定で自動公開」となり、3 ステップ（下書き → 予約中 → 投稿済み）が表示される</li>
+<li>「予約中」が黄色の現在地となり、状態行に予定日時と予約操作者が表示される</li></ul>
+      
+      <div class="asset-path">![予約中（日時指定して作成）](screenshots/02_01_scheduled_waiting.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/02_01_scheduled_waiting.png" data-lightbox-caption="S02-01 予約中（日時指定して作成）（予約中）">
+        <img class="shot-img" src="screenshots/02_01_scheduled_waiting.png" alt="S02-01 予約中（日時指定して作成）（予約中）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>02_01_scheduled_waiting.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S02-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S02-02</span>
+      <h3 class="step-title">予約を取り消す → 下書き（予約なしフロー）へ復帰</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-scheduled">予約中</span><span aria-hidden="true">→</span><span class="status-chip chip-draft">下書き</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">詳細画面の「X への投稿」セクションで「予約を取り消す」を押下する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>予約日時がクリアされ、ステータスが「下書き」に戻る</li>
+<li>予約設定が外れたため、進捗トラッカーも 2 ステップの「予約なし（手動公開）」へ切り替わる</li></ul>
+      
+      <div class="asset-path">![予約を取り消す → 下書き（予約なしフロー）へ復帰](screenshots/02_02_scheduled_canceled_draft.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/02_02_scheduled_canceled_draft.png" data-lightbox-caption="S02-02 予約を取り消す → 下書き（予約なしフロー）へ復帰（下書き）">
+        <img class="shot-img" src="screenshots/02_02_scheduled_canceled_draft.png" alt="S02-02 予約を取り消す → 下書き（予約なしフロー）へ復帰（下書き）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>02_02_scheduled_canceled_draft.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S02-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S02-03</span>
+      <h3 class="step-title">予約時刻到来・送信中（投稿中）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-scheduled">予約中</span><span aria-hidden="true">→</span><span class="status-chip chip-posting">投稿中</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">予約時刻になりバックグラウンドジョブが送信ロックを取得して X API へ送信している間の表示。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「下書き」「予約中」がいずれも完了になり、3 ステップ目の末尾がスピナー付き「投稿中」に変わる</li>
+<li>送信中は編集・削除・予約取消ができなくなる</li></ul>
+      <div class="note-box">3 ステップ構成のフローでも「投稿中」は常設せず、実際に送信中の数秒間だけ末尾に表示されます。</div>
+      <div class="asset-path">![予約時刻到来・送信中（投稿中）](screenshots/02_03_scheduled_posting.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/02_03_scheduled_posting.png" data-lightbox-caption="S02-03 予約時刻到来・送信中（投稿中）（投稿中）">
+        <img class="shot-img" src="screenshots/02_03_scheduled_posting.png" alt="S02-03 予約時刻到来・送信中（投稿中）（投稿中）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>02_03_scheduled_posting.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S02-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S02-04</span>
+      <h3 class="step-title">自動公開完了（投稿済み）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-scheduled">予約中</span><span aria-hidden="true">→</span><span class="status-chip chip-published">投稿済み</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">予約時刻にバックグラウンドジョブの X API 投稿が成功する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「下書き → 予約中 → 投稿済み」の 3 ステップすべてが完了表示になる</li>
+<li>「予約を経由して自動公開されたこと」が公開後もフロー表示から判別できる</li></ul>
+      
+      <div class="asset-path">![自動公開完了（投稿済み）](screenshots/02_04_scheduled_published.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/02_04_scheduled_published.png" data-lightbox-caption="S02-04 自動公開完了（投稿済み）（投稿済み）">
+        <img class="shot-img" src="screenshots/02_04_scheduled_published.png" alt="S02-04 自動公開完了（投稿済み）（投稿済み）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>02_04_scheduled_published.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S02-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S02-05</span>
+      <h3 class="step-title">自動公開失敗（投稿失敗）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-scheduled">予約中</span><span aria-hidden="true">→</span><span class="status-chip chip-failed">投稿失敗</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">予約時刻の自動投稿ジョブ実行時に X API からエラー（例：重複投稿エラー）が返された場合。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「予約中」を通過した末尾ステップが赤色の「投稿失敗」になり、失敗原因が赤枠で表示される</li>
+<li>本文を修正して保存すると下書きに戻り、再予約または即時投稿でリカバリできる</li></ul>
+      
+      <div class="asset-path">![自動公開失敗（投稿失敗）](screenshots/02_05_scheduled_failed.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/02_05_scheduled_failed.png" data-lightbox-caption="S02-05 自動公開失敗（投稿失敗）（投稿失敗）">
+        <img class="shot-img" src="screenshots/02_05_scheduled_failed.png" alt="S02-05 自動公開失敗（投稿失敗）（投稿失敗）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>02_05_scheduled_failed.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+<section id="S03" class="guide-section">
+  <div class="section-header">
+    <div class="section-top">
+      <span class="section-id">S03</span>
+      <span class="flow-pill">レビュー付き予約（NGなしで自動公開）</span>
+    </div>
+    <h2>フロー③：レビュー付き予約（NGなしで自動公開）のステータス遷移</h2>
+    <p class="section-summary">予約時刻までレビューを受け付け、NG が 1 件もなければ自動公開・NG が 1 件以上あれば公開を中止して「時間切れ」にする 3 ステップフローです。</p>
+    <p class="section-pattern"><strong>主な状態遷移:</strong> レビュー・予約中（NGなし）→ NG登録（時間切れ予定）→ 時間切れ → 修正・再予約（NG自動解除）→ OK登録 → 投稿済み</p>
+  </div>
+
+  <div class="flow-track-box">
+    <p class="flow-track-title">収録ステップ（クリックで該当スクリーンショットへ移動）</p>
+    <div class="flow-track">
+      
+<a class="flow-node" href="#S03-01">
+  <span class="flow-step-id">S03-01</span>
+  <span class="flow-node-title">レビュー・予約中（レビュー 0 件・NGなし・公開予定）</span>
+  <span class="status-chip chip-review">レビュー・予約中（NGなし）</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-02">
+  <span class="flow-step-id">S03-02</span>
+  <span class="flow-node-title">NG レビュー登録（NGあり・時間切れ予定へ変化）</span>
+  <span class="status-chip chip-expired">レビュー・予約中（NGあり）</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-03">
+  <span class="flow-step-id">S03-03</span>
+  <span class="flow-node-title">時間切れ（NG のまま予約時刻到来で公開中止）</span>
+  <span class="status-chip chip-expired">時間切れ</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-04">
+  <span class="flow-step-id">S03-04</span>
+  <span class="flow-node-title">本文修正・再予約（NG 自動解除で公開予定へ復帰）</span>
+  <span class="status-chip chip-review">レビュー・予約中（NGなし）</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-05">
+  <span class="flow-step-id">S03-05</span>
+  <span class="flow-node-title">OK レビュー登録（一覧カード上での状態確認）</span>
+  <span class="status-chip chip-review">レビュー・予約中（OK済）</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-06">
+  <span class="flow-step-id">S03-06</span>
+  <span class="flow-node-title">自動公開完了（レビュー通過 → 投稿済み）</span>
+  <span class="status-chip chip-published">投稿済み</span>
+</a>
+
+<div class="flow-arrow" aria-hidden="true">→</div>
+<a class="flow-node" href="#S03-07">
+  <span class="flow-step-id">S03-07</span>
+  <span class="flow-node-title">例外：予約中から「今すぐ X に投稿」で割り込み公開</span>
+  <span class="status-chip chip-published">投稿済み（手動公開）</span>
+</a>
+
+    </div>
+  </div>
+
+  <div class="steps-list">
+    <article id="S03-01" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-01</span>
+      <h3 class="step-title">レビュー・予約中（レビュー 0 件・NGなし・公開予定）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-draft">下書き</span><span aria-hidden="true">→</span><span class="status-chip chip-review">レビュー・予約中（NGなし）</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">日時プリセット（「1日後」）と「時間がきたとき、レビューOKなら投稿」を選択して作成する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>フローラベルが「レビュー付き予約（NGなしで自動公開）」になる</li>
+<li>2 ステップ目に藍色の「レビュー・予約中」と「NGなし・公開予定」ピルが表示される</li>
+<li>下部サマリーで「レビュー0件でも NG がなければ自動投稿される」現行ルールを明示する</li></ul>
+      
+      <div class="asset-path">![レビュー・予約中（レビュー 0 件・NGなし・公開予定）](screenshots/03_01_review_ready_zero.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_01_review_ready_zero.png" data-lightbox-caption="S03-01 レビュー・予約中（レビュー 0 件・NGなし・公開予定）（レビュー・予約中（NGなし））">
+        <img class="shot-img" src="screenshots/03_01_review_ready_zero.png" alt="S03-01 レビュー・予約中（レビュー 0 件・NGなし・公開予定）（レビュー・予約中（NGなし））" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_01_review_ready_zero.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-02" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-02</span>
+      <h3 class="step-title">NG レビュー登録（NGあり・時間切れ予定へ変化）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-review">レビュー・予約中（NGなし）</span><span aria-hidden="true">→</span><span class="status-chip chip-expired">レビュー・予約中（NGあり）</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">レビュー担当メンバーが詳細画面（または一覧カード）で「NG」ボタンを押下する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>ステータスは「予約中」のままだが、トラッカーの 2 ステップ目が藍色から警告色のオレンジに変化する</li>
+<li>ピルが「NGあり・時間切れ予定」に変わり、このまま時刻を迎えると公開中止になることが一目で分かる</li></ul>
+      
+      <div class="asset-path">![NG レビュー登録（NGあり・時間切れ予定へ変化）](screenshots/03_02_review_blocked_ng.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_02_review_blocked_ng.png" data-lightbox-caption="S03-02 NG レビュー登録（NGあり・時間切れ予定へ変化）（レビュー・予約中（NGあり））">
+        <img class="shot-img" src="screenshots/03_02_review_blocked_ng.png" alt="S03-02 NG レビュー登録（NGあり・時間切れ予定へ変化）（レビュー・予約中（NGあり））" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_02_review_blocked_ng.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-03" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-03</span>
+      <h3 class="step-title">時間切れ（NG のまま予約時刻到来で公開中止）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-expired">レビュー・予約中（NGあり）</span><span aria-hidden="true">→</span><span class="status-chip chip-expired">時間切れ</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">NG レビューが残ったまま予約時刻を迎え、自動投稿ジョブが公開を中止する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>X へは投稿されず、2 ステップ目がオレンジ色の「時間切れ」で停止する</li>
+<li>下部サマリーに中止理由が表示され、画面下部の「レビュー時間切れ履歴」にも記録が残る</li></ul>
+      
+      <div class="asset-path">![時間切れ（NG のまま予約時刻到来で公開中止）](screenshots/03_03_review_expired.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_03_review_expired.png" data-lightbox-caption="S03-03 時間切れ（NG のまま予約時刻到来で公開中止）（時間切れ）">
+        <img class="shot-img" src="screenshots/03_03_review_expired.png" alt="S03-03 時間切れ（NG のまま予約時刻到来で公開中止）（時間切れ）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_03_review_expired.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-04" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-04</span>
+      <h3 class="step-title">本文修正・再予約（NG 自動解除で公開予定へ復帰）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-expired">時間切れ</span><span aria-hidden="true">→</span><span class="status-chip chip-review">レビュー・予約中（NGなし）</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（ボブ（参加者））</p>
+      <p class="detail-text">指摘箇所の本文を修正し、新しい予約日時＋レビュー条件オンで「保存」を押下する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>本文の編集によって過去の NG レビューが自動的にリセットされる</li>
+<li>ステータスが「予約中」に戻り、トラッカーも藍色の「NGなし・公開予定」へ復帰する</li></ul>
+      
+      <div class="asset-path">![本文修正・再予約（NG 自動解除で公開予定へ復帰）](screenshots/03_04_review_edited_rescheduled.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_04_review_edited_rescheduled.png" data-lightbox-caption="S03-04 本文修正・再予約（NG 自動解除で公開予定へ復帰）（レビュー・予約中（NGなし））">
+        <img class="shot-img" src="screenshots/03_04_review_edited_rescheduled.png" alt="S03-04 本文修正・再予約（NG 自動解除で公開予定へ復帰）（レビュー・予約中（NGなし））" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_04_review_edited_rescheduled.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-05" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-05</span>
+      <h3 class="step-title">OK レビュー登録（一覧カード上での状態確認）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-review">レビュー・予約中（NGなし）</span><span aria-hidden="true">→</span><span class="status-chip chip-review">レビュー・予約中（OK済）</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">一覧カードの「OK」ボタン（または詳細画面の「OK」）を押下して承認する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>一覧カードでもコンパクト版トラッカーに「レビュー・予約中」「NGなし・公開予定」が表示される</li>
+<li>カード下部のレビュー欄に「NGなし」「自分: OK」が表示され、OK ボタンが選択済み（緑）になる</li></ul>
+      <div class="note-box">一覧画面から詳細を開かずにワンクリックで OK / NG 判定を行うこともできます。</div>
+      <div class="asset-path">![OK レビュー登録（一覧カード上での状態確認）](screenshots/03_05_review_ok_list_card.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_05_review_ok_list_card.png" data-lightbox-caption="S03-05 OK レビュー登録（一覧カード上での状態確認）（レビュー・予約中（OK済））">
+        <img class="shot-img" src="screenshots/03_05_review_ok_list_card.png" alt="S03-05 OK レビュー登録（一覧カード上での状態確認）（レビュー・予約中（OK済））" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_05_review_ok_list_card.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-06" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-06</span>
+      <h3 class="step-title">自動公開完了（レビュー通過 → 投稿済み）</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-review">レビュー・予約中（OK済）</span><span aria-hidden="true">→</span><span class="status-chip chip-published">投稿済み</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（システム）</p>
+      <p class="detail-text">再予約時刻を迎え、NG レビューがないため自動で X へ公開される。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>「下書き → レビュー・予約中 → 投稿済み」の 3 ステップすべてが完了表示になる</li>
+<li>公開日時と「X で投稿を見る ↗」リンクが表示され、過去の時間切れ履歴や編集履歴も保持される</li></ul>
+      
+      <div class="asset-path">![自動公開完了（レビュー通過 → 投稿済み）](screenshots/03_06_review_published.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_06_review_published.png" data-lightbox-caption="S03-06 自動公開完了（レビュー通過 → 投稿済み）（投稿済み）">
+        <img class="shot-img" src="screenshots/03_06_review_published.png" alt="S03-06 自動公開完了（レビュー通過 → 投稿済み）（投稿済み）" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_06_review_published.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+<article id="S03-07" class="step-card">
+  <div class="step-head">
+    <div class="step-title-group">
+      <span class="step-id-badge">S03-07</span>
+      <h3 class="step-title">例外：予約中から「今すぐ X に投稿」で割り込み公開</h3>
+    </div>
+    <div class="status-transition"><span class="status-chip chip-review">レビュー・予約中（NGなし）</span><span aria-hidden="true">→</span><span class="status-chip chip-published">投稿済み（手動公開）</span></div>
+  </div>
+  <div class="step-body">
+    <div>
+      <p class="detail-label">操作 / きっかけ（アリス（管理者））</p>
+      <p class="detail-text">レビュー付き予約で待機中の原稿から、予約時刻を待たずに「今すぐ X に投稿」を実行する。</p>
+      <p class="detail-label">画面で確認できること</p><ul class="checks-list"><li>実際に実行された公開経路に合わせて、フロー表示が「予約なし（手動公開）」の 2 ステップで記録される</li>
+<li>予定されていた予約日時は解除され、即時公開の時刻と X リンクが表示される</li></ul>
+      <div class="note-box">予約設定をしていた原稿でも「今すぐ X に投稿」を行うとレビュー判定を待たず即時送信され、公開履歴も手動公開フローとして表示されます。</div>
+      <div class="asset-path">![例外：予約中から「今すぐ X に投稿」で割り込み公開](screenshots/03_07_review_override_immediate.png)</div>
+    </div>
+    <div class="shot-frame">
+      <button type="button" class="shot-button" data-lightbox-src="screenshots/03_07_review_override_immediate.png" data-lightbox-caption="S03-07 例外：予約中から「今すぐ X に投稿」で割り込み公開（投稿済み（手動公開））">
+        <img class="shot-img" src="screenshots/03_07_review_override_immediate.png" alt="S03-07 例外：予約中から「今すぐ X に投稿」で割り込み公開（投稿済み（手動公開））" loading="lazy">
+      </button>
+      <div class="shot-footer">
+        <span>03_07_review_override_immediate.png</span>
+        <span>クリックで拡大（左右キーで移動）</span>
+      </div>
+    </div>
+  </div>
+</article>
+
+  </div>
+</section>
+
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="スクリーンショット拡大表示">
+    <div class="lightbox-bar">
+      <div id="lightbox-caption" class="lightbox-caption"></div>
+      <div class="lightbox-actions">
+        <button type="button" class="lb-btn" id="lb-prev">← 前へ</button>
+        <button type="button" class="lb-btn" id="lb-next">次へ →</button>
+        <button type="button" class="lb-btn" id="lb-close">閉じる (Esc)</button>
+      </div>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" src="" alt="">
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const triggers = Array.from(document.querySelectorAll('[data-lightbox-src]'));
+      const lightbox = document.getElementById('lightbox');
+      const img = document.getElementById('lightbox-img');
+      const caption = document.getElementById('lightbox-caption');
+      const prevBtn = document.getElementById('lb-prev');
+      const nextBtn = document.getElementById('lb-next');
+      const closeBtn = document.getElementById('lb-close');
+      const focusableButtons = [prevBtn, nextBtn, closeBtn];
+      let currentIndex = -1;
+      let lastTrigger = null;
+
+      function openAt(index, triggerEl = null) {
+        if (index < 0 || index >= triggers.length) return;
+        const wasOpen = lightbox.classList.contains('open');
+        if (!wasOpen) {
+          const active = document.activeElement;
+          lastTrigger = triggerEl || (active instanceof HTMLElement && active !== document.body ? active : triggers[index]);
+        }
+        currentIndex = index;
+        const el = triggers[currentIndex];
+        img.src = el.dataset.lightboxSrc;
+        img.alt = el.dataset.lightboxCaption;
+        caption.textContent = el.dataset.lightboxCaption;
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        if (!wasOpen) {
+          closeBtn.focus();
+        }
+      }
+
+      function close() {
+        if (!lightbox.classList.contains('open')) return;
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+        const restoreTarget = lastTrigger;
+        lastTrigger = null;
+        if (restoreTarget && typeof restoreTarget.focus === 'function') {
+          restoreTarget.focus();
+        }
+      }
+
+      function trapFocus(event) {
+        const first = focusableButtons[0];
+        const last = focusableButtons[focusableButtons.length - 1];
+        const active = document.activeElement;
+        if (event.shiftKey) {
+          if (active === first || !lightbox.contains(active)) {
+            event.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !lightbox.contains(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+
+      triggers.forEach((el, index) => el.addEventListener('click', () => openAt(index, el)));
+      prevBtn.addEventListener('click', () => openAt((currentIndex - 1 + triggers.length) % triggers.length));
+      nextBtn.addEventListener('click', () => openAt((currentIndex + 1) % triggers.length));
+      closeBtn.addEventListener('click', close);
+      lightbox.addEventListener('click', (event) => { if (event.target === lightbox) close(); });
+      document.addEventListener('keydown', (event) => {
+        if (!lightbox.classList.contains('open')) return;
+        if (event.key === 'Escape') close();
+        if (event.key === 'Tab') trapFocus(event);
+        if (event.key === 'ArrowLeft') openAt((currentIndex - 1 + triggers.length) % triggers.length);
+        if (event.key === 'ArrowRight') openAt((currentIndex + 1) % triggers.length);
+      });
+    })();
+  </script>
+</body>
+</html>

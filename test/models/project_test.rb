@@ -19,24 +19,82 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal 1, project.memberships.admin.count
   end
 
-  test "validates summary, related_url and hashtags length and url format" do
+  test "validates description, related_urls and hashtags length and url format" do
     creator = User.create!(x_uid: "x-admin", username: "admin", name: "Admin")
     project = Project.new(name: "Campaign", creator:)
 
-    project.summary = "a" * 501
+    project.description = "a" * (Project::MAX_DESCRIPTION_LENGTH + 1)
     assert_not project.valid?
-    assert_includes project.errors.attribute_names, :summary
+    assert_includes project.errors.attribute_names, :description
 
-    project.summary = "Valid summary"
-    project.related_url = "not-a-valid-url"
+    project.description = "Valid description"
+    project.related_urls.build(label: "メインページ", url: "not-a-valid-url")
     assert_not project.valid?
-    assert_includes project.errors.attribute_names, :related_url
+    assert_includes project.related_urls.first.errors.attribute_names, :url
 
-    project.related_url = "https://example.com/project"
+    project.related_urls.first.url = "http:/missing-host"
+    assert_not project.valid?
+    assert_includes project.related_urls.first.errors.attribute_names, :url
+
+    project.related_urls.first.label = ""
+    project.related_urls.first.url = "https://tewaketter.com"
+    assert_not project.valid?
+    assert_includes project.related_urls.first.errors.attribute_names, :label
+
+    project.related_urls.first.label = "メインページ"
     project.hashtags = "#tewaketter, #release marketing"
     assert project.valid?
-
     assert_equal [ "#tewaketter", "#release", "#marketing" ], project.hashtag_list
+  end
+
+  test "supports multiple related URLs with label pairs, ignores blank new rows, enforces limit, and supports destroy" do
+    creator = User.create!(x_uid: "x-urls", username: "url_admin", name: "URL Admin")
+    project = Project.create!(
+      name: "Multi URL Project",
+      creator:,
+      related_urls_attributes: {
+        "0" => { label: "メインページ", url: "https://tewaketter.com" },
+        "1" => { label: "", url: "" },
+        "2" => { label: "参加申込", url: "https://tewaketter.com/apply" }
+      }
+    )
+
+    assert_equal [
+      [ "メインページ", "https://tewaketter.com", 0 ],
+      [ "参加申込", "https://tewaketter.com/apply", 1 ]
+    ], project.reload.related_urls.pluck(:label, :url, :position)
+    assert_equal "https://tewaketter.com", project.primary_related_url
+
+    first_entry = project.related_urls.first
+    assert project.update(
+      related_urls_attributes: {
+        "0" => { id: first_entry.id, _destroy: "1" },
+        "1" => { label: "公式ブログ", url: "https://blog.tewaketter.com" }
+      }
+    )
+    assert_equal [
+      [ "参加申込", "https://tewaketter.com/apply", 0 ],
+      [ "公式ブログ", "https://blog.tewaketter.com", 1 ]
+    ], project.reload.related_urls.pluck(:label, :url, :position)
+
+    extra_project = Project.new(name: "Too Many URLs", creator:)
+    (Project::MAX_RELATED_URLS_COUNT + 1).times do |i|
+      extra_project.related_urls.build(label: "Link #{i}", url: "https://example.com/#{i}")
+    end
+    assert_not extra_project.valid?
+    assert_includes extra_project.errors.attribute_names, :related_urls
+  end
+
+  test "has many events that are destroyed with the project" do
+    creator = User.create!(x_uid: "x-event-admin", username: "event_admin", name: "Event Admin")
+    project = Project.create!(name: "Event Campaign", creator:)
+    project.events.create!(name: "Event 1", venue: "オンライン")
+    project.events.create!(name: "Event 2", venue: "本店")
+
+    assert_equal 2, project.events.count
+    assert_difference("ProjectEvent.count", -2) do
+      project.destroy!
+    end
   end
 
   test "attaches project image and normalizes card and thumb variants to fixed dimensions" do

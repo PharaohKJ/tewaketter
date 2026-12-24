@@ -3,29 +3,61 @@
     <p class="rounded border border-red-300 bg-red-50 p-3 text-red-700"><%= project.errors.full_messages.to_sentence %></p>
   <% end %>
 
+  <div data-assistant-reference-notice class="rounded border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-950 space-y-1">
+    <p class="font-semibold"><%= t("projects.form.assistant_reference_heading") %></p>
+    <p><%= t("projects.form.assistant_reference_body") %></p>
+    <p class="text-indigo-800"><%= t("projects.form.assistant_reference_excluded") %></p>
+  </div>
+
   <div>
     <%= form.label :name, t("projects.form.name"), class: "block font-medium text-gray-700" %>
     <%= form.text_field :name, required: true, maxlength: 100, class: "mt-1 w-full rounded border p-2" %>
   </div>
 
   <div>
-    <%= form.label :summary, t("projects.form.summary"), class: "block font-medium text-gray-700" %>
-    <%= form.text_field :summary, maxlength: 500, placeholder: t("projects.form.summary_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-  </div>
-
-  <div>
     <%= form.label :description, t("projects.form.description"), class: "block font-medium text-gray-700" %>
-    <%= form.text_area :description, rows: 3, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+    <%= form.text_area :description, rows: 4, maxlength: Project::MAX_DESCRIPTION_LENGTH, placeholder: t("projects.form.description_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+    <p class="mt-1 text-xs text-gray-500"><%= t("projects.form.description_hint") %></p>
   </div>
 
-  <div>
-    <%= form.label :related_url, t("projects.form.related_url"), class: "block font-medium text-gray-700" %>
-    <%= form.url_field :related_url, maxlength: 2000, placeholder: t("projects.form.related_url_placeholder"), class: "mt-1 w-full rounded border p-2" %>
-  </div>
+  <fieldset data-controller="related-urls"
+            data-related-urls-max-count-value="<%= Project::MAX_RELATED_URLS_COUNT %>"
+            class="rounded border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+    <legend class="px-1 text-sm font-semibold text-gray-800"><%= t("projects.form.related_urls_heading") %></legend>
+    <p class="text-xs text-gray-600"><%= t("projects.form.related_urls_hint") %></p>
+    <div data-related-urls-target="list" class="space-y-2">
+      <%= form.fields_for :related_urls, include_id: false do |url_form| %>
+        <%= render "projects/related_url_fields", url_form: url_form %>
+      <% end %>
+    </div>
+    <template data-related-urls-target="template">
+      <%= form.fields_for :related_urls, ProjectRelatedUrl.new, child_index: "NEW_RECORD", include_id: false do |url_form| %>
+        <%= render "projects/related_url_fields", url_form: url_form %>
+      <% end %>
+    </template>
+    <div>
+      <button type="button"
+              data-related-urls-target="addButton"
+              data-action="click->related-urls#add"
+              class="cursor-pointer rounded border border-blue-600 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50">
+        <%= t("projects.form.add_related_url") %>
+      </button>
+    </div>
+  </fieldset>
 
   <div>
     <%= form.label :hashtags, t("projects.form.hashtags"), class: "block font-medium text-gray-700" %>
     <%= form.text_field :hashtags, maxlength: 200, placeholder: t("projects.form.hashtags_placeholder"), class: "mt-1 w-full rounded border p-2" %>
+  </div>
+
+  <div data-project-events-guide class="rounded border border-gray-200 bg-gray-50/70 p-3 text-xs text-gray-700 space-y-1">
+    <p class="font-semibold text-gray-800"><%= t("projects.form.events_guide_heading") %></p>
+    <p><%= t("projects.form.events_guide_body") %></p>
+    <% if project.persisted? %>
+      <p class="pt-0.5">
+        <%= link_to t("projects.form.manage_events_link"), project_events_path(project), class: "font-medium text-blue-700 hover:underline" %>
+      </p>
+    <% end %>
   </div>
 
   <div>

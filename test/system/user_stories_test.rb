@@ -76,15 +76,17 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       file.flush
 
       fill_in "プロジェクト名", with: "春のリリース広報2026"
-      fill_in "概要（サマリー）", with: "新機能リリースに向けたX広報キャンペーン"
-      fill_in "説明", with: "広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。"
-      fill_in "関連URL", with: "https://example.com/spring-release"
+      fill_in "説明", with: "新機能リリースに向けたX広報キャンペーン\n広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。"
+      within("[data-controller='related-urls']") do
+        fill_in "ラベル", with: "メインページ"
+        fill_in "URL", with: "https://example.com/spring-release"
+      end
       fill_in "ハッシュタグ（複数指定可能）", with: "#tewaketter #spring2026"
-      attach_file "プロジェクト画像（任意）", file.path
+      attach_file "プロジェクト画像（任意・画面表示専用）", file.path
       click_button "プロジェクトを作成"
+      assert_text "プロジェクトを作成しました。"
     end
 
-    assert_text "プロジェクトを作成しました。"
     assert_text "春のリリース広報2026"
     assert_text "投稿先の X アカウントが未連携です"
     capture_step(
@@ -107,7 +109,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "登録済みのプロジェクト情報と現在の画像プレビューが表示される" ]
     )
 
-    fill_in "概要（サマリー）", with: "新機能リリース＋春キャンペーン公式X運用"
+    fill_in "説明", with: "新機能リリース＋春キャンペーン公式X運用"
     click_button "変更を保存"
     assert_text "プロジェクト情報を更新しました。"
     assert_text "新機能リリース＋春キャンペーン公式X運用"
@@ -676,7 +678,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "3件すべての投稿（published / draft / scheduled）が表示される" ]
     )
 
-    within("section") { click_link "告知", match: :first }
+    within("[data-project-posts]") { click_link "告知", match: :first }
     assert_text published_notice.title
     assert_text draft_notice.title
     assert_no_text scheduled_tips.title
@@ -688,7 +690,7 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
       checks: [ "「告知」タグを持つ2件のみが表示され、「Tips」のみの投稿は除外される" ]
     )
 
-    within("section") { click_link "投稿済み", match: :first }
+    within("[data-project-posts]") { click_link "投稿済み", match: :first }
     assert_text published_notice.title
     assert_no_text draft_notice.title
     assert_link "✕ フィルターを解除"
@@ -755,9 +757,8 @@ class UserStoriesTest < ActionDispatch::SystemTestCase
     )
     Project.create!(
       name: "春のリリース広報2026",
-      summary: "新機能リリース＋春キャンペーン公式X運用",
-      description: "広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。",
-      related_url: "https://example.com/spring-release",
+      description: "新機能リリース＋春キャンペーン公式X運用\n広報チームで告知投稿を下書き・レビュー・予約配信するためのプロジェクトです。",
+      related_urls_attributes: [ { label: "メインページ", url: "https://example.com/spring-release" } ],
       hashtags: "#tewaketter #spring2026",
       creator: creator,
       social_account: account

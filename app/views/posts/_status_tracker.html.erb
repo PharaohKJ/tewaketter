@@ -1,7 +1,13 @@
 <% container_classes = [
-    compact ? "rounded-md border border-gray-100 bg-gray-50/70 px-2 py-2.5" : "rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-3.5 sm:px-5",
+    compact ? "rounded-md border border-gray-100 bg-gray-50/70 px-2.5 py-2.5" : "rounded-lg border border-gray-200 bg-gray-50/70 px-3 py-3.5 sm:px-5",
     extra_class
   ].compact.join(" ") %>
+<% grid_cols_class =
+     case steps.size
+     when 2 then "grid-cols-2"
+     when 3 then "grid-cols-3"
+     else "grid-cols-4"
+     end %>
 <% node_size_class = compact ? "h-7 w-7" : "h-10 w-10" %>
 <% icon_size_class = compact ? "h-3.5 w-3.5" : "h-5 w-5" %>
 <% connector_top_class = compact ? "top-3.5" : "top-5" %>
@@ -11,9 +17,17 @@
 
 <nav aria-label="<%= t("posts.status_tracker.aria_label") %>"
      data-post-status-tracker="<%= status %>"
+     data-tracker-flow="<%= flow %>"
      data-tracker-compact="<%= compact %>"
      class="<%= container_classes %>">
-  <ol class="grid grid-cols-4 items-start">
+  <div class="mb-2 flex items-center justify-between gap-2">
+    <span data-tracker-flow-label
+          class="inline-flex items-center rounded-full border px-2 py-0.5 <%= compact ? 'text-[10px]' : 'text-[11px]' %> font-medium <%= flow_badge_class %>">
+      <%= flow_label %>
+    </span>
+  </div>
+
+  <ol class="grid <%= grid_cols_class %> items-start">
     <% steps.each_with_index do |step, index| %>
       <% tooltip_id = "#{tracker_uid}-step-#{index}-#{step[:status]}" %>
       <% tooltip_position_class =
@@ -43,12 +57,19 @@
                 aria-describedby="<%= tooltip_id %>"
                 class="relative z-10 flex max-w-full cursor-pointer flex-col items-center rounded-md text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2">
           <span class="flex <%= node_size_class %> shrink-0 items-center justify-center rounded-full transition-colors <%= step[:node_class] %>">
-            <%= post_status_icon(step[:status], animated: step[:animated], variant: :node, extra_class: "#{icon_size_class} shrink-0") %>
+            <%= post_status_icon(step[:status], animated: step[:animated], variant: :node, icon_name: step[:icon_name], extra_class: "#{icon_size_class} shrink-0") %>
           </span>
 
           <span data-tracker-label class="<%= label_size_class %> <%= step[:label_class] %>">
             <%= step[:label] %>
           </span>
+
+          <% if step[:sublabel].present? %>
+            <span data-tracker-review-state="<%= step[:review_gate_state] %>"
+                  class="mt-1 inline-flex items-center rounded-full border px-1.5 py-0.5 <%= compact ? 'text-[10px]' : 'text-[11px]' %> font-semibold leading-tight <%= step[:sublabel_class] %>">
+              <%= step[:sublabel] %>
+            </span>
+          <% end %>
         </button>
 
         <span id="<%= tooltip_id %>"

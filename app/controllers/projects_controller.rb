@@ -9,6 +9,7 @@ class ProjectsController < ApplicationController
 
   def new
     @project = Project.new
+    @project.related_urls.build
   end
 
   def create
@@ -31,10 +32,12 @@ class ProjectsController < ApplicationController
     @post = @project.posts.new
     @memberships = @project.memberships.includes(:user).order(:created_at)
     @tags = @project.tags.order(:name)
+    @events = @project.events.ordered
     @message_style_presets = DraftMessageAssistant.style_presets
   end
 
   def edit
+    @project.related_urls.build if @project.related_urls.empty?
   end
 
   def update
@@ -64,6 +67,13 @@ class ProjectsController < ApplicationController
   end
 
   def project_params
-    params.require(:project).permit(:name, :description, :summary, :related_url, :hashtags, :image, :remove_image)
+    params.require(:project).permit(
+      :name,
+      :description,
+      :hashtags,
+      :image,
+      :remove_image,
+      related_urls_attributes: %i[id label url position _destroy]
+    )
   end
 end

@@ -3,6 +3,8 @@ class Project < ApplicationRecord
   MAX_IMAGE_BYTE_SIZE = 10.megabytes
   CARD_IMAGE_SIZE = [ 640, 360 ].freeze
   THUMB_IMAGE_SIZE = [ 160, 160 ].freeze
+  MAX_DESCRIPTION_LENGTH = 2000
+  MAX_RELATED_URLS_COUNT = 20
 
   belongs_to :creator, class_name: "User", inverse_of: :created_projects
   belongs_to :social_account, optional: true
@@ -18,21 +20,28 @@ class Project < ApplicationRecord
   has_many :posts, dependent: :destroy
   has_many :album_images, dependent: :destroy
   has_many :tags, dependent: :destroy
+  has_many :related_urls, -> { order(:position, :id) }, class_name: "ProjectRelatedUrl", dependent: :destroy, inverse_of: :project
+  has_many :events, -> { ordered }, class_name: "ProjectEvent", dependent: :destroy, inverse_of: :project
   has_many :chat_integrations, dependent: :destroy
   has_one :discord_integration, -> { where(provider: :discord) }, class_name: "ChatIntegration", inverse_of: :project
   has_one :slack_integration, -> { where(provider: :slack) }, class_name: "ChatIntegration", inverse_of: :project
 
   attr_accessor :remove_image
 
+  accepts_nested_attributes_for :related_urls,
+                                allow_destroy: true,
+                                reject_if: ->(attrs) { attrs["id"].blank? && attrs["label"].blank? && attrs["url"].blank? }
+
   validates :name, presence: true, length: { maximum: 100 }
-  validates :summary, length: { maximum: 500 }, allow_blank: true
-  validates :related_url, length: { maximum: 2000 }, allow_blank: true
+  # 既存データの互換維持は行わない前提（上限超過分はマイグレーション等で切り捨て許容）のため、常に上限を検証する。
+  validates :description, length: { maximum: MAX_DESCRIPTION_LENGTH }, allow_blank: true
   validates :hashtags, length: { maximum: 200 }, allow_blank: true
-  validate :related_url_format
+  validate :related_urls_count_within_limit
   validate :image_format_and_size
 
   scope :active, -> { where(archived_at: nil) }
 
+  before_validation :assign_related_url_positions
   before_save :record_image_purge_request
   after_create :add_creator_as_admin
   after_save :purge_image_if_requested
@@ -40,6 +49,7 @@ class Project < ApplicationRecord
   def archived? = archived_at.present?
   def admin?(user) = memberships.admin.exists?(user:)
   def member?(user) = memberships.exists?(user:)
+  def review_policy = PostReviewPolicy::DEFAULT_POLICY
 
   def displayable_image?
     image.attached? && image.blob&.persisted? && image.variable? && errors[:image].blank?
@@ -49,15 +59,27 @@ class Project < ApplicationRecord
     hashtags.to_s.split(/[,\s]+/).map { |tag| tag.start_with?("#") ? tag : "##{tag}" }.reject { |tag| tag == "#" }.uniq
   end
 
+  def assistant_summary
+    description.to_s.strip.presence
+  end
+
+  def primary_related_url
+    related_urls.first&.url
+  end
+
   private
 
-  def related_url_format
-    return if related_url.blank?
+  def assign_related_url_positions
+    related_urls.reject(&:marked_for_destruction?).each_with_index do |item, index|
+      item.position = index
+    end
+  end
 
-    uri = URI.parse(related_url)
-    errors.add(:related_url, :invalid_url) unless uri.is_a?(URI::HTTP) || uri.is_a?(URI::HTTPS)
-  rescue URI::InvalidURIError
-    errors.add(:related_url, :invalid_url)
+  def related_urls_count_within_limit
+    active_count = related_urls.reject(&:marked_for_destruction?).size
+    return if active_count <= MAX_RELATED_URLS_COUNT
+
+    errors.add(:related_urls, :too_many, count: MAX_RELATED_URLS_COUNT)
   end
 
   def image_format_and_size

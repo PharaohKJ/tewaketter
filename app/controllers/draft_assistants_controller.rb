@@ -65,14 +65,9 @@ class DraftAssistantsController < ApplicationController
     bullet_rule = assistant_params[:bullet_points].is_a?(Array) ? { bullet_points: [] } : :bullet_points
     assistant_params.permit(
       :generation_mode,
-      :event_name,
-      :starts_at,
-      :ends_at,
-      :venue,
-      :summary,
-      :url,
-      :audience,
-      :organizer,
+      :event_id,
+      :announcement_instruction,
+      :hashtag_mode,
       :use_project_event_info,
       :candidate_count,
       :style_preset_id,
@@ -86,6 +81,7 @@ class DraftAssistantsController < ApplicationController
     params.fetch(:assistant, ActionController::Parameters.new).permit(
       :draft_message,
       :proofread_level,
+      :event_id,
       :use_project_event_info,
       :style_preset_id,
       :style_instruction,
@@ -97,6 +93,12 @@ class DraftAssistantsController < ApplicationController
     params.fetch(:assistant, ActionController::Parameters.new).permit(
       :job_id,
       :candidate_id,
+      :generation_mode,
+      :event_id,
+      :use_project_event_info,
+      :hashtag_mode,
+      :source_hashtag_mode,
+      :style_preset_id,
       :additional_instruction,
       :candidate_count,
       style_parameters: %i[tone writing_style length emoji_amount hashtag_count output_language]

@@ -1,0 +1,123 @@
+{
+  "id": "S03",
+  "title": "フロー③：レビュー付き予約（NGなしで自動公開）のステータス遷移",
+  "flow_badge": "レビュー付き予約（NGなしで自動公開）",
+  "summary": "予約時刻までレビューを受け付け、NG が 1 件もなければ自動公開・NG が 1 件以上あれば公開を中止して「時間切れ」にする 3 ステップフローです。",
+  "transition_pattern": "レビュー・予約中（NGなし）→ NG登録（時間切れ予定）→ 時間切れ → 修正・再予約（NG自動解除）→ OK登録 → 投稿済み",
+  "recorded_at": "2026-12-24 06:27:17 JST",
+  "steps": [
+    {
+      "step_id": "S03-01",
+      "number": 1,
+      "title": "レビュー・予約中（レビュー 0 件・NGなし・公開予定）",
+      "from_status": "下書き",
+      "status_label": "レビュー・予約中（NGなし）",
+      "actor": "ボブ（参加者）",
+      "trigger": "日時プリセット（「1日後」）と「時間がきたとき、レビューOKなら投稿」を選択して作成する。",
+      "checks": [
+        "フローラベルが「レビュー付き予約（NGなしで自動公開）」になる",
+        "2 ステップ目に藍色の「レビュー・予約中」と「NGなし・公開予定」ピルが表示される",
+        "下部サマリーで「レビュー0件でも NG がなければ自動投稿される」現行ルールを明示する"
+      ],
+      "note": null,
+      "filename": "03_01_review_ready_zero.png",
+      "screenshot": "screenshots/03_01_review_ready_zero.png"
+    },
+    {
+      "step_id": "S03-02",
+      "number": 2,
+      "title": "NG レビュー登録（NGあり・時間切れ予定へ変化）",
+      "from_status": "レビュー・予約中（NGなし）",
+      "status_label": "レビュー・予約中（NGあり）",
+      "actor": "アリス（管理者）",
+      "trigger": "レビュー担当メンバーが詳細画面（または一覧カード）で「NG」ボタンを押下する。",
+      "checks": [
+        "ステータスは「予約中」のままだが、トラッカーの 2 ステップ目が藍色から警告色のオレンジに変化する",
+        "ピルが「NGあり・時間切れ予定」に変わり、このまま時刻を迎えると公開中止になることが一目で分かる"
+      ],
+      "note": null,
+      "filename": "03_02_review_blocked_ng.png",
+      "screenshot": "screenshots/03_02_review_blocked_ng.png"
+    },
+    {
+      "step_id": "S03-03",
+      "number": 3,
+      "title": "時間切れ（NG のまま予約時刻到来で公開中止）",
+      "from_status": "レビュー・予約中（NGあり）",
+      "status_label": "時間切れ",
+      "actor": "システム",
+      "trigger": "NG レビューが残ったまま予約時刻を迎え、自動投稿ジョブが公開を中止する。",
+      "checks": [
+        "X へは投稿されず、2 ステップ目がオレンジ色の「時間切れ」で停止する",
+        "下部サマリーに中止理由が表示され、画面下部の「レビュー時間切れ履歴」にも記録が残る"
+      ],
+      "note": null,
+      "filename": "03_03_review_expired.png",
+      "screenshot": "screenshots/03_03_review_expired.png"
+    },
+    {
+      "step_id": "S03-04",
+      "number": 4,
+      "title": "本文修正・再予約（NG 自動解除で公開予定へ復帰）",
+      "from_status": "時間切れ",
+      "status_label": "レビュー・予約中（NGなし）",
+      "actor": "ボブ（参加者）",
+      "trigger": "指摘箇所の本文を修正し、新しい予約日時＋レビュー条件オンで「保存」を押下する。",
+      "checks": [
+        "本文の編集によって過去の NG レビューが自動的にリセットされる",
+        "ステータスが「予約中」に戻り、トラッカーも藍色の「NGなし・公開予定」へ復帰する"
+      ],
+      "note": null,
+      "filename": "03_04_review_edited_rescheduled.png",
+      "screenshot": "screenshots/03_04_review_edited_rescheduled.png"
+    },
+    {
+      "step_id": "S03-05",
+      "number": 5,
+      "title": "OK レビュー登録（一覧カード上での状態確認）",
+      "from_status": "レビュー・予約中（NGなし）",
+      "status_label": "レビュー・予約中（OK済）",
+      "actor": "アリス（管理者）",
+      "trigger": "一覧カードの「OK」ボタン（または詳細画面の「OK」）を押下して承認する。",
+      "checks": [
+        "一覧カードでもコンパクト版トラッカーに「レビュー・予約中」「NGなし・公開予定」が表示される",
+        "カード下部のレビュー欄に「NGなし」「自分: OK」が表示され、OK ボタンが選択済み（緑）になる"
+      ],
+      "note": "一覧画面から詳細を開かずにワンクリックで OK / NG 判定を行うこともできます。",
+      "filename": "03_05_review_ok_list_card.png",
+      "screenshot": "screenshots/03_05_review_ok_list_card.png"
+    },
+    {
+      "step_id": "S03-06",
+      "number": 6,
+      "title": "自動公開完了（レビュー通過 → 投稿済み）",
+      "from_status": "レビュー・予約中（OK済）",
+      "status_label": "投稿済み",
+      "actor": "システム",
+      "trigger": "再予約時刻を迎え、NG レビューがないため自動で X へ公開される。",
+      "checks": [
+        "「下書き → レビュー・予約中 → 投稿済み」の 3 ステップすべてが完了表示になる",
+        "公開日時と「X で投稿を見る ↗」リンクが表示され、過去の時間切れ履歴や編集履歴も保持される"
+      ],
+      "note": null,
+      "filename": "03_06_review_published.png",
+      "screenshot": "screenshots/03_06_review_published.png"
+    },
+    {
+      "step_id": "S03-07",
+      "number": 7,
+      "title": "例外：予約中から「今すぐ X に投稿」で割り込み公開",
+      "from_status": "レビュー・予約中（NGなし）",
+      "status_label": "投稿済み（手動公開）",
+      "actor": "アリス（管理者）",
+      "trigger": "レビュー付き予約で待機中の原稿から、予約時刻を待たずに「今すぐ X に投稿」を実行する。",
+      "checks": [
+        "実際に実行された公開経路に合わせて、フロー表示が「予約なし（手動公開）」の 2 ステップで記録される",
+        "予定されていた予約日時は解除され、即時公開の時刻と X リンクが表示される"
+      ],
+      "note": "予約設定をしていた原稿でも「今すぐ X に投稿」を行うとレビュー判定を待たず即時送信され、公開履歴も手動公開フローとして表示されます。",
+      "filename": "03_07_review_override_immediate.png",
+      "screenshot": "screenshots/03_07_review_override_immediate.png"
+    }
+  ]
+}
